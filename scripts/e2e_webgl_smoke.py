@@ -269,6 +269,10 @@ def main() -> int:
                 button.click(timeout=10000)
                 assert button.get_attribute("aria-pressed") == "true"
                 assert page.locator(".scene3d-host canvas").count() == 1
+                page.get_by_role("button", name="Share view link").click()
+                page.reload()
+                button.wait_for(timeout=10000)
+                assert button.get_attribute("aria-pressed") == "true", f"Shared view lost {name} spacing"
             attention.click(timeout=10000)
             assert "NoPE" in attention.get_attribute("title")
             shortcuts.get_by_role("button", name="Fit model").click()

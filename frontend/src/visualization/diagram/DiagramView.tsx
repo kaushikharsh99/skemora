@@ -16,6 +16,7 @@ import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/ty
 import { EXAMPLES } from '../../data/curatedModels'
 import { FamilyRepresentation } from './FamilyRepresentation'
 import { SubfamilyRepresentation } from './SubfamilyRepresentation'
+import type { AtlasOptions } from './atlas/core'
 import { tableAt, deltaAt, usesRope, isLayerMoe, verifySpecAgainstTensors } from '../../engine/spec'
 import { annotate } from '../../graph/mapping'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
@@ -293,6 +294,7 @@ export default function DiagramView({ model }: { model: string }) {
     if (trigger?.isConnected) trigger.focus({ preventScroll: true })
   }, [showInference])
   const [spatial, setSpatial] = useState(() => new URLSearchParams(window.location.search).get('view') === '3d')
+  const [depth, setDepth] = useState<NonNullable<AtlasOptions['depth']>>('standard')
   const [showExportMenu, setShowExportMenu] = useState(false)
   const exportRef = useRef<HTMLDivElement>(null)
 
@@ -335,6 +337,10 @@ export default function DiagramView({ model }: { model: string }) {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search)
+      const spacing = params.get('spacing')
+      if (params.get('view') === '3d' && (spacing === 'compact' || spacing === 'expanded')) {
+        setDepth(spacing)
+      }
       const p = parseInt(params.get('preset') || '', 10)
       if (p === 1 || p === 2 || p === 3) setPreset(p as DetailPreset)
       const l = parseInt(params.get('layer') || '', 10)
@@ -1030,6 +1036,8 @@ export default function DiagramView({ model }: { model: string }) {
       params.set('preset', String(preset))
       if (spatial) params.set('view', '3d')
       else params.delete('view')
+      if (spatial && depth !== 'standard') params.set('spacing', depth)
+      else params.delete('spacing')
       params.set('layer', String(selectedLayer))
       if (selectedVisionLayer > 0) params.set('vlayer', String(selectedVisionLayer))
       else params.delete('vlayer')
@@ -1881,6 +1889,8 @@ export default function DiagramView({ model }: { model: string }) {
                   buildAtlasOverride={compiledScene?.buildAtlas}
                   narrateStageOverride={compiledScene?.narrateStage}
                   mode="explore"
+                  depth={depth}
+                  onDepthChange={setDepth}
                 />
               </Suspense>
             </div>

@@ -77,6 +77,7 @@ export default function App() {
     } else {
       url.searchParams.delete('model')
       url.searchParams.delete('view')
+      url.searchParams.delete('spacing')
       url.searchParams.delete('preset')
       url.searchParams.delete('layer')
       url.searchParams.delete('vlayer')

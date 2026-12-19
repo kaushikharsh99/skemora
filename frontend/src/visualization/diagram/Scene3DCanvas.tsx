@@ -115,6 +115,8 @@ export interface Scene3DCanvasProps {
   onRegisterCapturePng?: (fn: (() => Promise<Blob | null>) | null) => void
   /** 'explore' = full-model viewer (no playback UI); 'tour' = guided step-by-step walkthrough. */
   mode?: 'explore' | 'tour'
+  depth?: AtlasOptions['depth']
+  onDepthChange?: (depth: NonNullable<AtlasOptions['depth']>) => void
   /** Optional VLM tower filter in explore mode ('all' | 'vision' | 'projector' | 'text'). */
   stageFilter?: 'all' | 'vision' | 'projector' | 'text'
   /** Shown as a "Watch Live Explanation" button in explore mode when provided. */
@@ -599,6 +601,8 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     focusTrigger = 0,
     onRegisterCapturePng,
     mode = 'tour',
+    depth = 'standard',
+    onDepthChange,
     stageFilter = 'all',
     onStartTour,
     paused = false,
@@ -614,7 +618,6 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   const [webglUnavailable, setWebglUnavailable] = useState(false)
   const [contextLost, setContextLost] = useState(false)
   const [hover, setHover] = useState<HoverInfo | null>(null)
-  const [depth, setDepth] = useState<AtlasOptions['depth']>('standard')
   const [guideOpen, setGuideOpen] = useState(true)
   const [selectedHead, setSelectedHead] = useState<number | null>(null)
   const [kvGroupFilter, setKvGroupFilter] = useState<number | null>(null)
@@ -1986,7 +1989,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           </nav>
           <div className="atlas-depth" role="group" aria-label="Tensor spacing">
             {(['compact', 'standard', 'expanded'] as const).map((choice, i) => (
-              <button type="button" key={choice} aria-pressed={depth === choice} onClick={() => setDepth(choice)}>
+              <button type="button" key={choice} aria-pressed={depth === choice} onClick={() => onDepthChange?.(choice)}>
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                   {[-1, 0, 1].map(k => (
                     <path key={k} d="M2 9l7-3 7 3-7 3z" transform={`translate(0 ${k * (2 + i * 1.5)})`}

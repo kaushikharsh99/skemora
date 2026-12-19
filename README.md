@@ -38,6 +38,7 @@ Start with **Overview** to see the whole model. Switch to **Modules** to inspect
 
 - **Watch Live Explanation** walks through the computation. Switch between the 3D walkthrough and step cards without losing your place.
 - **Compare** shows compatible architectures side by side, including layer counts, hidden dimensions, and attention settings.
+- **Share view link** preserves the selected tensor spacing in 3D. Older links open with **Standard** spacing.
 - **Export** saves a diagram as SVG for editing or PNG for a slide or document.
 
 The walkthrough simulates the forward pass. Its animations and example attention scores illustrate how the architecture works. They do not measure activations from a running checkpoint.
