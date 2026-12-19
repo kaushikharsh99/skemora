@@ -1,11 +1,13 @@
 # Repository Code Owners
-# Every pull request targeting `main` requires approval from the owner below
+# Every pull request targeting `main` requires approval from a matching code owner
 # (enforced by the "Protect main" GitHub ruleset with require_code_owner_review).
 
-* @kaushikharsh99
+# Co-maintainers can review and merge regular app/docs pull requests:
+* @kaushikharsh99 @Manu-2717
 
-# Keep CI, governance, and repository configuration under owner review:
+# Keep CI, governance, scripts, and deploy configuration under owner review:
 /.github/ @kaushikharsh99
 /AGENTS.md @kaushikharsh99
 /CONTRIBUTING.md @kaushikharsh99
 /scripts/ @kaushikharsh99
+/vercel.json @kaushikharsh99

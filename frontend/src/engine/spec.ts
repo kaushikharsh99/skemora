@@ -210,6 +210,8 @@ export interface VisionSpec {
   temporal_patch_size: number | null
   image_size: number | [number, number] | null
   num_channels: number
+  /** Whether the channel count was defaulted rather than read from config. */
+  num_channels_assumed?: boolean
   num_patches: number | null
   has_cls_token: boolean
   num_register_tokens: number
@@ -788,7 +790,8 @@ function parseVisionConfig(
       ? rawImageSize
       : famOv.imageSize ?? null
 
-  const numChannels = getVal<number>(vcfg, 'num_channels', 'in_chans', 'in_channels') ?? 3
+  const configuredChannels = getVal<number>(vcfg, 'num_channels', 'in_chans', 'in_channels')
+  const numChannels = configuredChannels ?? 3
 
   let numPatches: number | null = null
   if (imageSize !== null && patchSize !== null && patchSize > 0) {
@@ -857,6 +860,7 @@ function parseVisionConfig(
     temporal_patch_size: temporalPatchSize,
     image_size: imageSize,
     num_channels: numChannels,
+    num_channels_assumed: configuredChannels === null,
     num_patches: numPatches,
     has_cls_token: hasCls,
     num_register_tokens: numReg,
@@ -1838,6 +1842,8 @@ export function verifySpecAgainstTensors(
     )
     if (patchEmbed && patchEmbed.shape) {
       const s = patchEmbed.shape
+      const expectedChannels = v.num_channels_assumed ? null : v.num_channels
+      const channelsMatch = expectedChannels === null || s[1] === expectedChannels
       if (v.patch_embed_kind === 'conv2d' || v.patch_embed_kind === 'linear') {
         const flatDim = v.patch_size !== null ? v.num_channels * v.patch_size * v.patch_size : null
         const isLinearMatch =
@@ -1851,13 +1857,16 @@ export function verifySpecAgainstTensors(
             v.patch_embed_kind === 'conv2d' &&
             s.length === 4 &&
             s[0] === v.hidden_size &&
+            channelsMatch &&
             (v.patch_size === null || (s[2] === v.patch_size && s[3] === v.patch_size))
           if (!ok) {
+            // The flattened width check uses the fallback channel count when necessary.
+            const diagnosticChannels = s.length === 2 && flatDim !== null ? v.num_channels : expectedChannels
             issues.push({
               code: 'patch_embed_shape',
               severity: 'mismatch',
               tensorName: patchEmbed.name,
-              message: `Vision patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${v.num_channels}, P=${v.patch_size}]`,
+              message: `Vision patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${diagnosticChannels ?? 'unknown'}, P=${v.patch_size}]`,
             })
           }
         }
@@ -1865,6 +1874,7 @@ export function verifySpecAgainstTensors(
         const ok =
           s.length === 5 &&
           s[0] === v.hidden_size &&
+          channelsMatch &&
           (v.temporal_patch_size === null || s[2] === v.temporal_patch_size) &&
           (v.patch_size === null || (s[3] === v.patch_size && s[4] === v.patch_size))
         if (!ok) {
@@ -1872,7 +1882,7 @@ export function verifySpecAgainstTensors(
             code: 'patch_embed_shape',
             severity: 'mismatch',
             tensorName: patchEmbed.name,
-            message: `Vision Conv3d patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, T_p=${v.temporal_patch_size}, P=${v.patch_size}]`,
+            message: `Vision Conv3d patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${expectedChannels ?? 'unknown'}, T_p=${v.temporal_patch_size}, P=${v.patch_size}]`,
           })
         }
       }

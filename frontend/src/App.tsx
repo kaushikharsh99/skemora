@@ -104,7 +104,7 @@ export default function App() {
             <span className="brand-mark" aria-hidden="true">
               <BrandLogoIcon size={19} />
             </span>
-            <span className="brand-name">LLMViz Studio</span>
+            <span className="brand-name">Skemora</span>
           </a>
         </div>
 
@@ -123,7 +123,7 @@ export default function App() {
             Explore
           </a>
           <a
-            href="https://github.com/kaushikharsh99/llm-viz-studio"
+            href="https://github.com/kaushikharsh99/skemora"
             target="_blank"
             rel="noreferrer"
             className="github-nav-link"
@@ -140,7 +140,7 @@ export default function App() {
       )}
 
       <footer className="app-footer">
-        <span>LLMViz Studio — Interactive LLM, Vision &amp; VLM Architecture Explorer.</span>
+        <span>Skemora — Interactive LLM, Vision &amp; VLM Architecture Explorer.</span>
         <span>100% Client-side serverless execution · SafeTensors-verified shapes.</span>
       </footer>
     </div>

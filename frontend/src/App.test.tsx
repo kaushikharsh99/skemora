@@ -253,7 +253,10 @@ describe('unified interactive diagram viewer test', () => {
     })
 
     await act(async () => {
-      await new Promise(r => setTimeout(r, 25))
+      const deadline = Date.now() + 2000
+      while (container.querySelectorAll('.slider-pill-btn').length < 3 && Date.now() < deadline) {
+        await new Promise(r => setTimeout(r, 15))
+      }
     })
 
     // Detail preset slider buttons (1 · Overview, 2 · Modules, 3 · Deep)

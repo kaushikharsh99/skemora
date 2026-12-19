@@ -1,4 +1,4 @@
-# Vendored & modified from llmviz (Apache-2.0, h9-tec/llmviz); see NOTICE and LICENSE. Renamed to LLMViz Studio engine.
+# Vendored & modified from llmviz (Apache-2.0, h9-tec/llmviz); see NOTICE and LICENSE. Renamed to Skemora engine.
 """Minimal SVG builder — a list of elements and f-strings. No dependency, full control."""
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ class SVG:
         out, i = [], 0
         for part in self.parts:
             if part.startswith(("<rect", "<text", "<line", "<path", "<circle")):
-                style = f'style="opacity:0; animation: llmviz-studio-in {dur}s ease-out forwards {i * step:.3f}s"'
+                style = f'style="opacity:0; animation: skemora-in {dur}s ease-out forwards {i * step:.3f}s"'
                 part = part.replace(" ", f" {style} ", 1)
                 i += 1
             out.append(part)

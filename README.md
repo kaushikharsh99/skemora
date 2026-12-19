@@ -1,168 +1,141 @@
-<h1 align="center">LLMViz Studio</h1>
+<h1 align="center">Skemora</h1>
 
 <p align="center">
-  <strong>Interactive 2D Architecture Diagrams, WebGL2 3D Tensor Atlas &amp; Live Forward-Pass Explanations for Modern AI Models</strong>
+  Explore neural network architectures in 2D and 3D, then follow a forward pass one step at a time.
 </p>
 
 <p align="center">
-  <a href="https://llm-viz-studio.vercel.app/"><img src="https://img.shields.io/badge/Live%20App-llm--viz--studio.vercel.app-0f766e?style=flat-square" alt="Live App" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-334155?style=flat-square" alt="License: Apache 2.0" /></a>
-  <img src="https://img.shields.io/badge/Domain%20Families-18-164e63?style=flat-square" alt="18 Domain Families" />
-  <img src="https://img.shields.io/badge/Subfamilies-268-312e81?style=flat-square" alt="268 Subfamilies" />
-  <img src="https://img.shields.io/badge/Runtime-100%25%20Client--Side-1e293b?style=flat-square" alt="100% Client-Side" />
+  <a href="https://skemora.vercel.app/"><strong>Open Skemora</strong></a> ·
+  <a href="docs/media/demo.mp4">Watch the demo</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#documentation">Documentation</a>
 </p>
 
 <p align="center">
-  <a href="https://llm-viz-studio.vercel.app/">Try Live Studio</a> ·
-  <a href="#screenshots--demo">Screenshots &amp; Demo</a> ·
-  <a href="#key-features">Key Features</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#documentation">Documentation</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml"><img src="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-334155" alt="Apache License 2.0"></a>
 </p>
 
----
+Skemora builds interactive diagrams from Hugging Face model configurations and SafeTensors metadata. Use it to trace a residual connection, inspect the dimensions of an attention head, or compare how two models process the same kind of input.
 
-**LLMViz Studio** turns any public Hugging Face repository (or local `.safetensors` / `config.json` / `model_index.json` files) into publication-grade 2D vector diagrams, interactive Three.js WebGL2 3D tensor worlds, and animated step-by-step forward-pass explanations.
+The studio runs in your browser. You can start with a public model or inspect a local checkpoint without setting up a Python server.
 
-It runs **100% client-side in your browser** using bounded HTTP `Range` requests to read SafeTensors header metadata — **no model weight downloads, no GPUs, no API keys, and no backend server required.**
-
----
-
-## Screenshots & Demo
-
-### Live Explanation Mode (3D Walkthrough & Forward-Pass Animations)
-
-<p align="center">
-  <video src="docs/media/demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</p>
-
-<p align="center">
-  <a href="docs/media/demo.mp4"><strong>Watch Demo Video</strong></a>
-</p>
-
-| 2D Architecture Diagram (`Qwen/Qwen4-35B-A3B` MoE) | Interactive 3D Tensor Atlas (`Qwen/Qwen4-35B-A3B` MoE) |
+| 2D architecture diagram | 3D tensor atlas |
 | :---: | :---: |
-| <img src="docs/media/showcase-2d.jpg" alt="Unified 2D Architecture Diagram (Qwen4-35B-A3B MoE)" width="100%" /> | <img src="docs/media/showcase-3d.jpg" alt="Interactive WebGL2 3D Tensor Atlas (Qwen4-35B-A3B MoE)" width="100%" /> |
-| *Clean flat-vector 2D architecture diagram (`Qwen/Qwen4-35B-A3B` MoE)* | *WebGL2 GLSL3 3D Tensor Atlas with layer/expert blocks &amp; SafeTensors verification (`Qwen/Qwen4-35B-A3B`)* |
+| [![Qwen4 diagram showing the repeated transformer block and its connections](docs/media/showcase-2d.jpg)](docs/media/showcase-2d.jpg) | [![Qwen4 tensor atlas showing the relative sizes and positions of model components](docs/media/showcase-3d.jpg)](docs/media/showcase-3d.jpg) |
 
----
+## Explore a model
 
-## Key Features
+Choose a starting point below, or paste a public Hugging Face model ID or URL into the [studio](https://skemora.vercel.app/).
 
-### 1. Broad Architecture Coverage (`18` Domain Families · `268` Subfamilies)
-Supports both custom handcrafted model templates and composable domain topologies across Hugging Face `Transformers`, `Diffusers` (`model_index.json`), `timm`, `sentence-transformers`, `peft`, and standalone SafeTensors checkpoints:
-- **Text & Sequence Models:** Dense & MoE LLMs (`Llama`, `Qwen 2/2.5/3/3.5/4`, `DeepSeek-V2/V3/R1` MLA, `Gemma 2/3` sandwich norms, `OLMo 2/3`, `SmolLM3` RoPE/NoPE, `Mixtral`, `Phi-3/4`, `Falcon`, `GPT-2/OPT/BLOOM`), State-Space & Linear RNNs (`Mamba / Mamba-2`, `Jamba`, `RWKV`, `xLSTM`), Encoder-Only (`BERT`, `RoBERTa`, `DeBERTa`, `ModernBERT`, `NomicBERT`), and Encoder-Decoder (`T5`, `BART`, `Chronos`).
-- **Vision, Diffusion & Video:** Pure Vision encoders (`ViT`, `CLIP`, `SigLIP / SigLIP2`, `DINOv2`, `Swin`, `ConvNeXt`), object detectors & segmenters (`DETR`, `RT-DETR`, `SAM 1-3`, `Mask2Former`), Latent Diffusion & Rectified Flow (`SDXL U-Net`, `FLUX / SD3 / Z-Image MMDiT`, `PixArt`, `ControlNet`), and Video generators (`Wan`, `LTX`, `CogVideoX`, `VideoMAE`).
-- **Multimodal & Audio:** VLMs (`Qwen2.5-VL`, `Qwen3-VL`, `Qwen3.5`, `Qwen4`, `Llama-3.2-Vision`, `Mistral3 / Pixtral`, `Gemma 3`, `LLaVA`, `InternVL`, `Florence-2`, `Phi-3.5-Vision`) plus Audio/Speech (`Whisper`, `Wav2Vec2`, `HuBERT`, `Conformer`, neural codecs & TTS).
-- **Specialized ML Domains:** `Spatial 3D`, `Time Series`, `Graph (GNN)`, `Tabular`, `Recommendation`, `Science & Physics`, `Bio & Omics`, `Robotics & VLA`, `World Models`, `Geospatial`, `Medical`, `Biosignal`, and `Classical ML`.
+| Open an example | What to look for |
+| --- | --- |
+| [Qwen3 0.6B · Language](https://skemora.vercel.app/?model=Qwen%2FQwen3-0.6B&preset=3) | Search for `q_proj` and compare the query projection with the key and value projections. |
+| [ViT-Base · Vision](https://skemora.vercel.app/?model=google%2Fvit-base-patch16-224&view=3d&preset=2) | Follow a 224 × 224 image through the patch embedding. Each 16 × 16 patch becomes one of 196 patch tokens. |
+| [Qwen2.5-VL · Vision and language](https://skemora.vercel.app/?model=Qwen%2FQwen2.5-VL-7B-Instruct&preset=2) | Switch between **Vision**, **Projector**, and **Text** to see how visual features enter the language model. |
 
-### 2. Unified Non-Gradient 2D Architecture Diagrams
-- Clean, readable flat vector SVGs inspired by Sebastian Raschka's architecture schematics (`1 · Overview`, `2 · Modules`, `3 · Deep`).
-- Synchronized outer containers, left curly-brace repeat blocks (`N ×`), right orthogonal residual rails (`⊕`), left conditioning pills, branching dual streams, non-overlapping magnified sub-module insets, and high-DPI SVG/PNG export.
+Start with **Overview** to see the whole model. Switch to **Modules** to inspect a block, or **Deep** to examine tensor shapes, attention masks, and normalization. The 3D view requires WebGL2.
 
-### 3. Interactive 3D Tensor Atlas (WebGL2 `GLSL3`)
-- Custom `GLSL3` shader rendering zoom-adaptive `1` / `16` / `256` cell grids, bevels, attention mask hatching (causal, sliding window, bidirectional, prefix-bidirectional), `Compact / Standard / Spread` spacing, section camera shortcuts (`Fit model`), Orbit/Pan/Zoom, and hover dependency tracing.
+- **Watch Live Explanation** walks through the computation. Switch between the 3D walkthrough and step cards without losing your place.
+- **Compare** shows compatible architectures side by side, including layer counts, hidden dimensions, and attention settings.
+- **Export** saves a diagram as SVG for editing or PNG for a slide or document.
 
-### 4. Watch Live Explanation (3D Walkthrough + Synchronized Step Cards)
-- Unified interactive walkthrough modal pairing real-time 3D tensor animation (`Scene3DCanvas`) with domain-specific 2D Step Cards (`TourStepVisual` & `ComponentStepVisuals`), playback controls (`0.5x`, `1x`, `2x`, `Space`, `Left`/`Right`, `Esc`), and an instant full-size windowed loading skeleton.
+The walkthrough simulates the forward pass. Its animations and example attention scores illustrate how the architecture works. They do not measure activations from a running checkpoint.
 
-### 5. Zero-Fabrication Verification & Community Feedback
-- **Bounded HTTP Range Verification:** Reads only SafeTensors header bytes (`model.safetensors.index.json` / `model.safetensors`), aborting un-ranged `200` weight streams and surfacing explicit provenance badges (`SafeTensors Verified`, `Partial Shards`, `Mismatch Warning`, `Config Estimate`).
-- **Side-by-Side Model Comparison & Search:** Search live on Hugging Face, compare compatible architectures side-by-side, inspect individual submodules in Focus Mode, and toggle system-aware Light/Dark mode.
-- **Built-in Request & Error Reporting:** Auto-discovered models display an unobtrusive notice with **Request Custom 3D / Live Explanation**, while custom-authored models provide a **Report Error** button to pre-fill an issue or copy diagnostics cleanly.
+### Inspect a local checkpoint
 
----
+Choose **Inspect local .safetensors** on the home page. Select the checkpoint files together with `config.json` or `model_index.json` when available. For a sharded checkpoint, select every shard. The browser reads the file headers locally.
 
-## Quick Start
+Local imports stay in memory only—reloading the same tab clears them, so you will need to select the files again. A shared link cannot transfer those files to another browser. Use an exported diagram to share the result.
 
-### Browser App (Frontend Only — Recommended)
+### Read the verification badges
 
-Requirements: **Node.js 20+** and **npm**.
+For remote models, the browser requests configuration files and uses HTTP range requests to inspect SafeTensors headers. The inspector distinguishes information read from the checkpoint from estimates derived from the configuration.
+
+| Badge | How to interpret it |
+| --- | --- |
+| **SafeTensors Verified** | The studio found tensor metadata and its checks passed. The badge does not certify every architectural detail or the weight values. |
+| **Partial Shards** | Only part of the checkpoint was inspected. Treat the verified parameter count as a subtotal. |
+| **Config Estimate** | The studio used the model configuration to estimate dimensions or parameter counts. |
+| **Mismatch Warning** | A tensor shape conflicts with the configuration. Check the reported tensor before relying on the diagram. |
+
+The catalog covers **18 model families and 268 subfamilies**. Detail varies by architecture and available metadata. See the [support matrix](docs/SUPPORTED_ARCHITECTURES.md) for known gaps and the [subfamily checklist](docs/DETAILED_SUBFAMILY_CHECKLIST.md) for coverage by domain.
+
+## Run locally
+
+Install **Node.js 20 or later** and **npm**, then run the following commands.
 
 ```bash
-git clone https://github.com/kaushikharsh99/llm-viz-studio.git
-cd llm-viz-studio
-
-npm --prefix frontend install
+git clone https://github.com/kaushikharsh99/skemora.git
+cd skemora
+npm --prefix frontend ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open [localhost:5173](http://localhost:5173) or the address printed by Vite. To build the static site, run `npm run build`. Vite writes the result to `frontend/dist/`.
 
-### Production Build & Bundle Check
+<details>
+<summary><strong>Optional FastAPI server</strong></summary>
 
-```bash
-npm run build
-```
-
-Type-checks with `tsc -b` and outputs the static SPA bundle in `frontend/dist/`.
-
-### Optional FastAPI Parity Backend
-
-If you want local Python parity endpoints (`/api/v1/models/*` and CairoSVG exports alongside the frontend):
+Use the Python API for programmatic access to architecture data, tensor inventories, graphs, and diagram exports. From the repository root, use Python 3.11 or later. The commands below use a macOS or Linux shell.
 
 ```bash
-./start.sh
-```
-
-Or run the backend manually (`Python 3.11+`):
-
-```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -e "./backend[dev]"
-PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000
+python -m pip install -e "./backend[dev]"
+python -m uvicorn app.main:app --app-dir backend --port 8000
 ```
 
-Docker Compose stack (`frontend :8080` + `backend :8000`):
+Browse the [API reference](http://localhost:8000/docs) or check [server health](http://localhost:8000/api/v1/health). PNG export requires the Cairo system libraries. See the [contributor guide](CONTRIBUTING.md) for prerequisites and Windows setup.
+
+</details>
+
+<details>
+<summary><strong>Run both services with Docker Compose</strong></summary>
 
 ```bash
 docker compose up --build
 ```
 
----
+Open the [studio on port 8080](http://localhost:8080) and the [API on port 8000](http://localhost:8000/docs).
 
-## Testing & Verification
+</details>
 
-| Command | What It Checks |
+## Development checks
+
+Run these commands from the repository root. The backend and combined checks use the Python environment described above.
+
+| Command | What it checks |
 | --- | --- |
-| `npm run check` | Fast pre-PR gate: hygiene check, `tsc -b`, Vitest suite, production bundle budget (`<= 750 kB`/chunk), Python compile/Ruff lint, offline Pytest |
-| `npm run check:all` | Everything in `npm run check` **plus** all `268/268` subfamily gate tests & Chromium Headless WebGL2 E2E smoke test |
-| `npm test` | Frontend Vitest unit & integration suite (`vitest run`) |
-| `npm run test:backend` | Offline FastAPI & parity Pytest suite (`pytest backend/tests -q -k "not live"`) |
-| `python3 scripts/test_detailed_subfamilies.py --all` | Validates all `268/268` subfamilies across classification, IR, 2D SVG, 3D Atlas & walkthrough steps |
-| `npm run test:e2e` | Chromium headless WebGL2 smoke suite (`scripts/e2e_webgl_smoke.py`) |
+| `npm run typecheck` | TypeScript types |
+| `npm test` | Frontend unit and integration tests |
+| `npm run test:backend` | Backend tests excluding cases marked as live |
+| `npm run check` | Repository hygiene, types, tests, production build, bundle size, Python compilation, Ruff when installed, and the subfamily checklist |
+| `npm run check:all` | All of the above plus the Chromium WebGL2 smoke test |
 
----
+For the full suite, install the browser test dependencies in the active Python environment (on Linux, `--with-deps` installs required Chromium system libraries and may require administrator rights).
+
+```bash
+python -m pip install ruff playwright
+python -m playwright install chromium --with-deps
+npm run check:all
+```
 
 ## Documentation
 
-| Document | Description |
+| Topic | Guides |
 | --- | --- |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor setup, conventions (Zero-Fabrication & Zero-Emoji), and PR workflow |
-| [AGENTS.md](AGENTS.md) | Developer/agent quick map, decision table, invariants, and doc-sync rules |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Config parsing (`ArchSpec`), bounded Range verification, `ArchitectureIR` & backend parity |
-| [docs/SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md) | Detailed support matrix for native LLMs, Vision encoders, VLMs, tensor rules & parity |
-| [docs/DIAGRAMS_2D.md](docs/DIAGRAMS_2D.md) | 2D semantic trees, composable Raschka-style rendering, box sizing, corridors & SVG export |
-| [docs/DIAGRAMS_3D_AND_TOUR.md](docs/DIAGRAMS_3D_AND_TOUR.md) | Modular 3D Atlas plugins, WebGL2 `GLSL3` shaders, Orbit/Pan/Zoom & Live Explanation |
-| [docs/VISION_AND_VLM.md](docs/VISION_AND_VLM.md) | Vision stems, multimodal projectors/mergers, fusion strategies & multi-stage controls |
-| [docs/DETAILED_SUBFAMILY_CHECKLIST.md](docs/DETAILED_SUBFAMILY_CHECKLIST.md) | Complete `268/268` interactive checklist across all 18 AI domain families |
-| [docs/ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md](docs/ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md) | Unified Transformers `5.27.1` / Diffusers `0.43.0` + 18-family priority taxonomy |
-| [docs/MODEL_SUPPORT_CHECKLIST.md](docs/MODEL_SUPPORT_CHECKLIST.md) | Top 100 Hugging Face models support audit and roadmap tracker |
-
----
+| Model support | [Supported architectures](docs/SUPPORTED_ARCHITECTURES.md) · [Model checklist](docs/MODEL_SUPPORT_CHECKLIST.md) · [Taxonomy and roadmap](docs/ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md) |
+| Architecture engine | [Configuration and tensor mapping](docs/ARCHITECTURE.md) · [Vision and multimodal models](docs/VISION_AND_VLM.md) |
+| Visualization | [2D diagram layout](docs/DIAGRAMS_2D.md) · [3D rendering and walkthroughs](docs/DIAGRAMS_3D_AND_TOUR.md) |
+| Extending the catalog | [Add an architecture](docs/ADDING_ARCHITECTURES.md) · [Add a curated model](docs/ADDING_CURATED_MODELS.md) |
 
 ## Contributing
 
-Contributions are welcome! Whether you want to improve an architectural formula, add a Hugging Face `model_type` alias, sharpen a 2D/3D diagram, or fix a bug:
+Browse [good first issues](https://github.com/kaushikharsh99/skemora/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [search existing reports](https://github.com/kaushikharsh99/skemora/issues) before starting work. The [contributor guide](CONTRIBUTING.md) covers setup and review. The [repository map](AGENTS.md) points to the files and tests for each subsystem.
 
-1. Check open [Issues](https://github.com/kaushikharsh99/llm-viz-studio/issues) or use **Report Error** / **Request Custom 3D / Live Explanation** directly in the web app.
-2. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-3. Branch off `main`, make focused changes, ensure `npm run check` passes cleanly, and open a Pull Request.
+To report an incorrect diagram, include the model ID, view, detail preset, layer, and verification badge. A screenshot and the expected tensor shape help maintainers reproduce the discrepancy.
 
----
+## License and attribution
 
-## License
-
-Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.
+Skemora is licensed under [Apache 2.0](LICENSE). Parts of the Python engine adapt [llmviz by Hesham Haroon](https://github.com/h9-tec/llmviz). See [NOTICE](NOTICE) for attribution and modification details.

@@ -1,6 +1,6 @@
-# Adding Architectures & Blocks to LLMViz Studio
+# Adding Architectures & Blocks to Skemora
 
-LLMViz Studio compiles models through a strictly layered modular pipeline (`ModelEvidence -> Shape Algebra -> Vertical BlockPlugins -> BlockGraphIR -> Layout Solvers -> DataProbe + 3D Atlas`) so almost every new Hugging Face checkpoint resolves automatically on Day 0 via SafeTensors + `config.json`.
+Skemora compiles models through a strictly layered modular pipeline (`ModelEvidence -> Shape Algebra -> Vertical BlockPlugins -> BlockGraphIR -> Layout Solvers -> DataProbe + 3D Atlas`) so almost every new Hugging Face checkpoint resolves automatically on Day 0 via SafeTensors + `config.json`.
 
 When extending the catalog or introducing brand-new mechanisms, choose the smallest matching recipe below.
 

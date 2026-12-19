@@ -1,4 +1,4 @@
-# Vendored & modified from llmviz (Apache-2.0, h9-tec/llmviz); see NOTICE and LICENSE. Renamed to LLMViz Studio engine.
+# Vendored & modified from llmviz (Apache-2.0, h9-tec/llmviz); see NOTICE and LICENSE. Renamed to Skemora engine.
 """Raschka-style design tokens: fixed grayscale grammar + one accent color per model.
 
 Values pixel-sampled from Sebastian Raschka's LLM Architecture Gallery figures
@@ -66,14 +66,14 @@ def accent_on_dark(accent: str) -> str:
     return "#" + "".join(f"{c:02x}" for c in ch)
 
 
-ANIM_CSS = "@keyframes llmviz-studio-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }"
+ANIM_CSS = "@keyframes skemora-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }"
 
 
 def stylesheet(accent: str) -> str:
     """Selectors are scoped under a per-accent id: SVG <style> is document-global when
     several figures are inlined into one HTML page — without scoping, the last figure's
     accent repaints all of them."""
-    sc = f"#llmviz-studio-{accent.lstrip('#')}"
+    sc = f"#skemora-{accent.lstrip('#')}"
     css = _rules(accent)
     return "\n".join(
         (
@@ -86,7 +86,7 @@ def stylesheet(accent: str) -> str:
 
 
 def scope_id(accent: str) -> str:
-    return f"llmviz-studio-{accent.lstrip('#')}"
+    return f"skemora-{accent.lstrip('#')}"
 
 
 def _rules(accent: str) -> str:

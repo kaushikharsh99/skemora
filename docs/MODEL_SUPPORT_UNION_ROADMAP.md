@@ -25,7 +25,7 @@ This document is the deduplicated **Hugging Face-only master union** of popular 
 
 ## 3-Tier Hierarchical Architecture Compression
 
-Rather than duplicating visual renderers and explanations per Hugging Face repository, LLMViz Studio organizes every verified checkpoint into three inherited layers:
+Rather than duplicating visual renderers and explanations per Hugging Face repository, Skemora organizes every verified checkpoint into three inherited layers:
 
 1. **Tier 1 — Domain Family (`DomainFamilyRepresentation`):** Defines the macro spatial geometry, I/O tensor contracts, domain color coding, and specialized 3D Atlas visual grammar across all 18 domain families.
 2. **Tier 2 — Subfamily Commonality (`SubfamilyRepresentation`):** Extracts shared attention mechanisms (MHA/GQA/MLA/Linear DeltaNet/SSM), feed-forward routing (Dense SwiGLU/MoE), positional schedules (RoPE/3D-RoPE/iRoPE), denoising schedules, and reusable SVG/3D step visuals across every repo sharing that subfamily.

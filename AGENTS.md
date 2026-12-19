@@ -1,6 +1,6 @@
 # Agent Guide (`AGENTS.md`)
 
-Welcome to **LLMViz Studio** — an interactive architecture explorer that turns Hugging Face model configurations and bounded SafeTensors header metadata into 2D vector diagrams, interactive Three.js WebGL2 3D tensor visualizations, and synchronized step-by-step live explanations.
+Welcome to **Skemora** — an interactive architecture explorer that turns Hugging Face model configurations and bounded SafeTensors header metadata into 2D vector diagrams, interactive Three.js WebGL2 3D tensor visualizations, and synchronized step-by-step live explanations.
 
 The production web app runs **100% client-side in the browser** (`frontend/`) with direct HTTP `Range` requests to Hugging Face (no weight downloads, GPUs, or API keys required). An optional FastAPI backend (`backend/`) provides API/SVG/graph parity.
 

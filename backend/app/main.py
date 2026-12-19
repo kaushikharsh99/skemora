@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logging.basicConfig(level=logging.INFO)
-log = logging.getLogger("llmviz-studio")
+log = logging.getLogger("skemora")
 MODEL_RE = re.compile(r"^[A-Za-z0-9._\-]{1,100}/[A-Za-z0-9._\-]{1,150}$")
 HF = "https://huggingface.co/api/models"
 _cache: dict[str, tuple[float, object]] = {}
@@ -155,7 +155,7 @@ def spec_dict(model: str, spec) -> dict:
     # Flatten attention for frontend convenience
     return d
 
-app = FastAPI(title="LLMViz Studio API", version="1.0.0")
+app = FastAPI(title="Skemora API", version="1.0.0")
 origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
 
@@ -180,11 +180,11 @@ async def security_and_rate(request: Request, call_next):
 
 @app.get("/")
 def root():
-    return {"service": "llmviz-studio", "docs": "/docs", "health": "/api/v1/health"}
+    return {"service": "skemora", "docs": "/docs", "health": "/api/v1/health"}
 
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "service": "llmviz-studio"}
+    return {"status": "ok", "service": "skemora"}
 
 @app.get("/api/v1/models/search")
 def search(q: str = Query(..., min_length=1, max_length=120)):

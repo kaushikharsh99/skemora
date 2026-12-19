@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 
 export type Theme = 'light' | 'dark'
-export const THEME_KEY = 'llmviz-theme'
+export const THEME_KEY = 'skemora-theme'
+const LEGACY_THEME_KEY = 'llmviz-theme'
 
 export function savedTheme(): Theme | null {
   try {
-    const value = window.localStorage.getItem(THEME_KEY)
+    const value = window.localStorage.getItem(THEME_KEY) ?? window.localStorage.getItem(LEGACY_THEME_KEY)
     return value === 'light' || value === 'dark' ? value : null
   } catch {
     return null

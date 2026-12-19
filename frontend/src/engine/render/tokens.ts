@@ -85,10 +85,10 @@ export function accentOnDark(accent: string): string {
 export const FONT = 'Arial, "Helvetica Neue", "Liberation Sans", "DejaVu Sans", sans-serif'
 export const MONO = '"Courier New", "Liberation Mono", "DejaVu Sans Mono", monospace'
 
-export const ANIM_CSS = '@keyframes llmviz-studio-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }'
+export const ANIM_CSS = '@keyframes skemora-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }'
 
 export function scopeId(accent: string): string {
-  return `llmviz-studio-${accent.replace('#', '')}`
+  return `skemora-${accent.replace('#', '')}`
 }
 
 function rules(accent: string): string {

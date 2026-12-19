@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a visual, accuracy, performance, or compatibility bug in LLMViz Studio
+about: Report a visual, accuracy, performance, or compatibility bug in Skemora
 title: "[Bug]: "
 labels: bug
 ---

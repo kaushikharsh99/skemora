@@ -11,7 +11,7 @@ M = "Qwen/Qwen2.5-1.5B-Instruct"
 
 def test_diagram_unchanged():
     r = client.get("/api/v1/models/diagram", params={"model": M})
-    assert r.status_code == 200 and "<svg" in r.text and 'id="llmviz-studio-' in r.text
+    assert r.status_code == 200 and "<svg" in r.text and 'id="skemora-' in r.text
 
 def test_graph_independent():
     r = client.get("/api/v1/models/graph", params={"model": M})

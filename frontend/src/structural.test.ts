@@ -10,7 +10,7 @@ import { buildModelAtlas } from './visualization/diagram/atlas/buildAtlas'
 import { buildFlowTimeline } from './engine/semantic/flowSimulation'
 import { narrateStage } from './visualization/diagram/scene3dNarration'
 import { renderSemanticDiagram } from './engine/semantic/render'
-import { registerLocalCheckpointFiles, clearLocalCheckpoints } from './engine/structural/localCheckpoint'
+import { registerLocalCheckpointFiles, clearLocalCheckpoints, getLocalCheckpoint } from './engine/structural/localCheckpoint'
 import { fetchArchSpec, clearApiCache } from './shared/api/api'
 import type { TensorInfo } from './graph/types'
 
@@ -195,6 +195,31 @@ describe('Universal SafeTensors Auto-Discovery (PR 1)', () => {
     expect(spec.modality).toBe('structural')
     expect(spec.structural?.sourceKind).toBe('local_safetensors')
     expect(spec.verified_params).toBe(64 * 3 * 3 * 3 + 64)
+  })
+
+  // https://github.com/kaushikharsh99/skemora/issues/109
+  it('annotates local .safetensors tensors with their real layer/module/category, matching the remote loading path', async () => {
+    const headerJson = JSON.stringify({
+      'model.layers.0.self_attn.q_proj.weight': { dtype: 'F16', shape: [4096, 4096], data_offsets: [0, 33554432] },
+    })
+    const hdrBytes = new TextEncoder().encode(headerJson)
+    const buf = new Uint8Array(8 + hdrBytes.length)
+    new DataView(buf.buffer).setBigUint64(0, BigInt(hdrBytes.length), true)
+    buf.set(hdrBytes, 8)
+    const file = new File([buf], 'q-proj-layer0.safetensors', { type: 'application/octet-stream' })
+
+    const modelId = await registerLocalCheckpointFiles([file])
+    const bundle = getLocalCheckpoint(modelId)
+    expect(bundle).not.toBeNull()
+
+    const tensor = bundle!.inventory.tensors.find((t) => t.name === 'model.layers.0.self_attn.q_proj.weight')
+    expect(tensor).toBeDefined()
+    // Before the fix, local tensors kept the 'unknown'/null placeholders set
+    // by buildLocalTensors and were never run through annotate(), unlike
+    // the equivalent remote (Hugging Face) loading path.
+    expect(tensor!.layer).toBe(0)
+    expect(tensor!.module).toBe('q_proj')
+    expect(tensor!.category).toBe('attention')
   })
 
   it('automatically classifies known Diffusers pipelines and falls back to Structural Auto-Discovery for unknown pipelines without root config.json', async () => {

@@ -158,7 +158,7 @@ export default function CustomModelRequestModal({
 
   const templateQuery = isSubfamily ? 'template=request_subfamily.md&' : ''
   const githubIssueUrl =
-    `https://github.com/kaushikharsh99/llm-viz-studio/issues/new` +
+    `https://github.com/kaushikharsh99/skemora/issues/new` +
     `?${templateQuery}labels=${encodeURIComponent(isReport ? 'bug,model-accuracy' : 'model-support,enhancement')}` +
     `&title=${encodeURIComponent(issueTitle)}` +
     `&body=${encodeURIComponent(issueBody)}`

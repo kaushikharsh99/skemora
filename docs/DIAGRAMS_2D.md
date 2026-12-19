@@ -1,6 +1,6 @@
 # 2D Semantic Diagrams (`engine/semantic/` & `engine/render/`)
 
-This document explains how **LLMViz Studio** constructs and renders interactive publication-grade 2D SVG architecture diagrams from `ArchSpec`.
+This document explains how **Skemora** constructs and renders interactive publication-grade 2D SVG architecture diagrams from `ArchSpec`.
 
 ---
 

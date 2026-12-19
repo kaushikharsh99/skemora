@@ -1,4 +1,4 @@
-# LLMViz Studio — Unified Architecture Taxonomy & Priority Support Roadmap
+# Skemora — Unified Architecture Taxonomy & Priority Support Roadmap
 
 > **Purpose:** Deduplicated union of:
 > 1. The **Transformers `5.27.1` & Diffusers `0.43.0` empirical audit** (`849` Transformers `model_type`s and `343` Diffusers pipelines / `~160` model classes),
@@ -16,7 +16,7 @@
 | `[x]` | **Supported Baseline** — Explicitly parsed in `spec.ts` + `spec.py`, rendered in 2D/3D Atlas + Live Explanation, and verified against SafeTensors headers (header-only `Range`/`File.slice`; zero weights loaded). |
 | `[~]` | **Partial / Alias / Header-Only Fallback** — Partially modeled via generic config extraction, parent subconfig heuristic, or inspectable via `inspection_mode.structural_checkpoint_tree` (`model_index.json` / SafeTensors headers), but missing dedicated subfamily topology or full explainer steps. |
 | `[ ]` | **Planned** — Catalogued from Transformers `5.27.1`, Diffusers `0.43.0`, or research literature; not yet semantically implemented. |
-| `[OPT]` | **Optional Scope** — Classical non-neural ML algorithms; implement only if LLMViz Studio expands beyond neural checkpoints. |
+| `[OPT]` | **Optional Scope** — Classical non-neural ML algorithms; implement only if Skemora expands beyond neural checkpoints. |
 
 ---
 

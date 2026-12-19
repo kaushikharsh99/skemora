@@ -1,4 +1,4 @@
-# LLMViz Studio — Modular 3-Level Archetype & Component Architecture
+# Skemora — Modular 3-Level Archetype & Component Architecture
 
 This document records the modular architecture implemented on branch `feat/modular-archetype-engine` with zero visual, 3D animation, or live-explanation regression.
 

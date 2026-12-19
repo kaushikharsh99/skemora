@@ -5,7 +5,7 @@ import logging
 import os
 from dataclasses import dataclass
 
-log = logging.getLogger("llmviz-studio.tensors")
+log = logging.getLogger("skemora.tensors")
 DTYPE_BYTES = {"BF16": 2, "F16": 2, "F32": 4, "F64": 8, "I8": 1, "U8": 1, "I16": 2, "U16": 2, "I32": 4, "U32": 4, "I64": 8, "U64": 8, "BOOL": 1, "F8_E4M3": 1, "F8_E5M2": 1}
 
 @dataclass

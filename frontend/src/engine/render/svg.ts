@@ -117,7 +117,7 @@ export class SVG {
     let i = 0
     for (let part of this.parts) {
       if (part.startsWith('<rect') || part.startsWith('<text') || part.startsWith('<line') || part.startsWith('<path') || part.startsWith('<circle')) {
-        const style = `style="opacity:0; animation: llmviz-studio-in ${dur}s ease-out forwards ${(i * step).toFixed(3)}s"`
+        const style = `style="opacity:0; animation: skemora-in ${dur}s ease-out forwards ${(i * step).toFixed(3)}s"`
         part = part.replace(' ', ` ${style} `)
         i++
       }

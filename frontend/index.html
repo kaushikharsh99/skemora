@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>LLMViz Studio — Visualize LLM, Vision &amp; VLM architectures</title><script>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Skemora — Visualize LLM, Vision &amp; VLM architectures</title><script>
 // Apply the preference before styles load to avoid a flash of the wrong theme.
 (() => {
   let theme;
-  try { theme = window.localStorage.getItem('llmviz-theme'); } catch {}
+  try { theme = window.localStorage.getItem('skemora-theme') || window.localStorage.getItem('llmviz-theme'); } catch {}
   if (theme !== 'light' && theme !== 'dark') {
     theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }

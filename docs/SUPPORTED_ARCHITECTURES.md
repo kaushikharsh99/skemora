@@ -1,6 +1,6 @@
 # Supported Architectures & Extension Matrix
 
-This file is the canonical inventory of what **LLMViz Studio** supports across TypeScript config parsing, SafeTensors weight mapping, 2D semantic diagrams, 3D Tensor Atlas, and FastAPI backend parity—along with known gaps and a checklist for adding or requesting new architectures. For the prioritized **Top 100 Hugging Face models support checklist**, see [MODEL_SUPPORT_CHECKLIST.md](MODEL_SUPPORT_CHECKLIST.md).
+This file is the canonical inventory of what **Skemora** supports across TypeScript config parsing, SafeTensors weight mapping, 2D semantic diagrams, 3D Tensor Atlas, and FastAPI backend parity—along with known gaps and a checklist for adding or requesting new architectures. For the prioritized **Top 100 Hugging Face models support checklist**, see [MODEL_SUPPORT_CHECKLIST.md](MODEL_SUPPORT_CHECKLIST.md).
 
 > **Maintenance Rule:** Whenever a PR adds a `model_type`, projector, attention variant, topology rule, or SafeTensors mapping regex, update this matrix in the same PR.
 
@@ -102,7 +102,7 @@ VLMs combine a **Vision Encoder Tower** + **Multimodal Projector / Merger** + **
 
 ## 6. Hierarchical 3-Tier Engine (`Family` -> `Subfamily` -> `Modular Manifests`)
 
-Rather than duplicating 3D layouts or live explanations per model repository, LLMViz Studio organizes all **1,203+ verified Hugging Face models** (see [MODEL_SUPPORT_UNION_ROADMAP.md](MODEL_SUPPORT_UNION_ROADMAP.md)) across three modular inheritance tiers:
+Rather than duplicating 3D layouts or live explanations per model repository, Skemora organizes all **1,203+ verified Hugging Face models** (see [MODEL_SUPPORT_UNION_ROADMAP.md](MODEL_SUPPORT_UNION_ROADMAP.md)) across three modular inheritance tiers:
 
 1. **Tier 1 — Domain Families (`frontend/src/visualization/diagram/atlas/domainFamilies/`, `FamilyRepresentation.tsx`):** Defines macro I/O contracts, spatial geometry, and specialized 3D tensor motifs across all **18 Domain Families**.
 2. **Tier 2 — Shared Subfamily Traits (`frontend/src/engine/domains/subfamilies/*.json`, `subfamilyMetadata.ts`, `SubfamilyRepresentation.tsx`):** Captures shared computational stages, attention/SSM/diffusion mechanisms, and tensor conventions once across all **268 Subfamilies** (`268/268` verified in [DETAILED_SUBFAMILY_CHECKLIST.md](DETAILED_SUBFAMILY_CHECKLIST.md)).

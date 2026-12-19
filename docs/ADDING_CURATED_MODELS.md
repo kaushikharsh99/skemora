@@ -1,6 +1,6 @@
 # Adding Curated Showcases, Primitives & Sub-Families
 
-LLMViz Studio resolves any Hugging Face checkpoint automatically through its 4-tier cascade (`Level 0 Foundation Primitives` -> `Level 1 Archetypes` -> `Level 2 268 Sub-Families` -> `Level 3 Sparse Flagship Showcases`) by fusing `config.json` + SafeTensors manifests.
+Skemora resolves any Hugging Face checkpoint automatically through its 4-tier cascade (`Level 0 Foundation Primitives` -> `Level 1 Archetypes` -> `Level 2 268 Sub-Families` -> `Level 3 Sparse Flagship Showcases`) by fusing `config.json` + SafeTensors manifests.
 
 Because every standard Hugging Face checkpoint renders out-of-the-box without a catalog entry, **only add a Level-3 Showcase when adding genuine non-weight value** that SafeTensors and `config.json` alone cannot express.
 
