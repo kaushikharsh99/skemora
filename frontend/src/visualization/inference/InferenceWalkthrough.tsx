@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getWalkthroughSteps, type WalkthroughStep } from '../../engine/semantic/walkthroughSteps'
 import type { DetailPreset, DiagramLayout, SemanticNode } from '../../engine/semantic/types'
 import type { ArchSpec } from '../../engine/spec'
@@ -422,9 +422,19 @@ export default function InferenceWalkthrough({
     setPlaying(false)
   }, [spec?.name])
 
-  useEffect(() => {
+  // Open synchronously during commit so slow software-WebGL2 frames cannot leave
+  // the dialog mounted in the DOM without `[open]` (hidden by `:not([open])`).
+  useLayoutEffect(() => {
     const modal = dialog.current
-    if (modal && !modal.open) modal.showModal()
+    if (!modal || modal.open) return
+    try {
+      modal.showModal()
+    } catch {
+      const id = window.requestAnimationFrame(() => {
+        if (modal.isConnected && !modal.open) modal.showModal()
+      })
+      return () => window.cancelAnimationFrame(id)
+    }
   }, [])
 
   const goTo = useCallback(

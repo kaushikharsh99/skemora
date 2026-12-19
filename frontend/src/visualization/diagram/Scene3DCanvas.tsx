@@ -119,6 +119,8 @@ export interface Scene3DCanvasProps {
   stageFilter?: 'all' | 'vision' | 'projector' | 'text'
   /** Shown as a "Watch Live Explanation" button in explore mode when provided. */
   onStartTour?: () => void
+  /** When true, skips WebGL rendering while keeping the scene and camera alive (e.g. covered by a modal). */
+  paused?: boolean
   /** Optional CompiledModelScene builder hooks ensuring unified 3D Atlas + narration. */
   buildAtlasOverride?: (opts: AtlasOptions) => AtlasLayout
   narrateStageOverride?: (
@@ -599,6 +601,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     mode = 'tour',
     stageFilter = 'all',
     onStartTour,
+    paused = false,
     buildAtlasOverride,
     narrateStageOverride,
   } = props
@@ -761,6 +764,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     stageFilter,
     activeHeadScope,
     isolation,
+    paused,
   })
   live.current = {
     spec,
@@ -777,6 +781,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     stageFilter,
     activeHeadScope,
     isolation,
+    paused,
   }
   const modeRef = useRef(mode)
   modeRef.current = mode
@@ -1059,11 +1064,15 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
 
     const animate = (now: number) => {
       raf = requestAnimationFrame(animate)
+      const L = live.current
+      if (L.paused) {
+        last = now
+        return
+      }
       const realDt = Math.min(0.25, Math.max(0.001, (now - last) / 1000))
       const dt = Math.min(0.05, realDt)
       last = now
       const c = eng.content
-      const L = live.current
       if (c) {
         const isTour = L.mode === 'tour'
         const exploreStageIdx =

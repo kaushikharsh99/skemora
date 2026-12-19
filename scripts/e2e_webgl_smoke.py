@@ -285,14 +285,32 @@ def main() -> int:
                 live_cta.wait_for(state="visible", timeout=10000)
                 assert live_cta.count() == 1
                 live_cta.click()
-                tour = page.locator("dialog.inference-dialog")
+                tour = page.locator("dialog.inference-dialog[open]")
                 tour.wait_for(state="visible", timeout=30000)
                 tour.locator(".tour3d-stage canvas").wait_for(state="visible", timeout=20000)
             except Exception:
+                diag = page.evaluate("""() => {
+                    const d = document.querySelector('dialog.inference-dialog');
+                    if (!d) return { exists: false };
+                    const cs = getComputedStyle(d);
+                    const r = d.getBoundingClientRect();
+                    return {
+                        exists: true,
+                        open: d.open,
+                        attrOpen: d.hasAttribute('open'),
+                        display: cs.display,
+                        visibility: cs.visibility,
+                        opacity: cs.opacity,
+                        w: Math.round(r.width),
+                        h: Math.round(r.height),
+                        tourCanvas: d.querySelectorAll('.tour3d-stage canvas').length,
+                    };
+                }""")
                 print(
                     f"E2E DIAGNOSTIC (step 3): url={page.url} "
                     f"dialog={page.locator('dialog.inference-dialog').count()} "
-                    f"skeleton={page.locator('.inference-skeleton-backdrop').count()}"
+                    f"skeleton={page.locator('.inference-skeleton-backdrop').count()} "
+                    f"state={diag}"
                 )
                 for err in page_errors:
                     print(f"  [pageerror] {err}")
