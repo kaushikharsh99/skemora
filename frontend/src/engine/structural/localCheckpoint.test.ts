@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadModelEvidence } from '../../modular/evidence/loader'
+import { clearApiCache, fetchCompiledScene, fetchModelInventory, generateDiagramSvg } from '../../shared/api/api'
 import { clearLocalCheckpoints, getLocalCheckpoint, registerLocalCheckpointFiles } from './localCheckpoint'
 
-function shard(fileName: string, tensorName: string, length: number): File {
-  const dataLength = length * 4
+function shard(fileName: string, tensorName: string, dimensions: number | number[]): File {
+  const shape = typeof dimensions === 'number' ? [dimensions] : dimensions
+  const dataLength = shape.reduce((size, dim) => size * dim, 4)
   const json = JSON.stringify({
-    [tensorName]: { dtype: 'F32', shape: [length], data_offsets: [0, dataLength] },
+    [tensorName]: { dtype: 'F32', shape, data_offsets: [0, dataLength] },
   })
   const header = new TextEncoder().encode(json.padEnd(Math.ceil(json.length / 8) * 8))
   const bytes = new Uint8Array(8 + header.length + dataLength)
@@ -16,6 +18,26 @@ function shard(fileName: string, tensorName: string, length: number): File {
 
 describe('local SafeTensors shard inventory', () => {
   afterEach(clearLocalCheckpoints)
+  afterEach(clearApiCache)
+
+  it('keeps the scene, inventory and export tied to the selected file when names repeat', async () => {
+    const open = (size: number) => registerLocalCheckpointFiles([
+      shard('model.safetensors', 'model.layers.0.self_attn.q_proj.weight', [size, size]),
+    ])
+    const first = await open(2)
+    expect((await fetchCompiledScene(first)).archSpec.verified_params).toBe(4)
+    expect((await fetchModelInventory(first)).tensors[0].shape).toEqual([2, 2])
+
+    const second = await open(4)
+    expect((await fetchCompiledScene(second)).archSpec.verified_params).toBe(16)
+    expect((await fetchModelInventory(second)).tensors[0].shape).toEqual([4, 4])
+    const exportedText = async (id: string) => {
+      const svg = await generateDiagramSvg(id, 'preset3')
+      return new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement.textContent?.replace(/\s+/g, ' ')
+    }
+    expect(await exportedText(second)).toContain('16 verified params')
+    expect(await exportedText(first)).toContain('4 verified params')
+  })
 
   it.each([
     ['a.safetensors', 2, 'b.safetensors', 3],
