@@ -41,6 +41,8 @@ For indexed SafeTensors checkpoints, verification requires a valid shape for eve
 
 Local SafeTensors files selected together must have distinct tensor names. If two files contain the same tensor name, the app reports that name and both filenames instead of building an ambiguous inventory.
 
+Each local import keeps its own model ID for the session. If a filename would reuse an existing ID, the registry adds a numeric suffix so the diagram, inventory and SVG export use the selected file's metadata.
+
 
 ---
 
