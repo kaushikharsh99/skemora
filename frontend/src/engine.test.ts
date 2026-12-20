@@ -13,6 +13,7 @@ import { fetchArchSpec, fetchModelInventory, clearApiCache, HuggingFaceApiError,
 import { annotate } from './graph/mapping'
 import type { TensorInfo } from './graph/types'
 import qwen4Config from '../../tests/fixtures/qwen4_config.json'
+import mllamaConfig from '../../backend/tests/fixtures/llama3_2_11b_vision.json'
 import qwen3VlMoeConfig from '../../backend/tests/fixtures/qwen3_vl_moe.json'
 
 // Sample Qwen fixture
@@ -365,6 +366,27 @@ describe('TypeScript engine validation', () => {
     expect(vgNodes.some(n => n.id === 'lm_head')).toBe(false)
     expect(vgNodes.some(n => n.id === 'vision_layer_0_softmax_bidir')).toBe(true)
     expect(vgNodes.find(n => n.id === 'vision_layer_0_softmax_bidir')?.label).toContain('Bidirectional')
+  })
+
+  it('counts each scheduled Mllama cross-attention block once', () => {
+    const config = mllamaConfig.text_config
+    const withLayers = (layers: number[]) => parseConfig({
+      ...mllamaConfig,
+      text_config: { ...config, cross_attention_layers: layers },
+    })
+    const baseline = withLayers([])
+    // Q and O, grouped K and V, two head norms and two gates.
+    const perLayer = 2 * 4096 * 4096 + 2 * 4096 * 1024 + 2 * 128 + 2
+    for (const schedule of [[3], config.cross_attention_layers]) {
+      const spec = withLayers(schedule)
+      expect(spec.total_params - baseline.total_params).toBe(schedule.length * perLayer)
+      expect(spec.active_params - baseline.active_params).toBe(schedule.length * perLayer)
+    }
+    // Compare text and fusion separately from vision and projector estimates.
+    const full = parseConfig(mllamaConfig)
+    const visionParams = full.vision!.estimated_params + full.projector!.estimated_params
+    expect(full.total_params - visionParams).toBe(10_110_703_632)
+    expect(full.active_params - visionParams).toBe(10_110_703_632)
   })
 
   it('parses all VLM families (Qwen2.5-VL, LLaVA, Gemma 3, Llama-3.2-Vision, Pixtral, InternVL)', () => {
