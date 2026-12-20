@@ -225,7 +225,7 @@ void main() {
   float g256y = lineAt(cc.y, fw.y, 256.0) * step(256.5, cells.y) * smoothstep(2.0, 6.0, 256.0 / fw.y);
   col = mix(col, vec3(1.0), g1 * 0.24);
   col = mix(col, vec3(1.0), max(g16x, g16y) * 0.36);
-  col = mix(col, vec3(1.0, 0.36, 0.06), max(g256x, g256y) * mix(0.16, 0.85, smoothstep(10.0, 32.0, 256.0 * pxMin)));
+  col = mix(col, vec3(0.85, 0.57, 0.23), max(g256x, g256y) * mix(0.18, 0.85, smoothstep(10.0, 32.0, 256.0 * pxMin)));
 
   // Focused output cell.
   if (uFocusCell.z > 0.0 && front) {
@@ -236,13 +236,13 @@ void main() {
     float m = (1.0 - smoothstep(hw.x, hw.x + fw.x, d.x)) * (1.0 - smoothstep(hw.y, hw.y + fw.y, d.y));
     float ring = m * (1.0 - (1.0 - smoothstep(hw.x * 0.55, hw.x * 0.55 + fw.x, d.x)) * (1.0 - smoothstep(hw.y * 0.55, hw.y * 0.55 + fw.y, d.y)));
     col = mix(col, vec3(1.0, 0.95, 0.70), m * uFocusCell.z);
-    col = mix(col, vec3(0.85, 0.25, 0.02), ring * uFocusCell.z);
+    col = mix(col, vec3(0.85, 0.57, 0.23), ring * uFocusCell.z);
   }
 
   // Keep the inspection outline separate from highlights on the curved edges.
   vec2 e = min(vUv, 1.0 - vUv) / max(fwidth(vUv), vec2(1e-5));
   float outline = 1.0 - smoothstep(0.4, 1.8, min(e.x, e.y));
-  col = mix(col, vec3(1.0, 0.4, 0.02), outline * uHighlight);
+  col = mix(col, vec3(0.85, 0.57, 0.23), outline * uHighlight);
 
   col = mix(col, col * 1.08 + vec3(0.05, 0.04, 0.0), uHighlight * 0.55);
 
@@ -347,7 +347,7 @@ export function createTextPlane(reg: ResourceRegistry, text: string, o: TextPlan
     }
   }
   ctx.font = font
-  ctx.fillStyle = o.color ?? '#0f172a'
+  ctx.fillStyle = o.color ?? '#1b2415'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.fillText(text, padX, canvas.height / 2 + fontPx * 0.04)
@@ -453,9 +453,9 @@ export function createTokenRowTexture(reg: ResourceRegistry, tokens: Array<{ tex
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   tokens.forEach((t, i) => {
     const x = i * cellW
-    ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#eef2f7'
+    ctx.fillStyle = i % 2 === 0 ? '#fbfaf0' : '#f0efe2'
     ctx.fillRect(x, 0, cellW, canvas.height)
-    ctx.strokeStyle = '#94a3b8'
+    ctx.strokeStyle = '#939686'
     ctx.lineWidth = 3
     ctx.strokeRect(x + 1.5, 1.5, cellW - 3, canvas.height - 3)
     const label = t.text.replace(/\s/g, '\u00b7') || '\u2205'
@@ -465,12 +465,12 @@ export function createTokenRowTexture(reg: ResourceRegistry, tokens: Array<{ tex
       size -= 6
       ctx.font = `700 ${size}px ${SANS}`
     }
-    ctx.fillStyle = '#0f172a'
+    ctx.fillStyle = '#1b2415'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(label, x + cellW / 2, 100)
     ctx.font = `600 44px ${MONO}`
-    ctx.fillStyle = '#0369a1'
+    ctx.fillStyle = '#3b8c7a'
     ctx.fillText(String(t.tokenId), x + cellW / 2, 205)
   })
   return finishTexture(reg, canvas)
@@ -482,31 +482,31 @@ export function createPredictionsTexture(reg: ResourceRegistry, preds: FlowPredi
   const canvas = makeCanvas(1000, 150 + rows * 104)
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return null
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = '#fbfaf0'
   ctx.beginPath()
   ctx.roundRect(3, 3, canvas.width - 6, canvas.height - 6, 28)
   ctx.fill()
-  ctx.strokeStyle = '#334155'
+  ctx.strokeStyle = '#485042'
   ctx.lineWidth = 5
   ctx.stroke()
-  ctx.fillStyle = '#0f172a'
+  ctx.fillStyle = '#1b2415'
   ctx.font = `750 56px ${SANS}`
   ctx.textBaseline = 'middle'
   ctx.fillText(title, 40, 72)
   const maxP = Math.max(0.01, ...list.map(p => p.prob))
   list.forEach((p, i) => {
     const y = 150 + i * 104
-    ctx.fillStyle = i === 0 ? '#dcfce7' : '#f1f5f9'
+    ctx.fillStyle = i === 0 ? '#e4ede1' : '#f0efe2'
     ctx.fillRect(320, y + 12, 600 * (p.prob / maxP), 66)
-    ctx.fillStyle = i === 0 ? '#15803d' : '#334155'
+    ctx.fillStyle = i === 0 ? '#264222' : '#485042'
     ctx.font = `700 52px ${SANS}`
     ctx.fillText(p.label.length > 10 ? `${p.label.slice(0, 9)}..` : p.label, 40, y + 46)
     ctx.font = `650 44px ${MONO}`
-    ctx.fillStyle = '#0f172a'
+    ctx.fillStyle = '#1b2415'
     ctx.fillText(`${(p.prob * 100).toFixed(1)}%`, 336, y + 46)
   })
   ctx.font = `500 30px ${SANS}`
-  ctx.fillStyle = '#94a3b8'
+  ctx.fillStyle = '#848b78'
   ctx.fillText('illustrative values', 40, canvas.height - 26)
   return finishTexture(reg, canvas)
 }
@@ -517,12 +517,12 @@ export function createImageTexture(reg: ResourceRegistry, rows: number, cols: nu
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return null
   const sky = ctx.createLinearGradient(0, 0, 0, S)
-  sky.addColorStop(0, '#7dd3fc')
-  sky.addColorStop(0.55, '#e0f2fe')
-  sky.addColorStop(1, '#fef3c7')
+  sky.addColorStop(0, '#dfe5cd')
+  sky.addColorStop(0.55, '#f2f0d4')
+  sky.addColorStop(1, '#e6e0b8')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, S, S)
-  ctx.fillStyle = '#fbbf24'
+  ctx.fillStyle = '#cf973c'
   ctx.beginPath()
   ctx.arc(S * 0.72, S * 0.24, S * 0.09, 0, Math.PI * 2)
   ctx.fill()
@@ -535,13 +535,13 @@ export function createImageTexture(reg: ResourceRegistry, rows: number, cols: nu
     ctx.closePath()
     ctx.fill()
   }
-  hill('#64748b', [[0, 0.62], [0.22, 0.4], [0.38, 0.55], [0.55, 0.33], [0.78, 0.58], [1, 0.48]])
-  hill('#16a34a', [[0, 0.78], [0.3, 0.68], [0.6, 0.76], [1, 0.66]])
-  hill('#15803d', [[0, 0.9], [0.4, 0.84], [0.75, 0.9], [1, 0.86]])
+  hill('#5c6a57', [[0, 0.62], [0.22, 0.4], [0.38, 0.55], [0.55, 0.33], [0.78, 0.58], [1, 0.48]])
+  hill('#4f7328', [[0, 0.78], [0.3, 0.68], [0.6, 0.76], [1, 0.66]])
+  hill('#2d4a1d', [[0, 0.9], [0.4, 0.84], [0.75, 0.9], [1, 0.86]])
   const r = Math.max(1, rows)
   const c = Math.max(1, cols)
   const step = Math.max(1, Math.ceil(Math.max(r, c) / 32))
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)'
+  ctx.strokeStyle = 'rgba(20, 26, 16, 0.48)'
   ctx.lineWidth = 2
   ctx.beginPath()
   for (let i = 0; i <= r; i += step) {
@@ -553,7 +553,7 @@ export function createImageTexture(reg: ResourceRegistry, rows: number, cols: nu
     ctx.lineTo((j / c) * S, S)
   }
   ctx.stroke()
-  ctx.strokeStyle = '#7c3aed'
+  ctx.strokeStyle = '#5c6a8e'
   ctx.lineWidth = 8
   ctx.strokeRect(4, 4, S - 8, S - 8)
   return finishTexture(reg, canvas)

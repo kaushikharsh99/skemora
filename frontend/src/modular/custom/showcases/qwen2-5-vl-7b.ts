@@ -16,7 +16,7 @@ const QWEN25_VL_7B_SHOWCASE: CustomShowcaseRecord = {
     '2x2 Spatial Merger concatenates 4 adjacent patch tokens before projecting 5,120 -> 3,584',
     'Multimodal M-RoPE aligns (temporal, height, width) coords across interleaved image/video/text tokens',
   ],
-  accentColor: '#7c3aed',
+  accentColor: '#b36b58',
   liveExplanationFocus:
     'Walks dual-tower flow from Conv3D patchify & windowed ViT across the 4:1 Spatial Merger into M-RoPE text fusion.',
 }

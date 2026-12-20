@@ -151,7 +151,7 @@ export default function TensorVolume({
         style={{
           height: 3,
           borderRadius: 2,
-          background: 'var(--border-subtle, #e2e8f0)',
+          background: 'var(--border-subtle, #d9dbca)',
           overflow: 'hidden',
           margin: '4px 0 6px',
         }}
@@ -161,7 +161,7 @@ export default function TensorVolume({
           style={{
             width: `${progressPct}%`,
             height: '100%',
-            background: isAnimated ? '#0284c7' : '#94a3b8',
+            background: isAnimated ? '#3b8c7a' : '#939686',
             transition: 'width 90ms linear',
           }}
         />
@@ -190,40 +190,40 @@ export default function TensorVolume({
           const color =
             value < 0
               ? isWaveCell
-                ? ['#fdba74', '#ea580c', '#9a3412']
+                ? ['#e5b7ab', '#b36b58', '#804435']
                 : isWaveAxis
-                  ? ['#f4b58b', '#d97848', '#a34824']
-                  : ['#e2a176', '#b56941', '#8c4528']
+                  ? ['#d89f8f', '#a6604e', '#753c2e']
+                  : ['#c78d7e', '#945646', '#663427']
               : isWaveCell
-                ? ['#67e8f9', '#0284c7', '#075985']
+                ? ['#89ccbc', '#3b8c7a', '#1f5e50']
                 : isWaveAxis
-                  ? ['#75c6d1', '#2c90a1', '#186d7d']
-                  : ['#65b6c2', '#318394', '#1c6271']
+                  ? ['#7ab9aa', '#337d6c', '#1a5144']
+                  : ['#6da89a', '#2c6e5f', '#15443a']
           const row = tensor.rowLabels?.[y] ?? y
           const column = tensor.columnLabels?.[x] ?? x
           const isHovered = activeInspect?.x === x && activeInspect?.y === y
           const baseFill = !finite
             ? isWaveCell
-              ? '#e7d5b5'
+              ? '#efe3c6'
               : isWaveAxis
-                ? '#dde5e9'
-                : '#d3d9de'
+                ? '#e6e4d2'
+                : '#dcddcc'
             : isWaveCell
-              ? '#99f6e4'
+              ? '#c9e5dc'
               : isWaveAxis
-                ? '#d2ece6'
+                ? '#dcece6'
                 : y === position
-                  ? '#b8e0d7'
-                  : '#e8f0f3'
+                  ? '#cfe3db'
+                  : '#ebe9da'
           const baseStroke = isHovered
-            ? '#ea580c'
+            ? '#b36b58'
             : isWaveCell
-              ? '#0284c7'
+              ? '#3b8c7a'
               : isWaveAxis
-                ? '#438d84'
+                ? '#3d7c6e'
                 : y === position
-                  ? '#367d74'
-                  : '#afc3ce'
+                  ? '#2f6a5d'
+                  : '#b8bba9'
           const baseTile = (
             <polygon
               points={`${start} ${right} ${bottom} ${left}`}

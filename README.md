@@ -56,8 +56,8 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
 
 <table>
   <tr>
-    <th width="50%" align="center">2D Architecture Diagram (Qwen4 35B A3B)</th>
-    <th width="50%" align="center">3D Tensor Atlas (Qwen4 35B A3B)</th>
+    <th width="50%" align="center">2D Architecture Diagram (Qwen3 0.6B)</th>
+    <th width="50%" align="center">3D Tensor Atlas (Qwen3 0.6B)</th>
   </tr>
   <tr>
     <td align="center">
@@ -65,7 +65,7 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-2d-dark.jpg">
           <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-2d.jpg">
-          <img alt="Qwen4 35B A3B 2D architecture diagram showing Gated DeltaNet, 256-expert MoE inset, and multimodal token fusion" src="docs/media/showcase-2d.jpg" width="100%">
+          <img alt="Qwen3 0.6B 2D architecture diagram showing residual rails, attention, and verified dimensions" src="docs/media/showcase-2d.jpg" width="100%">
         </picture>
       </a>
     </td>
@@ -74,7 +74,7 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-3d-dark.jpg">
           <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-3d.jpg">
-          <img alt="Qwen4 35B A3B 3D WebGL2 tensor atlas showing vision tower, projector, DeltaNet, and MoE blocks" src="docs/media/showcase-3d.jpg" width="100%">
+          <img alt="Qwen3 0.6B 3D WebGL2 tensor atlas showing proportional attention, MLP, and residual blocks" src="docs/media/showcase-3d.jpg" width="100%">
         </picture>
       </a>
     </td>
@@ -85,10 +85,10 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-tour-dark.jpg">
           <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-tour.jpg">
-          <img alt="Live Explanation walkthrough for Qwen3 0.6B Step 8 showing RoPE rotation applied to Q and K projections in 3D" src="docs/media/showcase-tour.jpg" width="100%">
+          <img alt="Live Explanation walkthrough for Qwen3 0.6B Step 9 showing causal mask and softmax in 3D" src="docs/media/showcase-tour.jpg" width="100%">
         </picture>
       </a>
-      <sub><em>Live Explanation Walkthrough (Qwen3 0.6B · Step 8: Rotary Position Embedding) — <a href="docs/media/demo.mp4">Watch Demo Video</a></em></sub>
+      <sub><em>Live Explanation Walkthrough (Qwen3 0.6B · Step 9: Causal Mask + Softmax) — <a href="docs/media/demo.mp4">Watch Demo Video</a></em></sub>
     </td>
   </tr>
 </table>

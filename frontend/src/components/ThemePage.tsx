@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTheme } from '../theme'
+import { ATLAS_COLORS } from '../visualization/diagram/atlas/core'
 import { ArrowLeftIcon, CheckIcon, CopyIcon } from '../shared/ui/Icons'
 
 interface TensorRoleSpec {
@@ -19,10 +20,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'weight',
     name: 'Weights (learned)',
     role: 'Primary structure, projections, linear layers, LLM cards',
-    baseHex: '#527bee',
-    deepHex: '#2646a4',
-    lightTint: '#e3e8ff',
-    darkTint: '#162247',
+    baseHex: ATLAS_COLORS.weight.base,
+    deepHex: ATLAS_COLORS.weight.dark,
+    lightTint: ATLAS_COLORS.weight.pos,
+    darkTint: ATLAS_COLORS.weight.neg,
     cssVar: '--tensor-weight',
     usage: 'Q/K/V/O matrices, dense MLP weights, active focus outline',
   },
@@ -30,10 +31,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'act',
     name: 'Activations (per token)',
     role: 'Live state, verified badges, running flow',
-    baseHex: '#23bf98',
-    deepHex: '#067660',
-    lightTint: '#e2fbef',
-    darkTint: '#0d2f29',
+    baseHex: ATLAS_COLORS.act.base,
+    deepHex: ATLAS_COLORS.act.dark,
+    lightTint: ATLAS_COLORS.act.pos,
+    darkTint: ATLAS_COLORS.act.neg,
     cssVar: '--tensor-act',
     usage: 'Per-token tensors, SafeTensors Verified badges, activation streams',
   },
@@ -41,10 +42,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'agg',
     name: 'Norm / Softmax',
     role: 'Normalization, attention routing, MoE gates, warnings',
-    baseHex: '#ffb447',
-    deepHex: '#bf6a13',
-    lightTint: '#fff3da',
-    darkTint: '#33240e',
+    baseHex: ATLAS_COLORS.agg.base,
+    deepHex: ATLAS_COLORS.agg.dark,
+    lightTint: ATLAS_COLORS.agg.pos,
+    darkTint: ATLAS_COLORS.agg.neg,
     cssVar: '--tensor-agg',
     usage: 'RMSNorm, Softmax, Partial Shards, MoE routing pills',
   },
@@ -52,10 +53,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'vision',
     name: 'Vision input',
     role: 'Patch embeddings, ViT blocks, spatial towers',
-    baseHex: '#9d78df',
-    deepHex: '#7a55c2',
-    lightTint: '#f1eaff',
-    darkTint: '#241a3d',
+    baseHex: ATLAS_COLORS.vision.base,
+    deepHex: ATLAS_COLORS.vision.dark,
+    lightTint: ATLAS_COLORS.vision.pos,
+    darkTint: ATLAS_COLORS.vision.neg,
     cssVar: '--tensor-vision',
     usage: 'Pure Vision modality chips, Conv2d/3d patchify stages',
   },
@@ -63,10 +64,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'adapter',
     name: 'Projector / Connector',
     role: 'Cross-modal bridges, spatial mergers, VLM badges',
-    baseHex: '#e36ea3',
-    deepHex: '#c24a84',
-    lightTint: '#ffe6f2',
-    darkTint: '#381728',
+    baseHex: ATLAS_COLORS.adapter.base,
+    deepHex: ATLAS_COLORS.adapter.dark,
+    lightTint: ATLAS_COLORS.adapter.pos,
+    darkTint: ATLAS_COLORS.adapter.neg,
     cssVar: '--tensor-adapter',
     usage: 'VLM modality chips, AvgPool/MLP connectors, token fusion',
   },
@@ -74,31 +75,31 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
     id: 'io',
     name: 'Tokens / IO',
     role: 'Neutral drafting chrome, input/output boundaries',
-    baseHex: '#a3b0c2',
-    deepHex: '#748297',
-    lightTint: '#eef2f7',
-    darkTint: '#1b2638',
+    baseHex: ATLAS_COLORS.io.base,
+    deepHex: ATLAS_COLORS.io.dark,
+    lightTint: ATLAS_COLORS.io.pos,
+    darkTint: ATLAS_COLORS.io.neg,
     cssVar: '--tensor-io',
     usage: 'Secondary labels, token streams, neutral structural cards',
   },
 ]
 
 const SURFACES = [
-  { name: 'App Canvas', cssVar: '--bg-app', note: 'Drafting paper (#f5f7fb) / Blueprint night (#0b1120)' },
+  { name: 'App Canvas', cssVar: '--bg-app', note: 'Archival paper (#f3f1e2) / Olive dusk (#10140f)' },
   { name: 'Surface', cssVar: '--bg-surface', note: 'Cards, inspector panels, nav chrome' },
   { name: 'Subtle Surface', cssVar: '--bg-surface-subtle', note: 'Recessed controls, table bands, code chips' },
-  { name: 'Deep Atlas Chamber', cssVar: '--bg-chamber', note: 'Always-dark storytelling band (#0d1526 / #060b16)' },
-  { name: 'Border Subtle', cssVar: '--border-subtle', note: '1px structural hairline rules' },
+  { name: 'Deep Field Chamber', cssVar: '--bg-chamber', note: 'Shadowed moss backdrop (#131c0e / #0c100b)' },
+  { name: 'Border Subtle', cssVar: '--border-subtle', note: '8-10% ink opacity hairline rules' },
   { name: 'Border Strong', cssVar: '--border-strong', note: 'Focused inputs, outer specimen frames' },
 ]
 
 const RADII = [
-  { name: 'xs', value: '6px', cssVar: '--radius-xs', use: 'Badges, kbd, mono chips' },
-  { name: 'sm', value: '10px', cssVar: '--radius-sm', use: 'Buttons, inputs, menus' },
-  { name: 'md', value: '14px', cssVar: '--radius-md', use: 'Modals, nested blocks' },
-  { name: 'lg', value: '20px', cssVar: '--radius-lg', use: 'Specimen cards, panels' },
-  { name: 'xl', value: '28px', cssVar: '--radius-xl', use: 'Hero & story frames' },
-  { name: 'pill', value: '9999px', cssVar: '--radius-pill', use: 'Tabs, status pills' },
+  { name: 'xs', value: '4px', cssVar: '--radius-xs', use: 'Keycaps, mono chips' },
+  { name: 'sm', value: '6px', cssVar: '--radius-sm', use: 'Tags, compact buttons' },
+  { name: 'md', value: '8px', cssVar: '--radius-md', use: 'Inputs, rows, buttons' },
+  { name: 'lg', value: '14px', cssVar: '--radius-lg', use: 'Cards, viewports' },
+  { name: 'xl', value: '18px', cssVar: '--radius-xl', use: 'Panels, modals' },
+  { name: 'pill', value: '9999px', cssVar: '--radius-pill', use: 'Small dots only' },
 ]
 
 export default function ThemePage({ onHome }: { onHome: () => void }) {
@@ -197,7 +198,7 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
           <div className="theme-section-head">
             <h2 id="theme-surfaces-heading">Surfaces &amp; Drafting Borders</h2>
             <p>
-              Light mode uses the 3D studio drafting paper (<code>#f5f7fb</code>); dark mode shifts to blueprint night (<code>#0b1120</code>). Story bands use the deep navy chamber to echo the contrast shift around the 3D Atlas.
+              Light mode uses warm archival paper (<code>#f3f1e2</code>); dark mode shifts to twilight olive (<code>#10140f</code>). Both share the exact six botanical mineral tensor roles used inside the 2D diagrams, 3D Atlas, and walkthrough.
             </p>
           </div>
           <div className="theme-surface-grid">

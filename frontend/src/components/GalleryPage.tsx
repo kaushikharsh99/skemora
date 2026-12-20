@@ -60,18 +60,18 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
         <div className="gallery-hero-inner">
           <div className="gallery-hero-copy">
             <button type="button" className="gallery-back-btn" onClick={onHome}>
-              <ArrowLeftIcon size={13} /> Back to Home
+              <ArrowLeftIcon size={14} /> Home
             </button>
-            <h1>Model Gallery</h1>
+            <h1>Model gallery</h1>
             <p>
-              Pick any verified Hugging Face architecture across dense LLMs, MoE, encoders, vision backbones, VLMs, diffusion pipelines, audio codecs, and spatial models—or paste your own repo ID anytime.
+              Pick a verified Hugging Face architecture across dense LLMs, MoE, encoders, vision backbones, VLMs, diffusion pipelines, audio codecs, and spatial models, or paste your own repo ID.
             </p>
             <div className="gallery-search-box">
               <SearchIcon size={16} className="gallery-search-icon" />
               <input
                 type="search"
                 aria-label="Filter model gallery"
-                placeholder="Search models, orgs, or mechanisms..."
+                placeholder="Search models or orgs"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -130,8 +130,8 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
         {category === 'all' && !query.trim() && (
           <section className="gallery-section" aria-labelledby="gallery-featured-title">
             <div className="gallery-section-head">
-              <h2 id="gallery-featured-title">Featured Architectures</h2>
-              <span>6 featured highlights</span>
+              <h2 id="gallery-featured-title">Featured architectures</h2>
+              <span>6 highlights</span>
             </div>
             <div className="gallery-featured-grid">
               {featuredModels.slice(0, 6).map(m => (
@@ -162,7 +162,7 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
           <div className="gallery-section-head">
             <h2 id="gallery-dir-title">
               {category === 'all'
-                ? 'All Verified Architectures'
+                ? 'All verified architectures'
                 : GALLERY_CATEGORIES.find(c => c.id === category)?.label}
             </h2>
             <span>{filtered.length} {filtered.length === 1 ? 'model' : 'models'}</span>

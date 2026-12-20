@@ -7,33 +7,33 @@ export const PILL = 'var(--bg-surface, #ffffff)'
 export const INSET_GRAY = 'var(--border-subtle, #cccccc)'
 
 export const ACCENTS: Record<string, string> = {
-  black: '#000000',
-  coral: '#ff664f',
-  green: '#1e9e63',
-  violet: '#8b5cf6',
-  amber: '#e8961e',
-  teal: '#0f9b9b',
+  black: '#2d4a1d',
+  coral: '#b36b58',
+  green: '#3d6338',
+  violet: '#5c6a8e',
+  amber: '#9c6e20',
+  teal: '#3b8c7a',
 }
 const ACCENT_ORDER = Object.values(ACCENTS)
 
 const FAMILY_ACCENT: Record<string, string> = {
-  gpt_oss: '#000000',
+  gpt_oss: '#2d4a1d',
   deepseek_v3: ACCENTS.coral,
-  llama: '#000000',
+  llama: '#2d4a1d',
   mllama: ACCENTS.amber,
-  gpt2: '#000000',
-  qwen3: ACCENTS.violet,
-  qwen3_moe: ACCENTS.violet,
-  qwen2_5_vl: ACCENTS.violet,
-  qwen2_vl: ACCENTS.violet,
-  qwen3_vl: ACCENTS.violet,
+  gpt2: '#2d4a1d',
+  qwen3: ACCENTS.green,
+  qwen3_moe: ACCENTS.green,
+  qwen2_5_vl: ACCENTS.green,
+  qwen2_vl: ACCENTS.green,
+  qwen3_vl: ACCENTS.green,
   qwen4: ACCENTS.coral,
   gemma3: ACCENTS.teal,
   gemma3_text: ACCENTS.teal,
   siglip: ACCENTS.teal,
-  vit: '#3b5998',
+  vit: ACCENTS.violet,
   dinov2: ACCENTS.green,
-  clip: '#4b5590',
+  clip: ACCENTS.violet,
   pixtral: ACCENTS.amber,
   mistral3: ACCENTS.amber,
   mistral: ACCENTS.amber,
@@ -58,13 +58,13 @@ export function accentFor(modelType: string): string {
 export function blockTint(accent: string): string {
   const a = accent.replace('#', '').toLowerCase()
   if (a === '000000' || a === '0f172a' || a === '1e293b') {
-    return '#f1f5f9'
+    return '#e9e6d3'
   }
   const ch = [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * 0.67 + 255 * 0.33))
   return '#' + ch.map(c => c.toString(16).padStart(2, '0')).join('')
 }
 
-export function pillTint(accent: string, weight: number, fallback = '#f1f5f9'): string {
+export function pillTint(accent: string, weight: number, fallback = '#e9e6d3'): string {
   const a = accent.replace('#', '').toLowerCase()
   if (!/^[0-9a-f]{6}$/.test(a) || a === '000000' || a === '0f172a' || a === '1e293b') {
     return fallback
@@ -96,30 +96,30 @@ function rules(accent: string): string {
   return `
   text { font-family: ${FONT}; fill: ${INK}; }
   .mono { font-family: ${MONO}; }
-  .accent { fill: ${lineAccent}; }
+  .accent { fill: light-dark(${lineAccent}, ${accentOnDark(lineAccent)}); }
   .white { fill: #ffffff; }
   .surface { fill: ${CANVAS}; }
   .pill { fill: ${PILL}; stroke: ${INK}; stroke-width: 2.5; }
-  .pill-norm { fill: var(--bg-surface-subtle, #f1f5f9); stroke: var(--text-subtle, #64748b); stroke-width: 2; }
-  .pill-act { fill: light-dark(${pillTint(accent, 0.1, '#eef2ff')}, #1e293b); stroke: ${pillTint(accent, 0.58, '#64748b')}; stroke-width: 2; }
-  .pill-attn-core { fill: light-dark(#f0f9ff, #153347); stroke: light-dark(#0e7490, #90cedf); stroke-width: 2; }
-  .pill-rope { fill: var(--bg-app, #f8fafc); stroke: var(--text-muted, #475569); stroke-width: 2; }
-  .pill-adapter { fill: light-dark(#f5f3ff, #1d1547); stroke: #7c3aed; stroke-width: 2; }
-  .pill-router { fill: light-dark(${pillTint(accent, 0.1, '#eff6ff')}, #1e293b); stroke: ${lineAccent}; stroke-width: 2; }
-  .brace { stroke: ${INK}; stroke-width: 2.6; fill: none; stroke-linecap: round; }
-  .outer { fill: ${OUTER_GRAY}; stroke: ${INK}; stroke-width: 2.5; }
-  .blockc { fill: light-dark(${blockTint(accent)}, #1e293b); stroke: ${INK}; stroke-width: 2.5; }
-  .attnbox { fill: ${ATTN_DARK}; stroke: ${INK}; stroke-width: 2.5; }
-  .inset { fill: ${INSET_GRAY}; stroke: ${INK}; stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
-  .inset-accent { fill: ${CANVAS}; stroke: ${lineAccent}; stroke-width: 3.5; stroke-dasharray: 2 8; stroke-linecap: round; }
-  .moepill { fill: ${INSET_GRAY}; stroke: ${INK}; stroke-width: 2.5; }
-  .router { fill: ${ATTN_DARK}; stroke: ${lineAccent}; stroke-width: 3; }
-  .visionbox { fill: #2b3d59; stroke: ${INK}; stroke-width: 2.5; }
-  .projectorbox { fill: light-dark(#f4f2fa, #1f1b38); stroke: light-dark(#9f93c9, #5a4e8c); stroke-width: 2; }
-  .fusionbox { fill: light-dark(#eef6f3, #15362c); stroke: light-dark(#6fa896, #3c7564); stroke-width: 2; }
-  .crossattnbox { fill: #1b5e5a; stroke: ${INK}; stroke-width: 2.5; }
-  .visionouter { fill: var(--bg-app, #f8fafc); stroke: var(--border-strong, #cbd5e1); stroke-width: 2; }
-  .visionblockc { fill: light-dark(#f1f4fa, #1a243b); stroke: light-dark(#cbd5e1, #334155); stroke-width: 2; }
+  .pill-norm { fill: var(--bg-surface-subtle, #e9e6d3); stroke: var(--text-subtle, #636d57); stroke-width: 1.5; }
+  .pill-act { fill: light-dark(${pillTint(accent, 0.1, '#e4ede1')}, #1d261a); stroke: ${pillTint(accent, 0.58, '#5a6350')}; stroke-width: 1.5; }
+  .pill-attn-core { fill: light-dark(#e4ede1, #1d2d1a); stroke: light-dark(#3d6338, #7aa874); stroke-width: 1.5; }
+  .pill-rope { fill: var(--bg-app, #f3f1e2); stroke: var(--text-muted, #4a5340); stroke-width: 1.5; }
+  .pill-adapter { fill: light-dark(#f4e6e2, #2e1d18); stroke: #b36b58; stroke-width: 1.5; }
+  .pill-router { fill: light-dark(${pillTint(accent, 0.1, '#e9e6d3')}, #1d261a); stroke: ${lineAccent}; stroke-width: 1.5; }
+  .brace { stroke: ${INK}; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+  .outer { fill: ${OUTER_GRAY}; stroke: ${INK}; stroke-width: 1.8; }
+  .blockc { fill: light-dark(${blockTint(accent)}, #1d261a); stroke: ${INK}; stroke-width: 1.8; }
+  .attnbox { fill: ${ATTN_DARK}; stroke: ${INK}; stroke-width: 1.8; }
+  .inset { fill: ${INSET_GRAY}; stroke: ${INK}; stroke-width: 2.4; stroke-dasharray: 2 7; stroke-linecap: round; }
+  .inset-accent { fill: ${CANVAS}; stroke: ${lineAccent}; stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .moepill { fill: ${INSET_GRAY}; stroke: ${INK}; stroke-width: 1.8; }
+  .router { fill: ${ATTN_DARK}; stroke: ${lineAccent}; stroke-width: 2; }
+  .visionbox { fill: #3b4766; stroke: ${INK}; stroke-width: 1.8; }
+  .projectorbox { fill: light-dark(#f4e6e2, #2e1d18); stroke: light-dark(#b36b58, #8a5142); stroke-width: 1.6; }
+  .fusionbox { fill: light-dark(#e0f0ec, #152b26); stroke: light-dark(#3b8c7a, #327566); stroke-width: 1.6; }
+  .crossattnbox { fill: #1f5e50; stroke: ${INK}; stroke-width: 1.8; }
+  .visionouter { fill: var(--bg-app, #f3f1e2); stroke: var(--border-strong, #b8baa8); stroke-width: 1.8; }
+  .visionblockc { fill: light-dark(#e5e9f2, #1b222e); stroke: light-dark(#b4bcd0, #3b4766); stroke-width: 1.8; }
   .tagdark { fill: #000000; }
   .tagaccent { fill: ${accent}; }
   .flow { stroke: ${INK}; stroke-width: 2.5; fill: none; }

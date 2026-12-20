@@ -57,11 +57,11 @@ type Point = [number, number, number]
 type Projected = { x: number; y: number; depth: number }
 
 const ROLE_COLORS: Record<TensorRole, [string, string, string]> = {
-  weights: ['#aab7ee', '#6175bc', '#425588'],
-  activation: ['#a2ded0', '#48a78f', '#26775e'],
-  aggregate: ['#f5d7a5', '#d99b51', '#9d652b'],
-  vision: ['#d8c2f3', '#8b5fbf', '#5c388c'],
-  adapter: ['#f3c4dc', '#c95c92', '#8a3260'],
+  weights: ['#a4bda0', '#3d6338', '#264222'],
+  activation: ['#9accc0', '#3b8c7a', '#1f5e50'],
+  aggregate: ['#ead1a1', '#cf973c', '#8f6118'],
+  vision: ['#b3bdd4', '#5c6a8e', '#3b4766'],
+  adapter: ['#ddb5a8', '#b36b58', '#804435'],
 }
 
 const WEIGHT_KINDS = new Set([

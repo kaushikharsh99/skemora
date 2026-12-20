@@ -15,7 +15,7 @@ const QWEN3_30B_A3B_SHOWCASE: CustomShowcaseRecord = {
     'Per-head Q-Norm & K-Norm stabilize deep MoE attention logits prior to rotary rotation',
     '128 fine-grained experts (Top-8 active) with zero shared expert and no attention QKV biases',
   ],
-  accentColor: '#4f46e5',
+  accentColor: '#cf973c',
   liveExplanationFocus:
     'Highlights pre-RoPE QK-Norm stabilization and 8/128 (6.25%) sparse expert activation per token.',
   narrationOverrides: {

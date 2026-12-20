@@ -268,11 +268,11 @@ function makeBackgroundTexture(dark: boolean): THREE.Texture | null {
   const ctx = c.getContext('2d')
   if (!ctx) return null
   const g = ctx.createRadialGradient(512, 350, 60, 512, 350, 680)
-  g.addColorStop(0, dark ? '#1b3048' : '#ffffff')
-  g.addColorStop(1, dark ? '#080f20' : '#e4edf6')
+  g.addColorStop(0, dark ? '#1b2317' : '#f8f6ec')
+  g.addColorStop(1, dark ? '#0e130c' : '#e8e4d0')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, c.width, c.height)
-  ctx.fillStyle = dark ? 'rgba(169,208,255,.17)' : 'rgba(48,83,132,.14)'
+  ctx.fillStyle = dark ? 'rgba(241,239,220,.12)' : 'rgba(45,74,29,.12)'
   for (let x = 12; x < c.width; x += 24) {
     for (let y = 12; y < c.height; y += 24) {
       ctx.beginPath()
@@ -305,7 +305,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
     const basic: THREE.MeshBasicMaterial[] = []
     if (blk.render === 'tensor') {
       mat = createTensorMaterial(reg, blk, detail)
-      mat.uniforms.uBg.value.set(dark ? '#0f172a' : STUDIO_BG)
+      mat.uniforms.uBg.value.set(dark ? '#121810' : STUDIO_BG)
       const tensor = new THREE.Mesh(geometryFor(blk), mat)
       tensors.push(tensor)
       mesh = tensor
@@ -317,7 +317,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
             ? createImageTexture(reg, blk.gridRows ?? 14, blk.gridCols ?? 14)
             : createPredictionsTexture(reg, blk.predictions ?? [], blk.stream === 'vision' ? 'Top classes' : 'Next token')
       const front = reg.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true }))
-      const side = reg.trackMat(new THREE.MeshBasicMaterial({ color: dark ? '#475569' : '#cbd5e1', toneMapped: false, transparent: true }))
+      const side = reg.trackMat(new THREE.MeshBasicMaterial({ color: dark ? '#485042' : '#c9cab8', toneMapped: false, transparent: true }))
       basic.push(front, side)
       mesh = new THREE.Mesh(unitBox, [side, side, side, side, front, side])
       mesh.scale.set(blk.dx, blk.dy, blk.dz)
@@ -438,7 +438,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
   const dotGeo = reg.trackGeo(new THREE.SphereGeometry(0.28, 14, 10))
   const threads: Thread[] = []
   for (let i = 0; i < 6; i++) {
-    const lm = reg.trackMat(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#16a34a' : '#4f46e5', transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false }))
+    const lm = reg.trackMat(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#3b8c7a' : '#5c6a8e', transparent: true, opacity: 0.78, depthWrite: false, toneMapped: false }))
     const dm = reg.trackMat(new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false }))
     const line = new THREE.Mesh(threadGeo, lm)
     const dot = new THREE.Mesh(dotGeo, dm)
@@ -485,7 +485,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
       col += span
     }
     const lg = reg.trackGeo(new THREE.BufferGeometry().setFromPoints(pts))
-    const lm = reg.trackMat(new THREE.LineBasicMaterial({ color: '#64748b', transparent: true, opacity: 0.7 }))
+    const lm = reg.trackMat(new THREE.LineBasicMaterial({ color: '#636d57', transparent: true, opacity: 0.7 }))
     root.add(new THREE.LineSegments(lg, lm))
   }
   if (tiles) {
@@ -825,7 +825,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       const dark = document.documentElement.dataset.theme === 'dark'
       bg?.dispose()
       bg = makeBackgroundTexture(dark)
-      renderer.setClearColor(dark ? '#0f172a' : STUDIO_BG, 1)
+      renderer.setClearColor(dark ? '#121810' : STUDIO_BG, 1)
       scene.background = bg
     }
     updateBackground()
@@ -1728,14 +1728,14 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           height: '100%',
           minHeight: 320,
           padding: 32,
-          background: 'var(--bg-app, #f8fafc)',
-          color: 'var(--text-main, #0f172a)',
+          background: 'var(--bg-app, #f3f1e2)',
+          color: 'var(--text-main, #1b2415)',
           borderRadius: 8,
           textAlign: 'center',
         }}
       >
         <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>WebGL2 3D Context Unavailable</h3>
-        <p style={{ margin: 0, maxWidth: 460, fontSize: 13, color: 'var(--text-muted, #475569)' }}>
+        <p style={{ margin: 0, maxWidth: 460, fontSize: 13, color: 'var(--text-muted, #4d5744)' }}>
           This browser or headless environment does not expose a WebGL/WebGL2 context. Switch to 2D mode or use Export 3D SVG to inspect the architecture.
         </p>
       </div>
@@ -1844,7 +1844,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
                   <div key={`${p.label}-${i}`} className="sg-bar">
                     <span>{p.label}</span>
                     <div>
-                      <i style={{ width: `${Math.round(p.prob * 100)}%`, background: i === 0 ? '#16a34a' : '#94a3b8' }} />
+                      <i style={{ width: `${Math.round(p.prob * 100)}%`, background: i === 0 ? '#3d6338' : '#939686' }} />
                     </div>
                     <em>{(p.prob * 100).toFixed(1)}%</em>
                   </div>
@@ -2027,13 +2027,13 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
             justifyContent: 'center',
             padding: 24,
             background: 'var(--bg-surface)',
-            color: 'var(--text-main, #0f172a)',
+            color: 'var(--text-main, #1b2415)',
             textAlign: 'center',
             zIndex: 40,
           }}
         >
           <strong style={{ fontSize: 15, marginBottom: 6 }}>WebGL Context Interrupted</strong>
-          <span style={{ fontSize: 12.5, color: 'var(--text-muted, #475569)', maxWidth: 420 }}>
+          <span style={{ fontSize: 12.5, color: 'var(--text-muted, #4d5744)', maxWidth: 420 }}>
             The GPU context was temporarily lost. Waiting for automatic restoration, or switch to 2D view.
           </span>
         </div>
@@ -2055,12 +2055,12 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       <style>{`
         .scene3d-root { container-type: inline-size; }
         .scene3d-explore-bar { position: absolute; inset: 16px; z-index: 8; pointer-events: none; }
-        .atlas-nav { pointer-events: auto; width: max-content; max-height: 65%; overflow: auto; padding: 5px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 13px; box-shadow: 0 6px 20px #1938630d; }
+        .atlas-nav { pointer-events: auto; width: max-content; max-height: 65%; overflow: auto; padding: 5px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 13px; box-shadow: var(--shadow-md); }
         .atlas-nav button { display: flex; gap: 10px; align-items: center; background: transparent; color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 600; width: 100%; padding: 9px 11px; border: none; border-radius: 7px; cursor: pointer; }
         .atlas-nav button:first-child { color: var(--ui-primary-ink); background: var(--ui-primary-soft); margin-bottom: 3px; }
         .atlas-nav button:hover, .atlas-nav button:focus-visible { background: var(--bg-app); color: var(--ui-primary-ink); }
         .atlas-nav button span { color: var(--text-muted); font: 500 11px ui-monospace, monospace; width: 16px; }
-        .atlas-depth { display: flex; width: max-content; gap: 3px; pointer-events: auto; position: absolute; left: 0; bottom: 46px; padding: 4px; border-radius: 11px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: 0 4px 16px #1938630d; }
+        .atlas-depth { display: flex; width: max-content; gap: 3px; pointer-events: auto; position: absolute; left: 0; bottom: 46px; padding: 4px; border-radius: 11px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); }
         .atlas-depth button { display: flex; gap: 5px; align-items: center; padding: 6px 9px; background: transparent; color: var(--text-muted); border: 0; border-radius: 7px; cursor: pointer; font: 600 12px system-ui; }
         .atlas-depth button:hover { background: var(--bg-app); }
         .atlas-depth button[aria-pressed=true] { background: var(--accent-primary); color: var(--on-primary); }
@@ -2077,118 +2077,118 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         @container (max-width: 950px) { .scene3d-explore-hint { display: none; } }
         .scene3d-start-tour {
           pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
-          background: var(--ui-primary); color: var(--ui-on-primary); font-size: 14px; font-weight: 800; letter-spacing: .01em;
-          box-shadow: 0 10px 24px rgba(63,104,229,.30); transition: transform .12s ease, background .15s ease;
+          background: var(--ui-primary); color: var(--ui-on-primary); font-size: 13px; font-weight: 500; letter-spacing: 0;
+          box-shadow: none; transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .scene3d-start-tour:hover { transform: translateY(-1px); background: var(--ui-primary-hover); }
-        .scene3d-start-tour:active { transform: translateY(0) scale(.98); }
-        .scene3d-explore-hint { position: absolute; left: 0; bottom: 0; font-size: 11px; font-weight: 600; color: var(--text-muted, #475569); background: light-dark(rgba(255,255,255,.9), rgba(15,23,42,.9)); border: 1px solid light-dark(#dbe2ea, #35465a); padding: 6px 11px; border-radius: 999px; }
+        .scene3d-start-tour:hover { transform: none; background: var(--ui-primary-hover); }
+        .scene3d-start-tour:active { transform: scale(.98); }
+        .scene3d-explore-hint { position: absolute; left: 0; bottom: 0; font-size: 11px; font-weight: 500; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border-strong); padding: 6px 12px; border-radius: 8px; }
         .scene3d-caption {
           position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; max-width: 420px;
           display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
           transition: opacity 0.25s ease;
         }
         .scene3d-caption strong {
-          background: var(--accent-primary, #0f172a); color: var(--on-primary); font-size: 14px; font-weight: 800; padding: 5px 11px; border-radius: 8px;
-          box-shadow: 0 6px 16px rgba(15,23,42,0.18); white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis;
+          background: var(--ui-primary); color: var(--ui-on-primary); font-size: 13px; font-weight: 500; padding: 6px 10px; border-radius: 6px;
+          box-shadow: var(--shadow-sm); white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis;
         }
         .scene3d-caption code {
-          background: light-dark(rgba(240,253,244,0.97), #15472f); color: light-dark(#065f46, #90dfc9); border: 1px solid #86efac; font: 650 12px ui-monospace, Menlo, monospace;
-          padding: 4px 9px; border-radius: 7px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+          background: var(--tensor-act-tint); color: var(--tensor-act-ink); border: 1px solid var(--border-strong); font: 500 12px var(--font-mono);
+          padding: 4px 8px; border-radius: 6px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
         .scene3d-readout {
-          background: light-dark(#fffbeb, #473d15); color: light-dark(#78350f, #dfad90); border: 1px solid #fcd34d; font: 650 11.5px ui-monospace, Menlo, monospace;
-          padding: 4px 9px; border-radius: 7px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+          background: var(--tensor-agg-tint); color: var(--tensor-agg-ink); border: 1px solid var(--border-strong); font: 500 11.5px var(--font-mono);
+          padding: 4px 8px; border-radius: 6px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
         .scene3d-guide {
           position: absolute; top: 12px; left: 12px; bottom: 12px; width: ${GUIDE_W}px;
           display: flex; flex-direction: column; z-index: 10;
-          background: light-dark(rgba(255,255,255,0.97), rgba(15,23,42,0.97)); border: 1px solid light-dark(#dbe2ea, #35465a); border-radius: 14px;
-          box-shadow: 0 18px 40px rgba(15,23,42,0.10), 0 2px 6px rgba(15,23,42,0.05);
-          color: var(--text-main, #0f172a); font-size: 13px; overflow: hidden;
+          background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 14px;
+          box-shadow: var(--shadow-md);
+          color: var(--text-main); font-size: 13px; overflow: hidden;
         }
         .sg-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
-        .sg-chapter { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-primary-ink); background: var(--ui-primary-soft); padding: 3px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-        .sg-count { font: 600 11px ui-monospace, Menlo, monospace; color: var(--text-subtle, #64748b); margin-left: auto; white-space: nowrap; }
-        .sg-hide { border: 1px solid var(--border-subtle, #e2e8f0); background: var(--bg-surface, #fff); border-radius: 7px; font-size: 11px; font-weight: 600; color: var(--text-muted, #475569); padding: 3px 8px; cursor: pointer; }
-        .sg-hide:hover { background: var(--bg-surface-subtle, #f1f5f9); }
+        .sg-chapter { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; color: var(--ui-primary-ink); background: var(--ui-primary-soft); padding: 4px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+        .sg-count { font: 500 11px var(--font-mono); color: var(--text-subtle); margin-left: auto; white-space: nowrap; }
+        .sg-hide { border: 1px solid var(--border-subtle); background: var(--bg-app); border-radius: 6px; font-size: 11px; font-weight: 500; color: var(--text-muted); padding: 4px 8px; cursor: pointer; }
+        .sg-hide:hover { background: var(--bg-surface-subtle); }
         .sg-progress { display: flex; gap: 2px; padding: 0 14px 10px; }
-        .sg-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--border-subtle, #e2e8f0); transition: background 0.25s ease; }
+        .sg-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--border-subtle); transition: background 0.25s ease; }
         .sg-progress span.is-done { background: var(--ui-primary-border); }
         .sg-progress span.is-active { background: var(--ui-primary); }
-        .sg-scroll { flex: 1; overflow-y: auto; padding: 2px 16px 12px; }
-        .sg-kicker { font-size: 11.5px; font-weight: 700; color: var(--text-subtle, #64748b); margin-bottom: 2px; }
-        .sg-headline { margin: 0 0 8px; font-size: 18px; line-height: 1.25; font-weight: 800; color: var(--text-main, #0f172a); letter-spacing: -0.01em; }
-        .sg-p { margin: 0 0 9px; line-height: 1.55; color: var(--text-muted, #334155); font-size: 13px; }
-        .sg-analogy { margin: 4px 0 10px; padding: 8px 10px; border-left: 3px solid #f59e0b; background: light-dark(#fffbeb, #473d15); color: light-dark(#78350f, #dfad90); border-radius: 6px; font-size: 12.5px; line-height: 1.45; }
-        .sg-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bg-surface-subtle, #eef2f6); }
-        .sg-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px; }
-        .sg-legend-row { display: flex; gap: 8px; align-items: flex-start; margin: 5px 0; line-height: 1.4; color: var(--text-muted, #334155); font-size: 12.5px; }
-        .sg-legend-row i { flex: 0 0 11px; height: 11px; border-radius: 3px; margin-top: 3px; box-shadow: inset 0 0 0 1px rgba(15,23,42,0.15); }
-        .sg-formula { display: block; font: 600 12px ui-monospace, Menlo, monospace; color: light-dark(#065f46, #90dfc9); background: light-dark(#f0fdf4, #154724); border: 1px solid light-dark(#dcfce7, #154726); padding: 7px 9px; border-radius: 7px; white-space: pre-wrap; word-break: break-word; }
-        .sg-shape { margin-top: 6px; font-size: 12px; color: var(--text-subtle, #64748b); }
-        .sg-shape b { font-family: ui-monospace, Menlo, monospace; color: var(--text-main, #0f172a); }
-        .sg-tokens { display: flex; flex-wrap: wrap; gap: 5px; }
-        .sg-token { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--border-strong, #cbd5e1); border-radius: 7px; padding: 3px 8px; background: var(--bg-app, #f8fafc); }
-        .sg-token b { font-size: 13px; }
-        .sg-token small { font: 600 10px ui-monospace, Menlo, monospace; color: var(--ui-primary-ink); }
+        .sg-scroll { flex: 1; overflow-y: auto; padding: 4px 16px 12px; }
+        .sg-kicker { font-size: 12px; font-weight: 500; color: var(--text-subtle); margin-bottom: 2px; }
+        .sg-headline { margin: 0 0 8px; font-family: var(--font-display); font-size: 19px; line-height: 1.2; font-weight: 500; color: var(--text-main); letter-spacing: -0.015em; }
+        .sg-p { margin: 0 0 8px; line-height: 1.55; color: var(--text-muted); font-size: 13px; }
+        .sg-analogy { margin: 4px 0 10px; padding: 8px 10px; border-left: 3px solid var(--tensor-agg); background: var(--tensor-agg-tint); color: var(--tensor-agg-ink); border-radius: 6px; font-size: 12.5px; line-height: 1.45; }
+        .sg-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+        .sg-label { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; color: var(--text-subtle); margin-bottom: 6px; }
+        .sg-legend-row { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; line-height: 1.4; color: var(--text-muted); font-size: 12.5px; }
+        .sg-legend-row i { flex: 0 0 11px; height: 11px; border-radius: 3px; margin-top: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+        .sg-formula { display: block; font: 500 12px var(--font-mono); color: var(--tensor-act-ink); background: var(--tensor-act-tint); border: 1px solid var(--border-subtle); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+        .sg-shape { margin-top: 6px; font-size: 12px; color: var(--text-subtle); }
+        .sg-shape b { font-family: var(--font-mono); font-weight: 500; color: var(--text-main); }
+        .sg-tokens { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sg-token { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; background: var(--bg-app); }
+        .sg-token b { font-size: 13px; font-weight: 500; }
+        .sg-token small { font: 500 10px var(--font-mono); color: var(--ui-primary-ink); }
         .sg-bar { display: grid; grid-template-columns: 82px 1fr 46px; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
-        .sg-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-        .sg-bar div { height: 9px; background: var(--bg-surface-subtle, #f1f5f9); border-radius: 5px; overflow: hidden; }
-        .sg-bar div i { display: block; height: 100%; border-radius: 5px; }
-        .sg-bar em { font: normal 600 11px ui-monospace, Menlo, monospace; color: var(--text-muted, #475569); text-align: right; }
-        .sg-foot { padding: 9px 14px; border-top: 1px solid var(--bg-surface-subtle, #eef2f6); font-size: 11.5px; color: var(--text-subtle, #64748b); background: var(--bg-app, #f8fafc); line-height: 1.4; }
-        .sg-keys { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; font-size: 10.5px; font-weight: 600; color: var(--text-muted, #334155); }
+        .sg-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        .sg-bar div { height: 8px; background: var(--bg-surface-subtle); border-radius: 4px; overflow: hidden; }
+        .sg-bar div i { display: block; height: 100%; border-radius: 4px; }
+        .sg-bar em { font: normal 500 11px var(--font-mono); color: var(--text-muted); text-align: right; }
+        .sg-foot { padding: 8px 14px; border-top: 1px solid var(--border-subtle); font-size: 11.5px; color: var(--text-subtle); background: var(--bg-app); line-height: 1.4; }
+        .sg-keys { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
         .sg-keys span { display: inline-flex; align-items: center; gap: 4px; }
         .sg-keys i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
-        .sg-keys .sg-orange { width: 12px; height: 3px; border-radius: 1px; background: #ff9a42; }
-        .sg-show { position: absolute; top: 12px; left: 12px; z-index: 10; border: 1px solid var(--border-strong, #cbd5e1); background: light-dark(rgba(255,255,255,0.96), rgba(15,23,42,0.96)); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; color: var(--text-main, #0f172a); cursor: pointer; box-shadow: 0 6px 16px rgba(15,23,42,0.08); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sg-legend { position: absolute; right: 12px; bottom: 12px; z-index: 8; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; max-width: 560px; padding: 7px 12px; border-radius: 10px; background: light-dark(rgba(255,255,255,0.93), rgba(15,23,42,0.93)); border: 1px solid light-dark(#dbe2ea, #35465a); box-shadow: 0 4px 12px rgba(15,23,42,0.06); font-size: 11px; font-weight: 600; color: var(--text-muted, #334155); pointer-events: none; }
-        .sg-legend span { display: inline-flex; align-items: center; gap: 5px; }
+        .sg-keys .sg-orange { width: 12px; height: 3px; border-radius: 1px; background: #d9923b; }
+        .sg-show { position: absolute; top: 12px; left: 12px; z-index: 10; border: 1px solid var(--border-strong); background: var(--bg-surface); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--text-main); cursor: pointer; box-shadow: var(--shadow-sm); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sg-legend { position: absolute; right: 12px; bottom: 12px; z-index: 8; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; max-width: 560px; padding: 8px 12px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm); font-size: 11px; font-weight: 500; color: var(--text-muted); pointer-events: none; }
+        .sg-legend span { display: inline-flex; align-items: center; gap: 6px; }
         .sg-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-        .sg-legend .sg-orange { width: 14px; height: 3px; border-radius: 1px; background: #ff9a42; }
-        .sg-legend-note { color: var(--text-subtle, #64748b); font-weight: 500; }
-        .scene3d-tooltip { position: absolute; width: 300px; padding: 10px 12px; border-radius: 10px; background: var(--bg-surface, #ffffff); border: 1px solid var(--border-strong, #cbd5e1); box-shadow: 0 14px 30px rgba(15,23,42,0.16); color: var(--text-main, #0f172a); pointer-events: none; font-size: 12px; z-index: 30; }
-        .st-head { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
+        .sg-legend .sg-orange { width: 14px; height: 3px; border-radius: 1px; background: #d9923b; }
+        .sg-legend-note { color: var(--text-subtle); font-weight: 400; }
+        .scene3d-tooltip { position: absolute; width: 300px; padding: 12px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); color: var(--text-main); pointer-events: none; font-size: 12px; z-index: 30; }
+        .st-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
         .st-head i { width: 10px; height: 10px; border-radius: 3px; }
-        .st-head strong { font-size: 13px; }
-        .st-headmeta { font: 700 10.5px ui-monospace, Menlo, monospace; color: light-dark(#3730a3, #a5b4fc); background: light-dark(#eef2ff, #1e1b4b); border: 1px solid light-dark(#c7d2fe, #3730a3); border-radius: 5px; padding: 2px 6px; margin-bottom: 4px; display: inline-block; }
-        .st-shape { font: 700 11.5px ui-monospace, Menlo, monospace; color: light-dark(#047857, #90dfc9); margin-bottom: 3px; }
-        .st-cell { font: 600 11px ui-monospace, Menlo, monospace; color: light-dark(#b45309, #dfb290); margin-bottom: 4px; }
-        .st-desc { color: var(--text-muted, #475569); line-height: 1.45; }
+        .st-head strong { font-size: 13px; font-weight: 500; }
+        .st-headmeta { font: 500 10.5px var(--font-mono); color: var(--tensor-vision-ink); background: var(--tensor-vision-tint); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 2px 6px; margin-bottom: 4px; display: inline-block; }
+        .st-shape { font: 500 11.5px var(--font-mono); color: var(--tensor-act-ink); margin-bottom: 4px; }
+        .st-cell { font: 500 11px var(--font-mono); color: var(--tensor-agg-ink); margin-bottom: 4px; }
+        .st-desc { color: var(--text-muted); line-height: 1.45; }
         .scene3d-head-filter {
           position: absolute; top: 12px; right: 12px; z-index: 12;
-          display: flex; flex-wrap: wrap; align-items: center; gap: 7px; max-width: calc(100% - 28px);
-          padding: 6px 10px; border-radius: 12px;
-          background: light-dark(rgba(255,255,255,0.95), rgba(15,23,42,0.94));
-          border: 1px solid light-dark(#cbd5e1, #334155);
-          box-shadow: 0 8px 20px rgba(15,23,42,0.10);
-          font-size: 11.5px; color: var(--text-main, #0f172a);
+          display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100% - 28px);
+          padding: 6px 10px; border-radius: 10px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-strong);
+          box-shadow: var(--shadow-sm);
+          font-size: 12px; color: var(--text-main);
         }
         .scene3d-head-filter.is-explore {
-          top: 66px;
+          top: 64px;
           right: 16px;
         }
         .shf-tag {
-          font: 700 10.5px ui-monospace, Menlo, monospace;
-          color: light-dark(#3730a3, #c7d2fe); background: light-dark(#eef2ff, #1e1b4b);
-          border: 1px solid light-dark(#c7d2fe, #3730a3);
-          padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+          font: 500 11px var(--font-mono);
+          color: var(--ui-primary-ink); background: var(--ui-primary-soft);
+          border: 1px solid var(--ui-primary-border);
+          padding: 2px 8px; border-radius: 6px; white-space: nowrap;
         }
-        .shf-control { display: inline-flex; align-items: center; gap: 5px; }
-        .shf-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-subtle, #64748b); }
+        .shf-control { display: inline-flex; align-items: center; gap: 6px; }
+        .shf-lbl { font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--text-subtle); }
         .shf-select {
-          height: 26px; padding: 0 7px; border-radius: 7px; font: 600 11.5px system-ui, sans-serif;
-          border: 1px solid light-dark(#cbd5e1, #475569);
-          background: var(--bg-surface, #ffffff); color: var(--text-main, #0f172a);
+          height: 28px; padding: 0 8px; border-radius: 6px; font: 500 12px var(--font-sans);
+          border: 1px solid var(--border-strong);
+          background: var(--bg-app); color: var(--text-main);
           cursor: pointer;
         }
         .shf-reset {
-          height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid light-dark(#cbd5e1, #475569);
-          background: var(--bg-surface-subtle, #f1f5f9); color: var(--text-main, #0f172a);
-          font: 700 11px system-ui, sans-serif; cursor: pointer;
+          height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border-strong);
+          background: var(--bg-surface-subtle); color: var(--text-main);
+          font: 500 11.5px var(--font-sans); cursor: pointer;
         }
-        .shf-reset:hover { border-color: #4f46e5; color: #4f46e5; }
+        .shf-reset:hover { border-color: var(--ui-primary); color: var(--ui-primary-ink); }
         @container (max-width: 720px) {
           .scene3d-head-filter { top: 8px; right: 8px; padding: 5px 8px; gap: 5px; }
         }
@@ -2208,13 +2208,13 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
   return (
     <svg width={labelW + n * cell + 2} height={n * cell + 40} role="img" aria-label="Attention weights heatmap" style={{ display: 'block' }}>
       {cols.map((c, j) => (
-        <text key={`c${j}`} x={labelW + j * cell + cell / 2} y={12} fontSize={9.5} textAnchor="middle" fill="var(--text-subtle, #64748b)">
+        <text key={`c${j}`} x={labelW + j * cell + cell / 2} y={12} fontSize={9.5} textAnchor="middle" fill="var(--text-subtle, #636d57)">
           {c.trim().slice(0, 5)}
         </text>
       ))}
       {Array.from({ length: n }, (_, i) => (
         <g key={i}>
-          <text x={labelW - 5} y={20 + i * cell + cell / 2 + 3} fontSize={10} textAnchor="end" fill="var(--text-muted, #334155)" fontWeight={600}>
+          <text x={labelW - 5} y={20 + i * cell + cell / 2 + 3} fontSize={10} textAnchor="end" fill="var(--text-muted, #485042)" fontWeight={600}>
             {(rows[i] ?? `t${i}`).trim().slice(0, 8)}
           </text>
           {Array.from({ length: n }, (_, j) => {
@@ -2229,8 +2229,8 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
                 width={cell - 1.5}
                 height={cell - 1.5}
                 rx={2}
-                fill={masked ? '#eef1f5' : `rgba(217, 119, 6, ${0.12 + 0.88 * t})`}
-                stroke={masked ? '#dde3ea' : 'none'}
+                fill={masked ? 'var(--bg-surface-subtle, #e9e6d3)' : `rgba(207, 151, 60, ${0.18 + 0.82 * t})`}
+                stroke={masked ? 'var(--border-subtle, #d9dbca)' : 'none'}
               >
                 <title>{`${(rows[i] ?? `t${i}`).trim()} -> ${(cols[j] ?? `t${j}`).trim()}: ${masked ? 'masked' : w.toFixed(3)}`}</title>
               </rect>
