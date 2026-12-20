@@ -35,7 +35,11 @@ User Input (HF URL, org/repo, or local .safetensors files)
          +-- app/graph/{tensors,mapping,topology,graph,export}.py
 ```
 
+For indexed SafeTensors checkpoints, verification requires a valid shape for every weight in its declared shard. If a header omits an indexed weight, the inventory note names the first unresolved weight and shard. Known shapes still contribute to the partial parameter count, even when every shard has been inspected.
+
 Local SafeTensors files selected together must have distinct tensor names. If two files contain the same tensor name, the app reports that name and both filenames instead of building an ambiguous inventory (`frontend/src/engine/structural/localCheckpoint.ts`).
+
+Each local import keeps its own model ID for the session. If a filename would reuse an existing ID, the registry adds a numeric suffix so the diagram, inventory and SVG export use the selected file's metadata.
 
 ---
 
@@ -43,10 +47,11 @@ Local SafeTensors files selected together must have distinct tensor names. If tw
 
 - **`frontend/src/shared/api/api.ts`:**
   - `searchModels(query, signal)` queries `https://huggingface.co/api/models?search=...&limit=8&full=false`.
-  - `classifyHttpError` maps HTTP `401` (auth/gated), `403` (forbidden), and `404` (missing config) into typed `HuggingFaceApiError` instances.
-  - StrictMode-safe Promise caching evicts aborted or rejected fetches and uses `raceWithAbort` so unmounting components do not poison shared cache slots.
+  - `classifyHttpError` maps HTTP `401` (auth/gated), `403` (forbidden), and `404` (`config.json` missing) into typed `HuggingFaceApiError` instances.
+  - StrictMode-safe Promise caching evicts aborted or failed fetches and uses `raceWithAbort` so unmounting components do not poison shared cache slots.
 - **`frontend/src/modular/evidence/loader.ts` & `frontend/src/graph/tensors.ts`:**
   - Fetches `config.json` and SafeTensors metadata **once** in parallel (zero duplicate shard fetches).
+  - A pinned repository revision applies to its configuration, file listing, weight map and initial or lazy shard probes. To change revisions, load new evidence so headers cannot be mixed across checkpoints.
   - Reads `model.safetensors.index.json` when present (avoiding unnecessary 404 probes on `model.safetensors`).
   - Fetches the 8-byte little-endian `uint64` header length via `Range: bytes=0-7`, then fetches only the JSON header bytes. If a server ignores `Range` and responds with HTTP `200`, the stream is aborted immediately instead of downloading multi-GB weights.
   - Tracks inspection coverage (`shardsTotal`, `shardsInspected`, `shardsNotInspected`) so partial inspections surface honestly as `Partial Shards`.
@@ -57,7 +62,7 @@ Local SafeTensors files selected together must have distinct tensor names. If tw
 
 ### Modality Detection Order (`parseConfig`)
 1. **Dual-Encoder Check:** `CLIPModel`, `SiglipModel`, `Siglip2Model` (without `ForConditionalGeneration` / `Chat`) classify as Pure Vision (`modality = 'vision'`) showing the Vision Encoder.
-2. **Pure Vision Check:** Matches `VISION_MODEL_TYPES`, `VISION_ARCHITECTURES`, or top-level `image_size` + `patch_size` without text vocab/sub-config.
+2. **Pure Vision Check:** Matches `VISION_MODEL_TYPES`, `VISION_ARCHITECTURES`, or top-level `image_size` + `patch_size` without text vocab/sub-config. A two-element `patch_size` gives the height and width in that order. The parsed vision spec keeps the height in `patch_size` and records a different width in `patch_width`. Grid counts use integer division on each axis.
 3. **Encoder-Decoder & Vision-Seq2Seq Check:** Configs with `is_encoder_decoder === true` (top-level or `text_config`) or `model_type === 'florence2'` classify as `modality = 'encoder_decoder'` (dual encoder + decoder cross-attention stacks, plus optional `vision` + `projector` towers such as DaViT + BART).
    - For parameter estimates, each stack derives its attention head width from its own hidden size and head count. An explicit `head_dim` or `d_kv` sets the width for both stacks.
 4. **VLM Check:** Configs with `vision_config` **plus** `text_config` / `llm_config` (or top-level `vocab_size` + `hidden_size`) classify as `modality = 'vlm'`. Wraps `parseVisionConfig`, `parseTextSpec`, `parseProjectorConfig`, and `parseFusionConfig`, summing text + vision + projector + cross-attention parameters (scheduled Mllama cross-attention blocks are counted once during fusion).

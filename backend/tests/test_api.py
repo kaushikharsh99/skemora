@@ -150,3 +150,50 @@ def test_rate_limit_is_atomic_under_concurrent_requests(monkeypatch):
 
     assert sum(results) == 8
     assert len(main._rate["same-client"]) == 8
+
+
+def test_graph_layer_bounds_validation(monkeypatch):
+    """Issue #116: layer requests beyond model depth must return a client error instead of fabricating blocks."""
+    cfg = json.loads((FIX / "llama3_8b.json").read_text(encoding="utf-8"))
+    spec = parse_config(cfg, name="meta-llama/Meta-Llama-3-8B")
+    monkeypatch.setattr(main, "load_spec_cached", lambda m: spec)
+    monkeypatch.setattr(main, "_inventory_cached", lambda m: ([], False, None))
+    main._cache.clear()
+
+    r0 = client.get("/api/v1/models/graph", params={"model": "meta-llama/Meta-Llama-3-8B", "layer": 0})
+    assert r0.status_code == 200
+    assert r0.json()["layer"] == 0
+
+    r31 = client.get("/api/v1/models/graph", params={"model": "meta-llama/Meta-Llama-3-8B", "layer": 31})
+    assert r31.status_code == 200
+    assert r31.json()["layer"] == 31
+
+    for bad_layer in (32, 99):
+        rb = client.get("/api/v1/models/graph", params={"model": "meta-llama/Meta-Llama-3-8B", "layer": bad_layer})
+        assert rb.status_code == 422
+        assert "out of range" in rb.json()["detail"].lower()
+        assert f"graph:meta-llama/Meta-Llama-3-8B:{bad_layer}" not in main._cache
+
+
+def test_graph_valid_layer_missing_from_partial_inventory(monkeypatch):
+    """Issue #116: a layer within the configured depth must not fail just because a partial inventory omits it."""
+    from app.graph.tensors import TensorInfo
+
+    cfg = json.loads((FIX / "llama3_8b.json").read_text(encoding="utf-8"))
+    spec = parse_config(cfg, name="meta-llama/Meta-Llama-3-8B")
+    partial = [
+        TensorInfo("model.layers.0.self_attn.q_proj.weight", [4096, 4096], "BF16", 4096 * 4096, 0, "model.safetensors"),
+        TensorInfo("model.layers.1.self_attn.q_proj.weight", [4096, 4096], "BF16", 4096 * 4096, 0, "model.safetensors"),
+    ]
+    monkeypatch.setattr(main, "load_spec_cached", lambda m: spec)
+    monkeypatch.setattr(main, "_inventory_cached", lambda m: (partial, True, None))
+    main._cache.clear()
+
+    for layer in (5, 31):
+        r = client.get("/api/v1/models/graph", params={"model": "meta-llama/Meta-Llama-3-8B", "layer": layer})
+        assert r.status_code == 200, r.text
+        assert r.json()["layer"] == layer
+
+    r = client.get("/api/v1/models/graph", params={"model": "meta-llama/Meta-Llama-3-8B", "layer": 32})
+    assert r.status_code == 422
+    assert "out of range" in r.json()["detail"].lower()

@@ -35,6 +35,7 @@ export type SafeTensorsSourceKind =
   | 'none'
 
 export interface TensorShapeMeta {
+  invalidShape?: true
   shape: number[]
   dtype: string
 }
@@ -124,6 +125,8 @@ export interface ShapeAlgebraMetrics {
 
 export interface ModelEvidence {
   repoId: string
+  /** Repository revision used to load the weight map and its shard headers. */
+  revision?: string
   rawConfig: Record<string, any> | null
   subConfigs: Record<string, Record<string, any>>
   modelIndex: Record<string, any> | null
@@ -136,6 +139,7 @@ export interface ModelEvidence {
   } | null
   safeTensorsSource: SafeTensorsSourceKind
   weightMap: Record<string, string>
+  componentByShard?: Record<string, string>
   tensorMeta: Record<string, TensorShapeMeta>
   totalSizeBytes?: number
   probedShards: string[]

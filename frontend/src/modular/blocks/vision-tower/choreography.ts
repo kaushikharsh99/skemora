@@ -82,7 +82,8 @@ export function buildVisionTowerFlowStages(detected: VisionTowerDetectedSpec, ct
       ? 'windowed'
       : 'bidirectional'
 
-  const patchSize = grid.patchSize
+  const { patchSize, patchWidth = patchSize } = grid
+  const stride = patchSize === patchWidth ? patchSize : `(${patchSize},${patchWidth})`
   const patchLabels = Array.from({ length: Math.min(8, Ntok) }, (_, i) =>
     grid.hasCls && i === 0 ? '[CLS]' : `P${i}`,
   )
@@ -127,13 +128,13 @@ export function buildVisionTowerFlowStages(detected: VisionTowerDetectedSpec, ct
         : vision.patch_embed_kind === 'linear'
           ? 'Linear Patch Projection'
           : 'Conv2d Patchify Sweep',
-    subtitle: `${grid.rows}x${grid.cols} = ${Np} patches (${patchSize}x${patchSize}px -> D_v=${Dv})`,
+    subtitle: `${grid.rows}x${grid.cols} = ${Np} patches (${patchSize}x${patchWidth}px -> D_v=${Dv})`,
     formula:
       vision.patch_embed_kind === 'conv3d'
-        ? `Conv3d(I, k=(${grid.temporalPatchSize ?? 2},${patchSize},${patchSize}), s=(${grid.temporalPatchSize ?? 2},${patchSize},${patchSize}))`
+        ? `Conv3d(I, k=(${grid.temporalPatchSize ?? 2},${patchSize},${patchWidth}), s=(${grid.temporalPatchSize ?? 2},${patchSize},${patchWidth}))`
         : vision.patch_embed_kind === 'linear'
-          ? `Linear(Flatten(patches ${patchSize}x${patchSize}), ${grid.channels * patchSize * patchSize} -> ${Dv})`
-          : `Conv2d(I, k=${patchSize}x${patchSize}, s=${patchSize})`,
+          ? `Linear(Flatten(patches ${patchSize}x${patchWidth}), ${grid.channels * patchSize * patchWidth} -> ${Dv})`
+          : `Conv2d(I, k=${patchSize}x${patchWidth}, s=${stride})`,
     role: 'vision',
     animationKind: 'patchify',
     targetNodeIds: resolveIds(['vision_patch_embed']),
@@ -571,6 +572,8 @@ export function buildVisionTowerWalkthroughSteps(
   const vis = detected.vision
   const Dv = vis.hidden_size
   const P = vis.patch_size ?? 14
+  const W = vis.patch_width ?? P
+  const kernel = P === W ? P : `(${P}, ${W})`
   const C = vis.num_channels ?? 3
   const Np = vis.num_patches
   const Nv = vis.num_vision_tokens ?? Np
@@ -599,22 +602,22 @@ export function buildVisionTowerWalkthroughSteps(
       summary: `${vis.patch_embed_kind === 'conv3d' ? 'Conv3d spatio-temporal patch projection' : vis.patch_embed_kind === 'linear' ? 'Linear flattened patch projection' : 'Conv2d patch projection'} converts input pixels into ${Np ?? 'N_p'} patches of width D_v=${Dv}${vis.has_cls_token ? ' plus [CLS]' : ''}${vis.num_register_tokens ? ` + ${vis.num_register_tokens} register tokens` : ''}.`,
       formula:
         vis.patch_embed_kind === 'conv3d'
-          ? `Conv3d(C=${C}, D_v=${Dv}, k=[${vis.temporal_patch_size ?? 2}, ${P}, ${P}]) → [B, ${Np ?? 'N_p'}, ${Dv}]`
+          ? `Conv3d(C=${C}, D_v=${Dv}, k=[${vis.temporal_patch_size ?? 2}, ${P}, ${W}]) → [B, ${Np ?? 'N_p'}, ${Dv}]`
           : vis.patch_embed_kind === 'linear'
-            ? `Linear(${C}×${P}×${P} → ${Dv}) → [B, ${Np ?? 'N_p'}, ${Dv}]${hasSpecialToks ? ` (+special → ${Nv ?? 'N_v'})` : ''}`
-            : `Conv2d(C=${C}, D_v=${Dv}, k=${P}, s=${P}) → Flatten → [B, ${Np ?? 'N_p'}, ${Dv}]${hasSpecialToks ? ` (+special → ${Nv ?? 'N_v'})` : ''}`,
+            ? `Linear(${C}×${P}×${W} → ${Dv}) → [B, ${Np ?? 'N_p'}, ${Dv}]${hasSpecialToks ? ` (+special → ${Nv ?? 'N_v'})` : ''}`
+            : `Conv2d(C=${C}, D_v=${Dv}, k=${kernel}, s=${kernel}) → Flatten → [B, ${Np ?? 'N_p'}, ${Dv}]${hasSpecialToks ? ` (+special → ${Nv ?? 'N_v'})` : ''}`,
       inputShape:
         vis.patch_embed_kind === 'conv3d'
           ? `[B, ${C}, T, ${imgH}, ${imgW}]`
           : `[B, ${C}, ${imgH}, ${imgW}]`,
       outputShape: `[B, ${Nv ?? 'N_v'}, ${Dv}]`,
       pills: [
-        { label: `P=${P}`, role: 'dim' },
+        { label: `P=${kernel}`, role: 'dim' },
         { label: `D_v=${Dv}`, role: 'dim' },
         { label: vis.positional === 'rope_2d' ? '2D RoPE' : 'Pos Embed', role: 'vision' },
       ],
       tensors: ctx.visionPatchTensors ?? [],
-      flopsPerToken: P ? 2 * C * P * P * Dv : null,
+      flopsPerToken: P ? 2 * C * P * W * Dv : null,
       kvCacheBytesPerToken: 0,
       previewMatrix: ctx.visionPatchPreviewMatrix,
     },
@@ -687,7 +690,7 @@ export function narrateVisionTowerStage(
         headline: 'The image is cut into patches',
         body: [
           grid
-            ? `A ${grid.imageWidth} x ${grid.imageHeight} image is divided into a ${grid.rows} x ${grid.cols} grid of ${grid.patchSize}px squares: ${fmt(grid.numPatches)} patches.`
+            ? `A ${grid.imageWidth} x ${grid.imageHeight} image is divided into a ${grid.rows} x ${grid.cols} grid of ${grid.patchSize}×${grid.patchWidth ?? grid.patchSize}px patches: ${fmt(grid.numPatches)} patches.`
             : 'The image is divided into a grid of small square patches.',
           'Each patch will be treated exactly like a word token: it becomes one column in every vision tensor below.',
         ],

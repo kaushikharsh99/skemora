@@ -140,7 +140,12 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
   annotate(allTensors)
 
   const primaryName = stFiles[0].name.replace(/\.safetensors$/i, '').replace(/[^A-Za-z0-9._-]+/g, '-')
-  const modelId = `local/${primaryName || 'checkpoint'}`
+  // Evidence, scenes and exports share this cache key. Never replace a previous import.
+  const baseId = `local/${primaryName || 'checkpoint'}`
+  let modelId = baseId
+  for (let suffix = 2; LOCAL_BUNDLES.has(modelId); suffix++) {
+    modelId = `${baseId}-${suffix}`
+  }
   const coverage: MetadataCoverage = {
     totalNamedTensors: allTensors.length,
     tensorsWithVerifiedShapes: allTensors.length,

@@ -241,7 +241,8 @@ class VisionSpec(BaseModel):
     mlp_type: str = "mlp"  # mlp | swiglu
     activation: str = "gelu"
     patch_embed_kind: str = "conv2d"  # conv2d | conv3d | linear
-    patch_size: int | None = None
+    patch_size: int | None = None  # Height for rectangular patches.
+    patch_width: int | None = None
     temporal_patch_size: int | None = None
     image_size: int | list[int] | None = None
     num_channels: int = 3
@@ -503,7 +504,7 @@ def _estimate_vision_params(v: VisionSpec) -> int:
     d = v.hidden_size
     p = v.patch_size or 0
     tp = v.temporal_patch_size or 1
-    patch_embed = d * v.num_channels * tp * p * p if p else 0
+    patch_embed = d * v.num_channels * tp * p * (v.patch_width or p) if p else 0
     if v.patch_embed_kind == "conv2d" and p and v.model_type != "pixtral":
         patch_embed += d  # conv2d bias
 
@@ -633,6 +634,11 @@ def _parse_vision_spec(raw_cfg: dict, outer_mt: str, outer_arch: str, is_vlm: bo
         diff_defaults_applied = True
     if not isinstance(patch_size, int):
         patch_size = int(patch_size) if isinstance(patch_size, float) else None
+    patch_width = None
+    if isinstance(raw_patch_size, list) and len(raw_patch_size) > 1:
+        width = raw_patch_size[1]
+        if isinstance(width, int) and width > 0 and width != patch_size:
+            patch_width = width
     temporal_patch_size = vcfg.get("temporal_patch_size")
     patch_embed_kind = "conv3d" if temporal_patch_size is not None else "conv2d"
 
@@ -782,6 +788,7 @@ def _parse_vision_spec(raw_cfg: dict, outer_mt: str, outer_arch: str, is_vlm: bo
         activation=act,
         patch_embed_kind=patch_embed_kind,
         patch_size=patch_size,
+        patch_width=patch_width,
         temporal_patch_size=temporal_patch_size,
         image_size=image_size,
         num_channels=num_channels,
@@ -1494,7 +1501,8 @@ def _parse_native_spec(cfg: dict, effective_cfg: dict, outer_mt: str, outer_arch
         is_contrastive = _is_dual_encoder_contrastive(cfg, outer_arch, outer_mt)
         vision, vision_diff_note = _parse_vision_spec(cfg, outer_mt, outer_arch, is_vlm=False, name=name)
         patch_embed_est = (
-            vision.hidden_size * vision.num_channels * (vision.temporal_patch_size or 1) * ((vision.patch_size or 0) ** 2)
+            vision.hidden_size * vision.num_channels * (vision.temporal_patch_size or 1)
+            * (vision.patch_size or 0) * (vision.patch_width or vision.patch_size or 0)
         )
         notes = [
             "Dual-encoder contrastive model; showing Vision Encoder" if is_contrastive else None,

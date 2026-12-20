@@ -87,7 +87,7 @@ registerArchPlugin({
     if ((va.fullatt_block_indexes ?? []).includes(layer)) return cfg
     const ws = va.window_size ?? 0
     const ps = spec.vision!.patch_size ?? 0
-    const windowTokens = ws > 0 && ps > 0 ? Math.round((ws / ps) ** 2) : 0
+    const windowTokens = ws > 0 && ps > 0 ? Math.round((ws / ps) * (ws / (spec.vision!.patch_width ?? ps))) : 0
     return windowTokens > 0 ? { ...cfg, mask: MASK.windowed, maskParam: windowTokens } : cfg
   },
 })

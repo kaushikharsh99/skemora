@@ -365,7 +365,7 @@ function computeBlockSpec(
     width = dimScale(numPatches, 128, 220, 16, 4096)
     height = dimScale(H, 48, 76, 128, 4096)
     depth = dimScale(numPatches, 64, 124, 16, 4096)
-    dimLabels.x = spec?.vision?.patch_size ? `P=${spec.vision.patch_size}` : 'Patches'
+    dimLabels.x = spec?.vision?.patch_size ? `P=${spec.vision.patch_size}${spec.vision.patch_width ? `×${spec.vision.patch_width}` : ''}` : 'Patches'
     dimLabels.z = fmtDimTag(H, 'D_v')
   } else if (kind === 'q_proj' || kind === 'vision_q_proj' || kind === 'cross_q_proj') {
     const qDim = outDim ?? Hq * headDim

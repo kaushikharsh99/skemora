@@ -109,6 +109,11 @@ function cleanCompareModelId(raw: string): string | null {
   return `${parts[0]}/${parts[1]}`
 }
 
+function formatPatchSize(v: ArchSpec['vision']): string {
+  if (v?.patch_size == null) return '—'
+  return v.patch_width != null ? `${v.patch_size}×${v.patch_width}px` : `${v.patch_size}px`
+}
+
 function formatModalityLabel(modality?: ArchSpec['modality']): string {
   if (modality === 'vision') return 'Vision Encoder'
   if (modality === 'vlm') return 'Vision-Language (VLM)'
@@ -236,6 +241,7 @@ export default function DiagramView({ model }: { model: string }) {
   }, [])
   // Model Comparison Modal State
   const [showCompareModal, setShowCompareModal] = useState(false)
+  const compareDialogRef = useRef<HTMLDialogElement>(null)
   const compareTriggerRef = useRef<HTMLButtonElement | null>(null)
   const compareInputRef = useRef<HTMLInputElement>(null)
   const placingCompareFocus = useRef(false)
@@ -249,6 +255,7 @@ export default function DiagramView({ model }: { model: string }) {
   const [compareSearchLoading, setCompareSearchLoading] = useState(false)
   const [compareSearchError, setCompareSearchError] = useState<string | null>(null)
   const [showCompareSuggestions, setShowCompareSuggestions] = useState(false)
+  const hasVisibleCompareSuggestions = showCompareSuggestions && compareSuggestions.length > 0
   const [compareHighlightIdx, setCompareHighlightIdx] = useState(-1)
 
   // UI Panels & Canvas Viewport
@@ -372,7 +379,6 @@ export default function DiagramView({ model }: { model: string }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowExportMenu(false)
-        setShowCompareModal(false)
       }
     }
     document.addEventListener('mousedown', onMouseDown)
@@ -387,6 +393,8 @@ export default function DiagramView({ model }: { model: string }) {
     if (showCompareModal) {
       // Place focus without opening suggestions or starting an extra search.
       placingCompareFocus.current = true
+      const dialog = compareDialogRef.current
+      if (dialog && !dialog.open) dialog.showModal()
       compareInputRef.current?.focus({ preventScroll: true })
       placingCompareFocus.current = false
       return
@@ -1219,7 +1227,7 @@ export default function DiagramView({ model }: { model: string }) {
           : fmtNum(v.num_layers),
       ],
       ['Vision Heads', fmtNum(v.attention.num_heads)],
-      ['Patch Size', v.patch_size != null ? `${v.patch_size}px (${v.patch_embed_kind})` : '—'],
+      ['Patch Size', v.patch_size != null ? `${formatPatchSize(v)} (${v.patch_embed_kind})` : '—'],
       ['Image Size', formatImageSize(v.image_size)],
       ['Vision Tokens', v.num_vision_tokens != null ? fmtNum(v.num_vision_tokens) : 'Dynamic'],
       [
@@ -2102,10 +2110,36 @@ export default function DiagramView({ model }: { model: string }) {
 
       {/* Side-by-Side Model Architecture Comparison Modal */}
       {showCompareModal && (
-        <div className="compare-modal-backdrop" onClick={() => setShowCompareModal(false)}>
-          <div className="compare-modal" role="dialog" aria-modal="true" aria-label="Side-by-Side Architecture Comparison" onClick={e => e.stopPropagation()}>
+        <dialog
+          ref={compareDialogRef}
+          className="compare-modal-backdrop"
+          aria-labelledby="compare-modal-title"
+          onCancel={event => {
+            event.preventDefault()
+            setShowCompareModal(false)
+          }}
+          onClick={event => {
+            if (event.target === event.currentTarget) setShowCompareModal(false)
+          }}
+          onKeyDown={event => {
+            if (event.key !== 'Tab' || event.defaultPrevented) return
+            // Keep focus in the dialog even when the browser would tab into its chrome.
+            const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+              'button, input, select, textarea, a[href], [tabindex]'
+            )).filter(control => control.tabIndex >= 0 && !control.matches(':disabled') && control.getClientRects().length > 0)
+            const first = controls[0]
+            const last = controls[controls.length - 1]
+            const edge = event.shiftKey ? first : last
+            const next = event.shiftKey ? last : first
+            if (event.target === edge && next) {
+              event.preventDefault()
+              next.focus()
+            }
+          }}
+        >
+          <div className="compare-modal">
             <div className="compare-modal-header">
-              <h3>Side-by-Side Architecture Comparison</h3>
+              <h3 id="compare-modal-title">Side-by-Side Architecture Comparison</h3>
               <button
                 type="button"
                 className="btn-close-panel"
@@ -2125,7 +2159,7 @@ export default function DiagramView({ model }: { model: string }) {
                     type="text"
                     role="combobox"
                     aria-autocomplete="list"
-                    aria-expanded={showCompareSuggestions && compareSuggestions.length > 0}
+                    aria-expanded={hasVisibleCompareSuggestions}
                     aria-controls="compare-model-suggestions"
                     aria-activedescendant={
                       compareHighlightIdx >= 0
@@ -2168,7 +2202,8 @@ export default function DiagramView({ model }: { model: string }) {
                             setShowCompareSuggestions(false)
                           }
                         }
-                      } else if (e.key === 'Escape' && showCompareSuggestions) {
+                      } else if (e.key === 'Escape' && hasVisibleCompareSuggestions) {
+                        e.preventDefault()
                         e.stopPropagation()
                         setShowCompareSuggestions(false)
                         setCompareHighlightIdx(-1)
@@ -2176,7 +2211,7 @@ export default function DiagramView({ model }: { model: string }) {
                     }}
                     placeholder="Search Hugging Face or enter org/model"
                   />
-                  {showCompareSuggestions && compareSuggestions.length > 0 && (
+                  {hasVisibleCompareSuggestions && (
                     <ul
                       id="compare-model-suggestions"
                       className="compare-suggestions"
@@ -2189,6 +2224,7 @@ export default function DiagramView({ model }: { model: string }) {
                             id={`compare-model-suggestion-${index}`}
                             type="button"
                             role="option"
+                            tabIndex={-1}
                             aria-selected={index === compareHighlightIdx}
                             className={index === compareHighlightIdx ? 'is-highlighted' : ''}
                             onMouseDown={e => e.preventDefault()}
@@ -2299,11 +2335,11 @@ export default function DiagramView({ model }: { model: string }) {
                               <tr>
                                 <th>Patch Size</th>
                                 <td className="col-model-a">
-                                  {spec.vision?.patch_size != null ? `${spec.vision.patch_size}px` : '—'}
+                                  {formatPatchSize(spec.vision)}
                                 </td>
                                 <td className="col-model-b">
-                                  {compareSpec.vision?.patch_size != null ? `${compareSpec.vision.patch_size}px` : '—'}
-                                  {spec.vision?.patch_size !== compareSpec.vision?.patch_size && (
+                                  {formatPatchSize(compareSpec.vision)}
+                                  {formatPatchSize(spec.vision) !== formatPatchSize(compareSpec.vision) && (
                                     <span className="compare-diff-badge">Diff</span>
                                   )}
                                 </td>
@@ -2483,7 +2519,7 @@ export default function DiagramView({ model }: { model: string }) {
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       <CustomModelRequestModal

@@ -31,6 +31,7 @@ export interface VisionPatchGrid {
   rows: number
   cols: number
   patchSize: number
+  patchWidth?: number
   numPatches: number
   hasCls: boolean
   numRegisters: number
@@ -260,10 +261,11 @@ function resolveImageDims(
   }
 
   // Native fallback when image_size is null, or Dynamic resolution (e.g. Qwen2.5-VL / Pixtral)
-  const unit = patchSize * Math.max(1, spatialMergeSize)
-  const target = 448
-  const snapped = Math.max(unit, Math.round(target / unit) * unit)
-  return { height: snapped, width: snapped }
+  const snap = (size: number) => {
+    const unit = size * Math.max(1, spatialMergeSize)
+    return Math.max(unit, Math.round(448 / unit) * unit)
+  }
+  return { height: snap(patchSize), width: snap(vision.patch_width ?? patchSize) }
 }
 
 /**
@@ -279,6 +281,7 @@ export function buildVisionPatches(
       rows: 14,
       cols: 14,
       patchSize: 16,
+      patchWidth: 16,
       numPatches: 196,
       hasCls: false,
       numRegisters: 0,
@@ -297,7 +300,8 @@ export function buildVisionPatches(
   const { height, width } = resolveImageDims(vision, spatialMergeSize, imagePreset)
 
   const rows = Math.max(1, Math.floor(height / patchSize))
-  const cols = Math.max(1, Math.floor(width / patchSize))
+  const patchWidth = vision.patch_width ?? patchSize
+  const cols = Math.max(1, Math.floor(width / patchWidth))
   const numPatches = rows * cols
   const hasCls = vision.has_cls_token
   const numRegisters = vision.num_register_tokens ?? 0
@@ -318,6 +322,7 @@ export function buildVisionPatches(
     rows,
     cols,
     patchSize,
+    patchWidth,
     numPatches,
     hasCls,
     numRegisters,
