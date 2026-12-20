@@ -150,7 +150,7 @@ function convertTrie(node: TrieNode): StructuralModuleNode {
   for (const t of node.tensors) {
     const n = t.numel ?? numelOf(t.shape)
     params += n
-    if (t.shape && t.shape.length > 0) verifiedParams += n
+    if (t.shape && (t.shape.length > 0 || t.numel === 1)) verifiedParams += n
   }
   for (const c of children) {
     params += c.params

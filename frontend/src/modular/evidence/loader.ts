@@ -63,11 +63,9 @@ export function extractMetaFromSafeTensorsHeader(
   const out: Record<string, TensorShapeMeta> = {}
   for (const [k, v] of Object.entries(headerObj)) {
     if (k === '__metadata__' || !v || typeof v !== 'object') continue
-    const shape = Array.isArray(v.shape) && v.shape.every((d: unknown) => typeof d === 'number' && Number.isSafeInteger(d) && d >= 0)
-      ? v.shape
-      : []
+    const validShape = Array.isArray(v.shape) && v.shape.every((d: unknown) => typeof d === 'number' && Number.isSafeInteger(d) && d >= 0)
     const dtype = typeof v.dtype === 'string' ? v.dtype : 'unknown'
-    out[k] = { shape, dtype }
+    out[k] = validShape ? { shape: v.shape, dtype } : { shape: [], dtype, invalidShape: true }
   }
   return out
 }
@@ -236,7 +234,7 @@ function buildInventoryFromEvidence(
   const rawTensors: TensorInfo[] = keys.map(name => {
     const meta = tensorMeta[name]
     const shard = weightMap[name] ?? 'model.safetensors'
-    const hasShape = Boolean(meta?.shape && meta.shape.length > 0)
+    const hasShape = Array.isArray(meta?.shape) && !meta.invalidShape
     if (hasShape) withShape++
     let numel: number | null = null
     if (hasShape && meta) {
@@ -246,7 +244,7 @@ function buildInventoryFromEvidence(
     const bytes = numel != null && dtype ? numel * (DTYPE_BYTES[dtype.toUpperCase()] ?? 2) : null
     return {
       name,
-      shape: meta?.shape ?? null,
+      shape: hasShape ? meta.shape : null,
       dtype,
       numel,
       bytes,
@@ -385,6 +383,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
 
   let safeTensorsSource: SafeTensorsSourceKind = 'none'
   let weightMap: Record<string, string> = {}
+  const componentByShard: Record<string, string> = {}
   let tensorMeta: Record<string, TensorShapeMeta> = {}
   const probedShards: string[] = []
   let totalSizeBytes: number | undefined
@@ -469,12 +468,16 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
         if (subIdx?.weight_map) {
           for (const [k, shard] of Object.entries(subIdx.weight_map as Record<string, string>)) {
             weightMap[`${comp}.${k}`] = `${comp}/${shard}`
+            componentByShard[`${comp}/${shard}`] = comp
           }
           const firstShard = Object.values(subIdx.weight_map as Record<string, string>)[0]
           if (firstShard) {
             try {
               const rawMeta = await fetchShardHeaderMeta(`${baseResolve}/${comp}/${firstShard}`, fetchFn, signal)
-              for (const [tk, tv] of Object.entries(rawMeta)) tensorMeta[`${comp}.${tk}`] = tv
+              for (const [tk, tv] of Object.entries(rawMeta)) {
+                const key = `${comp}.${tk}`
+                if (weightMap[key] === `${comp}/${firstShard}`) tensorMeta[key] = tv
+              }
               probedShards.push(`${comp}/${firstShard}`)
             } catch { /* stay keys-only */ }
           }
@@ -603,6 +606,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     safeTensorsSource,
     weightMap,
     tensorMeta,
+    ...(Object.keys(componentByShard).length ? { componentByShard } : {}),
     ...(totalSizeBytes ? { totalSizeBytes } : {}),
     probedShards,
     inventory,
@@ -704,7 +708,9 @@ export async function probeLayerShardIntoEvidence(
   try {
     const newMeta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
     const nextMeta = { ...evidence.tensorMeta }
-    for (const [name, value] of Object.entries(newMeta)) {
+    const component = evidence.componentByShard?.[targetShard]
+    for (const [key, value] of Object.entries(newMeta)) {
+      const name = component ? `${component}.${key}` : key
       if (evidence.weightMap[name] === targetShard) nextMeta[name] = value
     }
     const nextProbed = [...evidence.probedShards, targetShard]

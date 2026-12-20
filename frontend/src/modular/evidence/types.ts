@@ -35,6 +35,7 @@ export type SafeTensorsSourceKind =
   | 'none'
 
 export interface TensorShapeMeta {
+  invalidShape?: true
   shape: number[]
   dtype: string
 }
@@ -136,6 +137,7 @@ export interface ModelEvidence {
   } | null
   safeTensorsSource: SafeTensorsSourceKind
   weightMap: Record<string, string>
+  componentByShard?: Record<string, string>
   tensorMeta: Record<string, TensorShapeMeta>
   totalSizeBytes?: number
   probedShards: string[]
