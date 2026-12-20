@@ -647,19 +647,20 @@ describe('unified interactive diagram viewer test', () => {
     await waitForResult(() => container.querySelector('.compare-error'))
     expect(container.querySelector('.compare-error')?.textContent).toContain('Network or CORS error')
 
-    // Escape closes Compare Modal
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    })
+    // JSDOM does not synthesize native dialog cancellation from Escape.
+    function escapeCompareDialog() {
+      const dialog = container.querySelector<HTMLDialogElement>('dialog.compare-modal-backdrop')!
+      expect(dialog.open).toBe(true)
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close()
+    }
+    await act(async () => escapeCompareDialog())
     expect(container.querySelector('.compare-modal')).toBeNull()
     expect.soft(document.activeElement).toBe(compareBtn)
 
     await act(async () => compareBtn.click())
     const reopenedCompare = container.querySelector<HTMLInputElement>('#compare-model-input')!
     expect.soft(document.activeElement).toBe(reopenedCompare)
-    await act(async () => {
-      reopenedCompare.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    })
+    await act(async () => escapeCompareDialog())
     expect(container.querySelector('.compare-modal')).toBeNull()
     expect.soft(document.activeElement).toBe(compareBtn)
 

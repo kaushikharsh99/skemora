@@ -12,7 +12,7 @@ import time
 import urllib.request
 from contextlib import contextmanager
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "backend" / "tests" / "fixtures"
@@ -356,9 +356,44 @@ def main() -> int:
             page.locator("dialog.inference-dialog").get_by_role("button", name="Close").first.click()
             page.wait_for_timeout(150)
 
-            page.locator(".btn-compare").click()
-            page.locator(".compare-modal").wait_for(state="visible", timeout=5000)
+            compare_button = page.locator(".btn-compare")
+            compare_button.click()
+            compare_dialog = page.get_by_role("dialog", name="Side-by-Side Architecture Comparison")
+            compare_input = compare_dialog.get_by_role("combobox", name="Compare with Model:")
+            compare_close = compare_dialog.get_by_role("button", name="Close Comparison")
+            expect(compare_input).to_be_focused()
+            for keys, sequence in (
+                ("Shift+Tab", (compare_close, compare_input, compare_close)),
+                ("Tab", (compare_input, compare_close, compare_input, compare_close)),
+            ):
+                for control in sequence:
+                    page.keyboard.press(keys)
+                    expect(control).to_be_focused()
             page.keyboard.press("Escape")
+            expect(compare_dialog).not_to_be_visible()
+            expect(compare_button).to_be_focused()
+
+            # Editing can start a search without displaying a listbox.
+            compare_button.click()
+            expect(compare_input).to_be_focused()
+            compare_input.fill(" ")
+            expect(compare_input).to_have_attribute("aria-expanded", "false")
+            expect(compare_dialog.get_by_role("listbox")).not_to_be_visible()
+            compare_input.press("Escape")
+            expect(compare_dialog).not_to_be_visible()
+            expect(compare_button).to_be_focused()
+
+            # A visible listbox gets the first Escape; the dialog gets the next.
+            compare_button.click()
+            compare_input.fill("qwen")
+            expect(compare_dialog.get_by_role("listbox")).to_be_visible()
+            compare_input.press("Escape")
+            expect(compare_dialog.get_by_role("listbox")).not_to_be_visible()
+            expect(compare_dialog).to_be_visible()
+            expect(compare_input).to_be_focused()
+            compare_input.press("Escape")
+            expect(compare_dialog).not_to_be_visible()
+            expect(compare_button).to_be_focused()
 
             # 4. VLM stage filtering, layer selectors, canvas switching, and preset updates
             page.goto(
