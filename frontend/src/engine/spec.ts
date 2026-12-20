@@ -1770,7 +1770,9 @@ export function verifySpecAgainstTensors(
   }
 
   const verifiedTotal = hasVerifiedTensor ? verifiedParams : null
-  const completeCheckpoint = coverage ? coverage.shardsNotInspected === 0 : true
+  const completeCheckpoint = coverage
+    ? coverage.shardsNotInspected === 0 && coverage.tensorsWithoutShapeMetadata === 0
+    : true
 
   if (spec.modality === 'structural') {
     spec.verified_params = verifiedTotal

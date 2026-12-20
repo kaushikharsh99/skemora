@@ -37,6 +37,8 @@ User Input (HF URL or org/repo)
         └─ Canonical hierarchical ArchGraph (Levels 0..3) + JSON/DOT export
 ```
 
+For indexed SafeTensors checkpoints, verification requires a valid shape for every weight in its declared shard. If a header omits an indexed weight, the inventory note names the first unresolved weight and shard. Known shapes still contribute to the partial parameter count, even when every shard has been inspected.
+
 Local SafeTensors files selected together must have distinct tensor names. If two files contain the same tensor name, the app reports that name and both filenames instead of building an ambiguous inventory.
 
 

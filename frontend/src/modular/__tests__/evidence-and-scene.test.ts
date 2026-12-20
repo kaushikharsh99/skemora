@@ -1,6 +1,9 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest'
 import { clearApiCache, fetchCompiledScene, fetchModelInventory, generateDiagramSvg } from '../../shared/api/api'
-import { compileModelScene, loadModelEvidence, parseBlockSchedule, preloadAtlasBuilder } from '../index'
+import {
+  compileModelScene, createEvidenceFromFixtures, loadModelEvidence, parseBlockSchedule,
+  preloadAtlasBuilder, probeLayerShardIntoEvidence,
+} from '../index'
 
 function makeStHeaderBytes(headerObj: Record<string, { dtype: string; shape: number[] }>): ArrayBuffer {
   const rawObj: Record<string, unknown> = {}
@@ -54,6 +57,67 @@ describe('Milestone 1: Unified ModelEvidence + BlockScheduleIR + CompiledModelSc
     const periodic = parseBlockSchedule(periodicMap)
     expect(periodic.pattern).toBe('periodic_cycle')
     expect(periodic.cyclePeriod).toBe(4)
+  })
+
+  it.each(['missing', 'invalid', 'complete'])('checks every indexed shape in an inspected shard (%s)', async mode => {
+    const q = 'model.layers.0.self_attn.q_proj.weight'
+    const k = 'model.layers.0.self_attn.k_proj.weight'
+    const shard = 'weights.safetensors'
+    const weight_map = { [q]: shard, [k]: shard }
+    const meta = { dtype: 'F32', shape: [4, 4] }
+    const bytes = makeStHeaderBytes({
+      [q]: meta,
+      ...(mode === 'missing' ? {} : { [k]: mode === 'complete' ? meta : { ...meta, shape: [-1, 4] } }),
+    })
+    const fetchFn: typeof fetch = async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/config.json')) {
+        return Response.json({ model_type: 'llama', hidden_size: 4, num_attention_heads: 1,
+          num_hidden_layers: 1, intermediate_size: 8, vocab_size: 16 })
+      }
+      if (url.endsWith('/model.safetensors.index.json')) return Response.json({ weight_map })
+      if (url.endsWith(shard)) {
+        const range = (init?.headers as Record<string, string>)?.Range
+        return new Response(range === 'bytes=0-7' ? bytes.slice(0, 8) : bytes.slice(8), { status: 206 })
+      }
+      return new Response(null, { status: 404 })
+    }
+    const evidence = await loadModelEvidence('test/indexed', { fetchFn })
+    const { coverage } = evidence.inventory
+    const complete = mode === 'complete'
+    expect(coverage.shardsNotInspected).toBe(0)
+    expect(coverage.tensorsWithVerifiedShapes).toBe(complete ? 2 : 1)
+    expect(coverage.confidence).toBe(complete ? 'verified' : 'partial')
+    expect(evidence.inventory.tensors.find(t => t.name === k)?.numel).toBe(complete ? 16 : null)
+    if (!complete) expect(evidence.inventory.note).toContain(k)
+    const spec = compileModelScene(evidence).archSpec
+    expect(spec.verified_params).toBe(complete ? 32 : 16)
+    expect(spec.verification?.status).toBe(complete ? 'verified' : 'partial')
+    expect(spec.param_source).toBe(complete ? 'safetensors' : 'partial')
+  })
+
+  it('does not use a later shard to fill a missing key from a different header', async () => {
+    const q = 'model.layers.0.self_attn.q_proj.weight'
+    const k = 'model.layers.1.self_attn.k_proj.weight'
+    const evidence = createEvidenceFromFixtures({
+      repoId: 'test/lazy',
+      weightMap: { [q]: 'first.safetensors', [k]: 'second.safetensors' },
+      probedShards: ['first.safetensors'],
+    })
+    const meta = { dtype: 'F32', shape: [4, 4] }
+    const bytes = makeStHeaderBytes({ [q]: meta, [k]: meta })
+    const next = await probeLayerShardIntoEvidence(evidence, 1, {
+      fetchFn: async (_, init) => {
+        const range = (init?.headers as Record<string, string>)?.Range
+        return new Response(range === 'bytes=0-7' ? bytes.slice(0, 8) : bytes.slice(8), { status: 206 })
+      },
+    })
+    expect(next.inventory.coverage).toMatchObject({
+      shardsInspected: 2, tensorsWithVerifiedShapes: 1, confidence: 'partial',
+    })
+    expect(next.inventory.note).toContain(q)
+    expect(next.tensorMeta[k]).toEqual(meta)
+    expect(next.tensorMeta[q]).toBeUndefined()
   })
 
   it('fuses config.json + SafeTensors once without duplicate inventory shard fetches and binds 100% of atlas flows', async () => {

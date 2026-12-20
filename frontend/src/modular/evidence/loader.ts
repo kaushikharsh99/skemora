@@ -63,7 +63,9 @@ export function extractMetaFromSafeTensorsHeader(
   const out: Record<string, TensorShapeMeta> = {}
   for (const [k, v] of Object.entries(headerObj)) {
     if (k === '__metadata__' || !v || typeof v !== 'object') continue
-    const shape = Array.isArray(v.shape) ? v.shape.map((d: unknown) => Number(d)) : []
+    const shape = Array.isArray(v.shape) && v.shape.every((d: unknown) => typeof d === 'number' && Number.isSafeInteger(d) && d >= 0)
+      ? v.shape
+      : []
     const dtype = typeof v.dtype === 'string' ? v.dtype : 'unknown'
     out[k] = { shape, dtype }
   }
@@ -195,10 +197,11 @@ async function resolveCompositeSubConfigs(
 function inferConfidenceLevel(
   shardsInspected: number,
   totalShards: number,
-  withShape: number
+  withShape: number,
+  totalTensors: number
 ): MetadataCoverage['confidence'] {
   if (totalShards <= 0 || shardsInspected <= 0) return 'config'
-  if (shardsInspected >= totalShards && withShape > 0) return 'verified'
+  if (shardsInspected >= totalShards && withShape === totalTensors) return 'verified'
   if (withShape > 0) return 'partial'
   return 'inferred'
 }
@@ -261,20 +264,23 @@ function buildInventoryFromEvidence(
   const inspected = Math.min(totalShards, Math.max(probedShards.length, withShape > 0 ? 1 : 0))
   const uninspected = Math.max(0, totalShards - inspected)
 
+  const inspectedShards = new Set(probedShards)
+  const missing = rawTensors.find(t => !t.is_verified_shape && inspectedShards.has(t.shard))
+  const summary = source === 'index_json' && uninspected > 0
+    ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
+    : `${keys.length} SafeTensors keys (${withShape} shapes verified)`
+
   return {
     available: true,
     tensors: annotated,
-    note:
-      source === 'index_json' && uninspected > 0
-        ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
-        : `${keys.length} SafeTensors keys (${withShape} shapes verified)`,
+    note: missing ? `${summary}. Missing or invalid shape for ${missing.name} in ${missing.shard}` : summary,
     coverage: {
       totalNamedTensors: keys.length,
       tensorsWithVerifiedShapes: withShape,
       tensorsWithoutShapeMetadata: Math.max(0, keys.length - withShape),
       shardsInspected: inspected,
       shardsNotInspected: uninspected,
-      confidence: inferConfidenceLevel(inspected, totalShards, withShape),
+      confidence: inferConfidenceLevel(inspected, totalShards, withShape, keys.length),
       modelRevision,
     },
   }
@@ -396,7 +402,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
       shards.map(async shard => {
         try {
           const meta = await fetchShardHeaderMeta(`${baseResolve}/${shard}`, fetchFn, signal)
-          Object.assign(tensorMeta, meta)
+          for (const [name, value] of Object.entries(meta)) {
+            if (weightMap[name] === shard) tensorMeta[name] = value
+          }
           probedShards.push(shard)
         } catch (err) {
           if (err instanceof EvidenceHttpError && (err.status === 401 || err.status === 403)) throw err
@@ -695,7 +703,10 @@ export async function probeLayerShardIntoEvidence(
   const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${targetShard}`
   try {
     const newMeta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
-    const nextMeta = { ...evidence.tensorMeta, ...newMeta }
+    const nextMeta = { ...evidence.tensorMeta }
+    for (const [name, value] of Object.entries(newMeta)) {
+      if (evidence.weightMap[name] === targetShard) nextMeta[name] = value
+    }
     const nextProbed = [...evidence.probedShards, targetShard]
     const nextSchedule = parseBlockSchedule(evidence.weightMap, nextMeta, evidence.safeTensorsSource)
     const nextAlgebra = computeShapeAlgebra({
