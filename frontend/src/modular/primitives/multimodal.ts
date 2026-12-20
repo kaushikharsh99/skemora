@@ -87,8 +87,8 @@ export const VISION_TOWER_PRIMITIVE: ComponentPrimitive = {
     const v = ctx.spec.vision
     if (stage.id === 'patch_embed' && v.patch_size) {
       const pTag = v.temporal_patch_size
-        ? `${v.temporal_patch_size}x${v.patch_size}x${v.patch_size} Conv3D`
-        : `${v.patch_size}x${v.patch_size} Conv2D`
+        ? `${v.temporal_patch_size}x${v.patch_size}x${v.patch_width ?? v.patch_size} Conv3D`
+        : `${v.patch_size}x${v.patch_width ?? v.patch_size} Conv2D`
       return {
         ...stage,
         subtitle: `${pTag} patchify -> d_v=${v.hidden_size.toLocaleString()}`,

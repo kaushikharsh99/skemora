@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { ArchSpec } from '../../../engine/spec'
-import type { VisionPatchGrid } from '../../../engine/semantic/flowSimulation'
+import { buildVisionPatches, type VisionPatchGrid } from '../../../engine/semantic/flowSimulation'
 import { compileBlockGraphFromSpec, findBlockTower, findPrimaryTextTower } from '../../../modular/graph'
 import { AtlasBuilder, GAP_X, GAP_Y, featLen, fmtNum, seqLen, type AtlasBlock, type AtlasLayout, type AtlasOptions, type AtlasSection, type ColumnState } from './core'
 import { textLayerCfg, visionLayerCfg } from './layerConfig'
@@ -77,22 +77,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
   let columnTokenIds: number[] = tokens.map(t => t.tokenId)
 
   if (hasVision && spec.vision) {
-    const grid: VisionPatchGrid =
-      opts.grid ?? {
-        rows: 14,
-        cols: 14,
-        patchSize: spec.vision.patch_size ?? 16,
-        numPatches: spec.vision.num_patches ?? 196,
-        hasCls: spec.vision.has_cls_token,
-        numRegisters: spec.vision.num_register_tokens,
-        spatialMergeSize: spec.projector?.spatial_merge_size ?? 1,
-        mergedTokens: spec.vision.num_patches ?? 196,
-        totalVisionTokens: spec.vision.num_patches ?? 196,
-        imageHeight: 224,
-        imageWidth: 224,
-        channels: spec.vision.num_channels || 3,
-        temporalPatchSize: spec.vision.temporal_patch_size,
-      }
+    const grid: VisionPatchGrid = opts.grid ?? buildVisionPatches(spec)
     const Tv = Math.max(1, grid.numPatches + (grid.hasCls ? 1 : 0) + (grid.numRegisters || 0))
     const st: ColumnState = { b, WT: seqLen(Tv), tokenLabels: [], stream: 'vision' }
     const visionPlugin = resolveVision(spec)
