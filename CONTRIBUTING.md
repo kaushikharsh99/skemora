@@ -244,12 +244,11 @@ For fast iteration while developing, you can also run individual scripts from th
 
 ## Governance & Maintainer Review Policy
 
-- **`main` is protected** by the active `Protect main` GitHub ruleset:
-  - Direct pushes, force-pushes, and branch deletion on `main` are blocked for everyone except the repository owner (`@kaushikharsh99`).
-  - Every PR requires **up-to-date passing checks** across all 4 CI jobs (`Hygiene, Typecheck & Build`, `Frontend Unit & Integration Tests`, `Backend Compile, Lint & Pytest`, `Playwright WebGL2 E2E Smoke`).
-  - Every PR requires at least **1 approving review**, **Code Owner approval** (`.github/CODEOWNERS`), **approval from someone other than the last pusher**, and **all review threads resolved** before merge.
-  - Pushing new commits to an approved PR automatically **dismisses stale approvals** so changes cannot be merged unreviewed.
+- **`main` is protected** by a single active `Protect main` GitHub ruleset:
+  - Direct commits, force-pushes, and branch deletion on `main` are blocked — changes must go through a Pull Request.
+  - No `CODEOWNERS` file, mandatory reviewer count, last-push restriction, or blocking status-check gate is enforced on `main`.
+  - Maintainers are still encouraged to wait for CI checks and review PRs carefully before merging.
 - **Maintainer roles**:
-  - **Co-maintainers** (listed in `.github/CODEOWNERS`, currently `@Manu-2717`) have `write` access to triage issues, review PRs, request changes, push feature branches, and approve/merge regular pull requests into `main` once all required checks, review threads, and non-author approval rules pass. Because `require_last_push_approval` is enabled, co-maintainers cannot self-approve their own latest push.
-  - **Vercel preview deploys for external PRs**: Co-maintainers with `write` access can trigger an isolated maintainer-approved Vercel preview build by adding the **`deploy-preview`** label to a PR (or running **Actions → Vercel Preview → Run workflow** with the PR number). The PR is built in a secret-free job and only the static `frontend/dist` artifact is deployed using repository secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
-  - **Repository owner** (`@kaushikharsh99`) holds Admin access and retains exclusive Code Owner approval over CI, governance, scripts, and deploy config (`/.github/`, `/AGENTS.md`, `/CONTRIBUTING.md`, `/scripts/`, `/vercel.json`), as well as repository settings, secrets, and Admin bypass for owner-merged PRs.
+  - **Co-maintainers** (collaborators with `write` access, currently `@Manu-2717`) can triage issues, review/approve/merge any PR into `main`, push feature branches, approve and run GitHub Actions workflows on external PRs, and trigger Vercel preview builds. *(GitHub personal repositories only support `write` access for invited collaborators; `admin` settings and secrets remain owner-only.)*
+  - **Vercel preview deploys for external PRs**: Approving GitHub Actions CI does **not** automatically trigger the Vercel Preview workflow. To build and post a preview URL for an external PR, add the **`deploy-preview`** label to the PR or run **Actions → Vercel Preview → Run workflow** with the PR number. The PR builds in a secret-free job and only the static `frontend/dist` artifact is deployed using repository secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
+  - **Repository owner** (`@kaushikharsh99`) holds Admin access for repository settings, secrets, rulesets, and emergency Admin bypass.

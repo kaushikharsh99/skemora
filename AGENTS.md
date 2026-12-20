@@ -50,7 +50,7 @@ Read the relevant guide(s) **before** modifying a subsystem:
    - **Zero personal filesystem paths** (e.g. local home directories) in source, tests, configs, or Markdown docs.
    - **Per-chunk bundle budget:** Production JS chunks under `frontend/dist/assets/*.js` must stay `<= 750 kB`.
 4. **Ungated Curated Examples:** Every curated preset in `EXAMPLES` (`frontend/src/data/curatedModels.ts`, re-exported from `App.tsx`) must remain publicly accessible (`gated: false`, HTTP 200 on `config.json` and SafeTensors headers without an HF token).
-5. **Protected `main` Branch:** Repository ruleset **`Protect main`** requires Pull Requests and all 4 GitHub Actions CI checks (`Hygiene, Typecheck & Build`, `Frontend Unit & Integration Tests`, `Backend Compile, Lint & Pytest`, `Playwright WebGL2 E2E Smoke`). Never push directly to `main`.
+5. **Protected `main` Branch:** Repository ruleset **`Protect main`** requires Pull Requests and blocks direct pushes, force-pushes, and branch deletion on `main`. Never push directly to `main`; run `npm run check` and check the 4 CI jobs (`Hygiene, Typecheck & Build`, `Frontend Unit & Integration Tests`, `Backend Compile, Lint & Pytest`, `Playwright WebGL2 E2E Smoke`) before merging.
 6. **Modular Family Registry & Trait Sync:** New model-family defaults/quirks/regexes belong in `frontend/src/engine/families/*` (`registerArchFamily`) rather than hardcoded JSX/TSX or monolithic `spec.ts` branches, and `frontend/src/engine/families/traits.json` must stay 1:1 with `backend/app/engine/spec.py` & `topology.py` (`backend/tests/test_family_traits_sync.py`).
 
 ---
