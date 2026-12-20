@@ -20,6 +20,17 @@ def _load(name: str) -> dict:
 # --- 1. Pure Vision Encoders ---
 
 
+def test_rectangular_vit_patches():
+    cfg = _load("vit_base.json")
+    square = parse_config(cfg, name="square")
+    rect = parse_config({**cfg, "patch_size": [16, 8]}, name="rect")
+    assert rect.vision.num_patches == 392
+    assert rect.vision.num_vision_tokens == 393
+    assert rect.embed_params == 768 * 3 * 16 * 8
+    assert "16×8" in render_model(rect)
+    assert rect.vision.estimated_params - square.vision.estimated_params == (196 - 3 * 16 * 8) * 768
+
+
 def test_pure_vision_fixtures_and_invariants():
     # ViT-Base
     vit = parse_config(_load("vit_base.json"), name="vit-base")

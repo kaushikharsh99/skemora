@@ -240,7 +240,7 @@ def draw_vision_tower(
     va = v.attention
     head_lines = [[(f"{va.num_heads} ", "accent"), ("vision heads", "")]]
     if v.patch_size:
-        head_lines.append([(f"{v.patch_size}×{v.patch_size}", "accent"), (" patch size", "")])
+        head_lines.append([(f"{v.patch_size}×{v.patch_width or v.patch_size}", "accent"), (" patch size", "")])
     if v.layerscale:
         head_lines.append([("LayerScale ", ""), ("λ1 / λ2", "accent")])
     if va.window_size:

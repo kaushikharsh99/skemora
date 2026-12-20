@@ -25,13 +25,14 @@ export function buildVisionInput(
   const Hv = v.hidden_size
   const fH = featLen(Hv)
   const p = grid.patchSize
+  const w = grid.patchWidth ?? p
   const tp = v.temporal_patch_size ?? 1
-  const patchIn = grid.channels * p * p * (v.patch_embed_kind === 'conv3d' ? tp : 1)
+  const patchIn = grid.channels * p * w * (v.patch_embed_kind === 'conv3d' ? tp : 1)
   sectionHeader(
     b,
     'vimg_hdr',
     'Image input and patch embedding',
-    `${grid.imageWidth}x${grid.imageHeight} image -> ${grid.rows}x${grid.cols} patches of ${p}px -> ${Tv} vectors of ${fmtNum(Hv)}`,
+    `${grid.imageWidth}x${grid.imageHeight} image -> ${grid.rows}x${grid.cols} patches of ${p}x${w}px -> ${Tv} vectors of ${fmtNum(Hv)}`,
     WT / 2 + 4,
     top + 0.4,
     ['image_input', 'patch_embed'],
@@ -40,7 +41,7 @@ export function buildVisionInput(
   const img = b.mk({
     id: 'image',
     name: 'Input image',
-    desc: `The image is cut into a ${grid.rows}x${grid.cols} grid of ${p}x${p}-pixel patches. Each patch becomes one token.`,
+    desc: `The image is cut into a ${grid.rows}x${grid.cols} grid of ${p}x${w}-pixel patches. Each patch becomes one token.`,
     role: 'vision',
     render: 'image',
     xc: 0,
@@ -67,7 +68,7 @@ export function buildVisionInput(
     h: fH,
     cells: [patchIn, Hv, 1],
     shape: `[${fmtNum(patchIn)}, ${fmtNum(Hv)}]`,
-    dimX: `${grid.channels}x${p}x${p}${v.patch_embed_kind === 'conv3d' ? `x${tp}` : ''}`,
+    dimX: `${grid.channels}x${p}x${w}${v.patch_embed_kind === 'conv3d' ? `x${tp}` : ''}`,
     dimY: `C = ${fmtNum(Hv)}`,
     stream: 'vision',
   })

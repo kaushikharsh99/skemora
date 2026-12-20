@@ -27,6 +27,7 @@ export function buildVisionNodesList(detected: VisionTowerDetectedSpec, ctx: Blo
   const Dv = vision.hidden_size
   const Iv = vision.intermediate_size
   const P = vision.patch_size
+  const W = vision.patch_width ?? P
   const C = vision.num_channels
   const qHeads = vision.attention.num_heads
   const kvHeads = vision.attention.num_kv_heads
@@ -62,18 +63,18 @@ export function buildVisionNodesList(detected: VisionTowerDetectedSpec, ctx: Blo
 
   const patchTs = findAny('vision_patch_embed', 'vision')
   const patchEst =
-    P != null
+    P != null && W != null
       ? vision.patch_embed_kind === 'conv3d'
-        ? Dv * C * (vision.temporal_patch_size ?? 2) * P * P
-        : Dv * C * P * P
+        ? Dv * C * (vision.temporal_patch_size ?? 2) * P * W
+        : Dv * C * P * W
       : null
   const patchFallbackShape =
-    P != null
+    P != null && W != null
       ? vision.patch_embed_kind === 'conv3d'
-        ? `[${Dv} × ${C} × ${vision.temporal_patch_size ?? 2} × ${P} × ${P}]`
+        ? `[${Dv} × ${C} × ${vision.temporal_patch_size ?? 2} × ${P} × ${W}]`
         : vision.patch_embed_kind === 'linear'
-          ? `[${Dv} × ${C * P * P}]`
-          : `[${Dv} × ${C} × ${P} × ${P}]`
+          ? `[${Dv} × ${C * P * W}]`
+          : `[${Dv} × ${C} × ${P} × ${W}]`
       : null
   const npStr = vision.num_patches != null ? String(vision.num_patches) : 'N_p'
 
@@ -87,7 +88,7 @@ export function buildVisionNodesList(detected: VisionTowerDetectedSpec, ctx: Blo
           ? 'Patchify (Linear)'
           : 'Patchify (Conv2d)',
     sublabel: P != null
-      ? `Patch ${P}×${P}${vision.temporal_patch_size ? `×${vision.temporal_patch_size}` : ''} → [B, ${npStr}, ${Dv}]`
+      ? `Patch ${P}×${W}${vision.temporal_patch_size ? `×${vision.temporal_patch_size}` : ''} → [B, ${npStr}, ${Dv}]`
       : `Patchify → [B, ${npStr}, ${Dv}]`,
     badge:
       vision.patch_embed_kind === 'conv3d'

@@ -59,7 +59,7 @@ Local SafeTensors files selected together must have distinct tensor names. If tw
 
 ### Modality Detection Order (`parseConfig`)
 1. **Dual-Encoder Check:** `CLIPModel`, `SiglipModel`, `Siglip2Model` (without `ForConditionalGeneration` / `Chat`) are classified as Pure Vision (`modality = 'vision'`) showing the Vision Encoder.
-2. **Pure Vision Check:** Matches `VISION_MODEL_TYPES`, `VISION_ARCHITECTURES`, or top-level `image_size` + `patch_size` without text vocab/sub-config.
+2. **Pure Vision Check:** Matches `VISION_MODEL_TYPES`, `VISION_ARCHITECTURES`, or top-level `image_size` + `patch_size` without text vocab/sub-config. A two-element `patch_size` gives the height and width in that order. The parsed vision spec keeps the height in `patch_size` and records a different width in `patch_width`. Grid counts use integer division on each axis.
 3. **Encoder-Decoder & Vision-Seq2Seq Check:** Configs with `is_encoder_decoder === true` (top-level or `text_config`) or `model_type === 'florence2'` classify as `modality = 'encoder_decoder'` (with dual encoder + decoder cross-attention stacks, plus optional `vision` + `projector` towers such as DaViT + BART).
    For parameter estimates, each stack derives its attention head width from its own hidden size and head count. An explicit `head_dim` or `d_kv` sets the width for both stacks.
 4. **VLM Check:** Configs with `vision_config` **plus** `text_config` / `llm_config` (or top-level `vocab_size` + `hidden_size`) -> `modality = 'vlm'`. Wraps `parseVisionConfig`, `parseTextSpec`, `parseProjectorConfig`, and `parseFusionConfig`, summing text + vision + projector + cross-attention parameters.

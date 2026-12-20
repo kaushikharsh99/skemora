@@ -111,6 +111,11 @@ function cleanCompareModelId(raw: string): string | null {
   return `${parts[0]}/${parts[1]}`
 }
 
+function formatPatchSize(v: ArchSpec['vision']): string {
+  if (v?.patch_size == null) return '—'
+  return v.patch_width != null ? `${v.patch_size}×${v.patch_width}px` : `${v.patch_size}px`
+}
+
 function formatModalityLabel(modality?: ArchSpec['modality']): string {
   if (modality === 'vision') return 'Vision Encoder'
   if (modality === 'vlm') return 'Vision-Language (VLM)'
@@ -1224,7 +1229,7 @@ export default function DiagramView({ model }: { model: string }) {
           : fmtNum(v.num_layers),
       ],
       ['Vision Heads', fmtNum(v.attention.num_heads)],
-      ['Patch Size', v.patch_size != null ? `${v.patch_size}px (${v.patch_embed_kind})` : '—'],
+      ['Patch Size', v.patch_size != null ? `${formatPatchSize(v)} (${v.patch_embed_kind})` : '—'],
       ['Image Size', formatImageSize(v.image_size)],
       ['Vision Tokens', v.num_vision_tokens != null ? fmtNum(v.num_vision_tokens) : 'Dynamic'],
       [
@@ -2338,11 +2343,11 @@ export default function DiagramView({ model }: { model: string }) {
                               <tr>
                                 <th>Patch Size</th>
                                 <td className="col-model-a">
-                                  {spec.vision?.patch_size != null ? `${spec.vision.patch_size}px` : '—'}
+                                  {formatPatchSize(spec.vision)}
                                 </td>
                                 <td className="col-model-b">
-                                  {compareSpec.vision?.patch_size != null ? `${compareSpec.vision.patch_size}px` : '—'}
-                                  {spec.vision?.patch_size !== compareSpec.vision?.patch_size && (
+                                  {formatPatchSize(compareSpec.vision)}
+                                  {formatPatchSize(spec.vision) !== formatPatchSize(compareSpec.vision) && (
                                     <span className="compare-diff-badge">Diff</span>
                                   )}
                                 </td>
