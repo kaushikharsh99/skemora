@@ -511,8 +511,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
   let adapterConfig: Record<string, any> | null = null
   let repoMeta: ModelEvidence['repoMeta'] = null
   if (!rawConfig || (!modelIndex && safeTensorsSource === 'none')) {
+    const metaUrl = `https://huggingface.co/api/models/${repoId}`
     const [metaRes, adapterRes] = await Promise.all([
-      tryFetchJson(`https://huggingface.co/api/models/${repoId}`, fetchFn, signal),
+      tryFetchJson(rev === 'main' ? metaUrl : `${metaUrl}/revision/${encodeURIComponent(rev)}`, fetchFn, signal),
       !rawConfig ? tryFetchJson(`${baseRaw}/adapter_config.json`, fetchFn, signal) : Promise.resolve({ status: 404, json: null }),
     ])
     if (adapterRes.json && typeof adapterRes.json === 'object') adapterConfig = adapterRes.json
@@ -582,10 +583,11 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
 
   const schedule = parseBlockSchedule(weightMap, tensorMeta, safeTensorsSource)
   const algebra = computeShapeAlgebra({ rawConfig, subConfigs, schedule, tensorMeta })
-  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource)
+  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource, rev)
 
   return {
     repoId,
+    revision: rev,
     rawConfig,
     subConfigs,
     modelIndex,
@@ -691,7 +693,10 @@ export async function probeLayerShardIntoEvidence(
   if (!targetShard) return evidence
 
   const fetchFn = options.fetchFn ?? fetch
-  const rev = options.revision ?? 'main'
+  // Changing the revision requires loading its weight map first.
+  const pinned = evidence.revision ?? evidence.inventory.coverage?.modelRevision
+  if (pinned != null && options.revision != null && options.revision !== pinned) return evidence
+  const rev = pinned ?? options.revision ?? 'main'
   const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${targetShard}`
   try {
     const newMeta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
@@ -708,7 +713,8 @@ export async function probeLayerShardIntoEvidence(
       evidence.weightMap,
       nextMeta,
       nextProbed,
-      evidence.safeTensorsSource
+      evidence.safeTensorsSource,
+      rev
     )
     return {
       ...evidence,

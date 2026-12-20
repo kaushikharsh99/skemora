@@ -124,6 +124,8 @@ export interface ShapeAlgebraMetrics {
 
 export interface ModelEvidence {
   repoId: string
+  /** Repository revision used to load the weight map and its shard headers. */
+  revision?: string
   rawConfig: Record<string, any> | null
   subConfigs: Record<string, Record<string, any>>
   modelIndex: Record<string, any> | null
