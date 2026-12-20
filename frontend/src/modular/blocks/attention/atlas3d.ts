@@ -290,7 +290,7 @@ export function buildSoftmaxAttention3D(ctx: LayerCtx, ln1: AtlasBlock, top: num
       z: 0.5,
       size: 1.1,
       weight: 650,
-      color: '#3346ad',
+      color: '#3d6338',
       stages: [sk('qkv_proj'), sk('attention')],
     })
   }

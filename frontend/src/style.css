@@ -1032,7 +1032,7 @@ code {
 }
 
 .interactive-stage.is-spatial {
-  background: light-dark(#f4f7fb, #182b43);
+  background: var(--bg-app) radial-gradient(circle, var(--bg-grid-dot) 1px, transparent 1px) 0 0 / 20px 20px;
 }
 
 .tensor-scene-caption {
@@ -1041,13 +1041,13 @@ code {
   left: 18px;
   display: grid;
   gap: 5px;
-  color: light-dark(#233248, #9fb3d0);
+  color: var(--text-main);
   font-size: 13px;
   pointer-events: none;
 }
 
 .tensor-scene-caption > span {
-  color: light-dark(#53657c, #a9b6c6);
+  color: var(--text-muted);
   font-size: 11px;
 }
 
@@ -1074,9 +1074,9 @@ code {
   border-radius: 2px;
 }
 
-.tensor-key-weights { background: #6175bc; }
-.tensor-key-activations { background: #48a78f; }
-.tensor-key-operations { background: #d99b51; }
+.tensor-key-weights { background: var(--tensor-weight); }
+.tensor-key-activations { background: var(--tensor-act); }
+.tensor-key-operations { background: var(--tensor-agg); }
 
 .is-spatial .svg-viewport-wrapper svg {
   overflow: visible;
@@ -2038,6 +2038,12 @@ code {
   position: relative;
   width: 100%;
   height: 100%;
+  background: var(--bg-app) radial-gradient(circle, var(--bg-grid-dot) 1px, transparent 1px) 0 0 / 20px 20px;
+}
+
+.scene3d-host > .loading {
+  height: 100%;
+  background: transparent;
 }
 
 .flow-sim-bar {

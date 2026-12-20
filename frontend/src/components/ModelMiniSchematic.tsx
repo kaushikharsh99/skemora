@@ -237,7 +237,7 @@ function renderIsoModel(kind: SchematicKind) {
           <IsoBox x={-64} y={-22} dx={16} dy={44} dz={36} tone="w" cols={2} rows={4} />
           <Beam a={[-48, 0, 18]} b={[-24, 0, 14]} color="#ff9a3c" />
           <IsoBox x={-26} y={-10} dx={18} dy={20} dz={22} tone="g" cols={2} rows={2} />
-          <Beam a={[-8, 0, 14]} b={[14, 0, 20]} color="#4d73f5" />
+          <Beam a={[-8, 0, 14]} b={[14, 0, 20]} color="#3d6338" />
           <IsoBox x={10} y={-26} dx={16} dy={52} dz={32} tone="w" cols={2} rows={4} />
           <IsoBox x={34} y={-34} dx={24} dy={18} dz={34} tone="a" cols={2} rows={2} />
           <IsoBox x={34} y={-8} dx={24} dy={16} dz={42} tone="w" cols={2} rows={2} />
@@ -278,7 +278,7 @@ function renderIsoModel(kind: SchematicKind) {
       // Row of symmetric bidirectional emerald/cobalt token monoliths linked by cross arcs
       return (
         <g>
-          <Beam a={[-50, -18, 32]} b={[30, -18, 32]} color="#4d73f5" />
+          <Beam a={[-50, -18, 32]} b={[30, -18, 32]} color="#3d6338" />
           <Beam a={[-50, 14, 32]} b={[30, 14, 32]} color="#1cc495" />
           <IsoBox x={-58} y={-22} dx={14} dy={16} dz={30} tone="w" cols={1} rows={2} />
           <IsoBox x={-34} y={-22} dx={14} dy={16} dz={30} tone="a" cols={1} rows={2} />
@@ -312,7 +312,7 @@ function renderIsoModel(kind: SchematicKind) {
               />
             ))
           )}
-          <Beam a={[-14, 0, 12]} b={[10, 0, 20]} color="#9466eb" />
+          <Beam a={[-14, 0, 12]} b={[10, 0, 20]} color="#5c6a8e" />
           <IsoBox x={8} y={-18} dx={18} dy={36} dz={40} tone="v" cols={2} rows={3} />
           <IsoBox x={34} y={-14} dx={18} dy={28} dz={30} tone="a" cols={2} rows={2} />
         </g>
@@ -349,11 +349,11 @@ function renderIsoModel(kind: SchematicKind) {
       return (
         <g>
           <IsoBox x={-62} y={-32} dx={24} dy={24} dz={26} tone="v" cols={2} rows={2} />
-          <Beam a={[-38, -20, 14]} b={[-20, -14, 18]} color="#9466eb" />
+          <Beam a={[-38, -20, 14]} b={[-20, -14, 18]} color="#5c6a8e" />
           <IsoBox x={-22} y={-26} dx={22} dy={22} dz={28} tone="p" cols={2} rows={2} />
           <IsoBox x={-62} y={6} dx={60} dy={18} dz={18} tone="io" cols={4} rows={1} trim={false} />
           <Beam a={[0, -14, 18]} b={[18, -4, 24]} color="#ed5da0" />
-          <Beam a={[-2, 14, 10]} b={[18, 4, 24]} color="#4d73f5" />
+          <Beam a={[-2, 14, 10]} b={[18, 4, 24]} color="#3d6338" />
           <IsoBox x={18} y={-20} dx={24} dy={40} dz={46} tone="w" cols={2} rows={4} />
           <IsoBox x={48} y={-12} dx={16} dy={24} dz={32} tone="a" cols={2} rows={2} />
         </g>
@@ -365,8 +365,8 @@ function renderIsoModel(kind: SchematicKind) {
         <g>
           <IsoBox x={-56} y={-34} dx={44} dy={20} dz={28} tone="v" cols={3} rows={2} />
           <IsoBox x={-56} y={14} dx={44} dy={20} dz={28} tone="w" cols={3} rows={2} />
-          <Beam a={[-12, -24, 16]} b={[14, -4, 18]} color="#9466eb" />
-          <Beam a={[-12, 24, 16]} b={[14, 4, 18]} color="#4d73f5" />
+          <Beam a={[-12, -24, 16]} b={[14, -4, 18]} color="#5c6a8e" />
+          <Beam a={[-12, 24, 16]} b={[14, 4, 18]} color="#3d6338" />
           <IsoBox x={12} y={-14} dx={24} dy={28} dz={32} tone="p" cols={2} rows={2} />
           <IsoBox x={44} y={-14} dx={18} dy={28} dz={22} tone="a" cols={2} rows={2} />
         </g>
@@ -378,7 +378,7 @@ function renderIsoModel(kind: SchematicKind) {
         <g>
           <IsoBox x={-62} y={-30} dx={28} dy={20} dz={24} tone="v" cols={2} rows={2} />
           <IsoBox x={-62} y={10} dx={28} dy={20} dz={24} tone="p" cols={2} rows={2} />
-          <Beam a={[-34, -20, 12]} b={[-12, -8, 22]} color="#9466eb" />
+          <Beam a={[-34, -20, 12]} b={[-12, -8, 22]} color="#5c6a8e" />
           <Beam a={[-34, 20, 12]} b={[-12, 8, 22]} color="#ed5da0" />
           <IsoBox x={-14} y={-22} dx={36} dy={44} dz={42} tone="g" cols={3} rows={3} />
           <Beam a={[22, 0, 22]} b={[36, 0, 18]} color="#1cc495" />
@@ -468,8 +468,8 @@ function renderIsoModel(kind: SchematicKind) {
         <g>
           <IsoBox x={-62} y={-24} z={16} dx={22} dy={24} dz={8} tone="v" cols={2} rows={2} />
           <IsoBox x={-52} y={6} z={6} dx={22} dy={24} dz={8} tone="v" cols={2} rows={2} />
-          <Beam a={[-30, -10, 20]} b={[0, 0, 24]} color="#9466eb" />
-          <Beam a={[-28, 18, 12]} b={[0, 0, 24]} color="#9466eb" />
+          <Beam a={[-30, -10, 20]} b={[0, 0, 24]} color="#5c6a8e" />
+          <Beam a={[-28, 18, 12]} b={[0, 0, 24]} color="#5c6a8e" />
           {/* Orthogonal 3D Triplane assembly */}
           <IsoBox x={0} y={-26} z={0} dx={52} dy={52} dz={6} tone="a" cols={4} rows={4} />
           <IsoBox x={22} y={-26} z={6} dx={6} dy={52} dz={40} tone="w" cols={1} rows={4} />

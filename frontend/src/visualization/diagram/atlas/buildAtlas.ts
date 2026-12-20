@@ -83,7 +83,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
     const visionPlugin = resolveVision(spec)
     const vinStart = b.blocks.length
     const vin = visionPlugin.buildInput(st, spec, grid, Tv, 0)
-    b.section('vision_input', 'Image -> patches', `${grid.rows}x${grid.cols} patches -> ${Tv} x ${fmtNum(spec.vision.hidden_size)}`, b.blocks.slice(vinStart).map(x => x.id), '#6337b3')
+    b.section('vision_input', 'Image -> patches', `${grid.rows}x${grid.cols} patches -> ${Tv} x ${fmtNum(spec.vision.hidden_size)}`, b.blocks.slice(vinStart).map(x => x.id), '#5c6a8e')
     heroIds.push('image', 'w_patch', 'v_resid0')
     const vCfgFor = (l: number) => visionLayerCfg(spec, Tv, opts, l)!
     const nL = Math.max(1, spec.vision.num_layers)
@@ -104,7 +104,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
               : spec.vision.head_type === 'classifier'
                 ? 'post-norm + classifier'
                 : 'post-norm features'
-    b.section('vision_output', 'Vision output', voutSub, b.blocks.slice(voutStart).map(x => x.id), '#6337b3')
+    b.section('vision_output', 'Vision output', voutSub, b.blocks.slice(voutStart).map(x => x.id), '#5c6a8e')
     if (spec.modality === 'vlm' && spec.projector && spec.fusion?.strategy !== 'cross_attention') {
       imageTokens = Math.max(1, grid.mergedTokens || 1)
     }

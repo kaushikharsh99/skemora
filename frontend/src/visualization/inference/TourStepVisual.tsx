@@ -731,7 +731,7 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           outSub={`[N, ${H}]`}
           seed={seed}
           wColor={C.vision}
-          wDark="#7a55c2"
+          wDark="#3b4766"
           T={7}
         />
       )
