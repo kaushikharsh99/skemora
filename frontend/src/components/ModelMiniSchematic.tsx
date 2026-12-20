@@ -25,16 +25,16 @@ interface ModelMiniSchematicProps {
 type RoleTone = 'w' | 'a' | 'g' | 'v' | 'p' | 'io' | 'dim'
 
 const PALETTE: Record<RoleTone, { top: string; left: string; right: string; grid: string }> = {
-  w: { top: '#7898ff', left: '#4d73f5', right: '#2944a6', grid: 'rgba(255,255,255,0.42)' },
-  a: { top: '#4ee0b8', left: '#1cc495', right: '#0b785c', grid: 'rgba(255,255,255,0.46)' },
-  g: { top: '#ffca6b', left: '#ff9a3c', right: '#bd5c10', grid: 'rgba(255,255,255,0.48)' },
-  v: { top: '#bd9bff', left: '#9466eb', right: '#5a32a8', grid: 'rgba(255,255,255,0.42)' },
-  p: { top: '#f78ec0', left: '#e55499', right: '#9e2561', grid: 'rgba(255,255,255,0.44)' },
-  io: { top: '#d2dbe8', left: '#9fb0c7', right: '#5f718a', grid: 'rgba(255,255,255,0.42)' },
-  dim: { top: '#cbd5e1', left: '#94a3b8', right: '#64748b', grid: 'rgba(255,255,255,0.22)' },
+  w: { top: '#5e8458', left: '#3d6338', right: '#264222', grid: 'rgba(255,255,255,0.34)' },
+  a: { top: '#60ad9b', left: '#3b8c7a', right: '#1f5e50', grid: 'rgba(255,255,255,0.38)' },
+  g: { top: '#e2b361', left: '#cf973c', right: '#8f6118', grid: 'rgba(255,255,255,0.4)' },
+  v: { top: '#7c8aad', left: '#5c6a8e', right: '#3b4766', grid: 'rgba(255,255,255,0.34)' },
+  p: { top: '#ca8a78', left: '#b36b58', right: '#804435', grid: 'rgba(255,255,255,0.36)' },
+  io: { top: '#b8bba9', left: '#939686', right: '#636658', grid: 'rgba(255,255,255,0.34)' },
+  dim: { top: '#c9cab8', left: '#939686', right: '#636d57', grid: 'rgba(255,255,255,0.2)' },
 }
 
-const ORANGE_TRIM = '#ff9a42'
+const ORANGE_TRIM = '#d9923b'
 
 /** Isometric projection centered inside viewBox 0 0 240 112 */
 function iso(x: number, y: number, z: number, ox = 120, oy = 76): [number, number] {
@@ -202,7 +202,7 @@ function renderIsoModel(kind: SchematicKind) {
       // Signature 3D W_Q/W_K/W_V slabs + emerald Q/K/V + SwiGLU block + amber softmax
       return (
         <g>
-          <Beam a={[-56, 0, 12]} b={[58, 0, 12]} color="#94a3b8" dashed />
+          <Beam a={[-56, 0, 12]} b={[58, 0, 12]} color="#848b78" dashed />
           <IsoBox x={-64} y={-14} dx={16} dy={28} dz={28} tone="io" cols={2} rows={2} trim={false} />
           <IsoBox x={-40} y={-24} dx={14} dy={48} dz={38} tone="w" cols={2} rows={4} />
           <IsoBox x={-22} y={-18} dx={14} dy={36} dz={26} tone="w" cols={2} rows={3} />
@@ -218,9 +218,9 @@ function renderIsoModel(kind: SchematicKind) {
         <g>
           <IsoBox x={-60} y={-14} dx={16} dy={28} dz={26} tone="io" cols={2} rows={2} trim={false} />
           <Beam a={[-20, 0, 18]} b={[14, -36, 18]} color="#ff9a3c" />
-          <Beam a={[-20, 0, 18]} b={[14, -12, 14]} color="#94a3b8" dashed />
+          <Beam a={[-20, 0, 18]} b={[14, -12, 14]} color="#848b78" dashed />
           <Beam a={[-20, 0, 18]} b={[14, 14, 22]} color="#ff9a3c" />
-          <Beam a={[-20, 0, 18]} b={[14, 38, 12]} color="#94a3b8" dashed />
+          <Beam a={[-20, 0, 18]} b={[14, 38, 12]} color="#848b78" dashed />
           <IsoBox x={-34} y={-14} dx={18} dy={28} dz={36} tone="g" cols={2} rows={3} />
           <IsoBox x={12} y={-46} dx={28} dy={16} dz={38} tone="w" cols={3} rows={2} />
           <IsoBox x={12} y={-22} dx={28} dy={16} dz={16} tone="dim" cols={2} rows={2} trim={false} opacity={0.92} />

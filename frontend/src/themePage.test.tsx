@@ -30,7 +30,7 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     })
 
     expect(window.location.search).toContain('view=gallery')
-    expect(container.querySelector('.gallery-page h1')?.textContent).toBe('Model Gallery')
+    expect(container.querySelector('.gallery-page h1')?.textContent).toBe('Model gallery')
     expect(container.querySelectorAll('.gallery-grid .gallery-card').length).toBe(GALLERY_MODELS.length)
 
     // Filter by Audio & Speech
@@ -55,7 +55,7 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     await act(async () => {
       container.querySelector<HTMLButtonElement>('.gallery-back-btn')!.click()
     })
-    expect(container.querySelector('.studio-home')).not.toBeNull()
+    expect(container.querySelector('.poster-home')).not.toBeNull()
 
     await act(async () => root.unmount())
     container.remove()
@@ -75,7 +75,7 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
         b => b.textContent?.trim() === label
       )!
 
-    await act(async () => tabByText('.specimen-stage-corner-tabs', '2D Diagram').click())
+    await act(async () => tabByText('.specimen-stage-corner-tabs', '2D diagram').click())
     expect(container.querySelector<HTMLImageElement>('.studio-preview-img')?.getAttribute('src')).toContain('showcase-2d')
 
     await act(async () => tabByText('.story-probe-widget .story-mini-tabs', 'config.json').click())
@@ -85,9 +85,9 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     expect(container.querySelector('.story-depth-canvas')?.textContent).toContain('Transformer Layer Block')
 
     await act(async () => tabByText('.story-walk-strip', 'GQA').click())
-    expect(container.querySelector('.story-walk-info')?.textContent).toContain('Share key/value heads')
+    expect(container.querySelector('.story-walk-info')?.textContent).toContain('Share key and value heads')
 
-    // 36 die-cut vinyl meme stickers + interactive 3D SafeTensors stack
+    // 36 die-cut vinyl meme stickers tucked cleanly in the optional field sticker sheet
     expect(container.querySelectorAll('.tensor-sticker').length).toBe(36)
     expect(container.querySelector('.tstack-scene')).not.toBeNull()
 

@@ -16,7 +16,7 @@ const SDXL_BASE_SHOWCASE: CustomShowcaseRecord = {
     'Add-embedding micro-conditioning injects original size, crop coordinates, and aspect ratio into timestep AdaGN',
     'Asymmetric 3-stage UNet places heavier spatial transformer stacks at middle resolutions (32x32, 64x64)',
   ],
-  accentColor: '#0891b2',
+  accentColor: '#5c6a8e',
   liveExplanationFocus:
     'Follows dual-CLIP text conditioning through U-Net downsampling, bottleneck cross-attention, and skip-connected upsampling before 8x VAE pixel synthesis.',
 }

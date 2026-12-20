@@ -25,28 +25,28 @@ export interface DomainFamilyMotifResult {
 }
 
 const DOMAIN_ACCENT: Record<DomainFamilyId, string> = {
-  text: '#2563eb',
-  vision: '#7c3aed',
-  video: '#6337b3',
-  audio: '#0f766e',
-  multimodal: '#be3b77',
-  spatial_3d: '#0284c7',
-  time_series: '#0891b2',
-  graph: '#059669',
-  tabular: '#d97706',
-  recommendation: '#db2777',
-  science_physics: '#4f46e5',
-  bio_omics: '#0d9488',
-  robotics_control: '#ea580c',
-  world_models: '#7e22ce',
-  geospatial: '#15803d',
-  medical: '#dc2626',
-  biosignal: '#e11d48',
-  classical_ml: '#64748b',
+  text: '#3d6338',
+  vision: '#5c6a8e',
+  video: '#4e5b7d',
+  audio: '#3b8c7a',
+  multimodal: '#b36b58',
+  spatial_3d: '#496e7d',
+  time_series: '#327668',
+  graph: '#3f6e44',
+  tabular: '#b8832c',
+  recommendation: '#a15d4c',
+  science_physics: '#5c6a8e',
+  bio_omics: '#3b8c7a',
+  robotics_control: '#b36b58',
+  world_models: '#536080',
+  geospatial: '#2d4a1d',
+  medical: '#9e5245',
+  biosignal: '#a6604e',
+  classical_ml: '#636d57',
 }
 
 export function accentColorForDomain(family: DomainFamilyId): string {
-  return DOMAIN_ACCENT[family] ?? '#0f766e'
+  return DOMAIN_ACCENT[family] ?? '#3b8c7a'
 }
 
 export function domainAwareNodeGeometry(

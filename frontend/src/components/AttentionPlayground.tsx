@@ -223,7 +223,7 @@ export default function AttentionPlayground() {
                       key={`cell-${r}-${c}`}
                       type="button"
                       className={`attn-cell${isActiveRow ? ' is-row' : ''}`}
-                      style={{ backgroundColor: `rgba(63, 104, 229, ${alpha.toFixed(2)})` }}
+                      style={{ backgroundColor: `color-mix(in srgb, var(--ui-primary) ${Math.round(alpha * 100)}%, transparent)` }}
                       onClick={() => setQueryIdx(r)}
                       title={`${TOKENS[r]} -> ${TOKENS[c]}: ${Math.round(val * 100)}%`}
                       aria-label={`${TOKENS[r]} to ${TOKENS[c]} ${Math.round(val * 100)} percent`}

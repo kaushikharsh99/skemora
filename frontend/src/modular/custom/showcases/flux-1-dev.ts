@@ -17,7 +17,7 @@ const FLUX_1_DEV_SHOWCASE: CustomShowcaseRecord = {
     'T5-XXL sequence conditioning (4096d -> 3072d) + CLIP-L pooled guidance vector',
     '16-channel rectified-flow KL-VAE (8x spatial downsample)',
   ],
-  accentColor: '#0284c7',
+  accentColor: '#5c6a8e',
   leftCallouts: [
     { title: '16-Ch Flow VAE', detail: '2x2 latent patchify + 2D RoPE' },
     { title: 'T5-XXL + CLIP-L', detail: 'Dual text K/V + pooled guidance' },

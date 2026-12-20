@@ -85,7 +85,7 @@ function collectKeyModules(comp: StructuralModuleNode, maxCount: number): Struct
   return flattened.filter(m => keep.has(m.id))
 }
 
-const COMP_COLORS = ['#0f766e', '#1d4ed8', '#6337b3', '#a22e66', '#9a5a0b']
+const COMP_COLORS = ['#3b8c7a', '#3d6338', '#5c6a8e', '#b36b58', '#cf973c']
 
 export function buildStructuralAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout {
   const b = new AtlasBuilder()
@@ -113,7 +113,7 @@ export function buildStructuralAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
       z: 0.4,
       size: 1.5,
       weight: 700,
-      color: '#1e293b',
+      color: '#1b2415',
       stages: [stageId],
     })
 

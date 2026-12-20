@@ -12,7 +12,7 @@ function baseProps(size: number, props: IconProps) {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 2,
+    strokeWidth: 1.5,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
@@ -32,16 +32,9 @@ export function BrandLogoIcon({ size = 20, className, ...rest }: IconProps) {
       className={className ? `ui-icon ${className}` : 'ui-icon'}
       {...rest}
     >
-      <rect x="4" y="4" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2.2" fill="none" />
-      <rect x="8.2" y="8.2" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
-      <rect x="8.2" y="13.9" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
-      <rect x="13.9" y="13.9" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
-      <rect x="8.2" y="19.6" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
-      <rect x="13.9" y="19.6" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
-      <rect x="19.6" y="19.6" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
-      <circle cx="16" cy="10.3" r="1.35" fill="currentColor" opacity="0.28" />
-      <circle cx="21.7" cy="10.3" r="1.35" fill="currentColor" opacity="0.28" />
-      <circle cx="21.7" cy="16" r="1.35" fill="currentColor" opacity="0.28" />
+      <rect x="4" y="21.5" width="24" height="3.5" rx="1.75" fill="currentColor" opacity="0.34" />
+      <rect x="7" y="14.25" width="18" height="3.5" rx="1.75" fill="currentColor" opacity="0.66" />
+      <rect x="10.5" y="7" width="11" height="3.5" rx="1.75" fill="currentColor" />
     </svg>
   )
 }

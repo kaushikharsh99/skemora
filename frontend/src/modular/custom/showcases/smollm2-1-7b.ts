@@ -15,7 +15,7 @@ const SMOLLM2_17B_SHOWCASE: CustomShowcaseRecord = {
     'Tied input/output embedding table saves >100M parameters in edge deployments',
     'Pre-norm RMSNorm + SwiGLU with bias-free projections across all 24 layers',
   ],
-  accentColor: '#0d9488',
+  accentColor: '#3b8c7a',
   liveExplanationFocus:
     'Showcases compact Llama-style MHA throughput and parameter savings from tied embeddings.',
 }

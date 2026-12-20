@@ -15,22 +15,22 @@ export interface SubfamilyRepresentationProps {
 }
 
 const OP_FILL: Record<string, string> = {
-  io: '#f1f5f9',
-  embed: '#ecfdf5',
-  attention: '#e0e7ff',
-  cross_attention: '#fce7f3',
-  moe: '#fef3c7',
-  mlp: '#f3e8ff',
-  conv: '#ede9fe',
-  ssm: '#cffafe',
-  rnn: '#cffafe',
-  graph_mp: '#d1fae5',
-  spectral: '#e0e7ff',
-  projector: '#fce7f3',
-  sampler: '#fef3c7',
-  renderer: '#ede9fe',
-  pool: '#f1f5f9',
-  head: '#f8fafc',
+  io: '#f0efe7',
+  embed: '#e0f0ec',
+  attention: '#e4ede1',
+  cross_attention: '#f4e6e2',
+  moe: '#f6edd9',
+  mlp: '#e4ede1',
+  conv: '#e5e9f2',
+  ssm: '#e0f0ec',
+  rnn: '#e0f0ec',
+  graph_mp: '#e0f0ec',
+  spectral: '#e5e9f2',
+  projector: '#f4e6e2',
+  sampler: '#f6edd9',
+  renderer: '#e5e9f2',
+  pool: '#f0efe7',
+  head: '#f3f1e2',
 }
 
 export const SubfamilyRepresentation: React.FC<SubfamilyRepresentationProps> = ({
@@ -91,7 +91,7 @@ export const SubfamilyRepresentation: React.FC<SubfamilyRepresentationProps> = (
           aria-label="Subfamily shared stage pipeline"
         >
           {stages.map(st => {
-            const fill = OP_FILL[st.opKind] ?? '#f8fafc'
+            const fill = OP_FILL[st.opKind] ?? '#f3f1e2'
             return (
               <div
                 key={st.id}
@@ -102,7 +102,7 @@ export const SubfamilyRepresentation: React.FC<SubfamilyRepresentationProps> = (
                   minWidth: 0,
                   padding: '4px 6px',
                   borderRadius: 5,
-                  background: `light-dark(${fill}, #1a2842)`,
+                  background: `light-dark(${fill}, #1b2218)`,
                   border: '1px solid var(--border-strong)',
                   textAlign: 'center',
                   display: 'flex',
