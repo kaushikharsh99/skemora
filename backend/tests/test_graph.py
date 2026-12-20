@@ -138,10 +138,12 @@ def test_qwen4_ngram_checkpoint_layout():
 
 def test_final_norm_connects_to_lm_head_tied_and_untied():
     """Issue #114: forward traversal from embed must reach lm_head regardless of weight availability or tying."""
-    import json, pathlib
+    import json
+    import pathlib
+
     from app.engine.spec import parse_config
-    from app.graph.topology import build_graph
     from app.graph.tensors import TensorInfo
+    from app.graph.topology import build_graph
 
     fix = pathlib.Path(__file__).resolve().parent / "fixtures" / "llama3_8b.json"
     cfg = json.loads(fix.read_text(encoding="utf-8"))

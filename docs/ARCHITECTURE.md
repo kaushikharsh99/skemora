@@ -49,6 +49,7 @@ Local SafeTensors files selected together must have distinct tensor names. If tw
   - `classifyHttpError` maps HTTP `401` (auth/gated), `403` (forbidden), and `404` (`config.json` missing) into typed `HuggingFaceApiError` instances.
   - StrictMode-safe Promise caching evicts aborted or failed fetches and uses `raceWithAbort` so unmounting components do not poison shared cache slots.
 - **`frontend/src/graph/tensors.ts`:**
+  - A pinned repository revision applies to its configuration, file listing, weight map and initial or lazy shard probes. To change revisions, load new evidence so headers cannot be mixed across checkpoints.
   - Reads `model.safetensors.index.json` when present (avoiding unnecessary 404 probes on `model.safetensors`).
   - Fetches the 8-byte little-endian `uint64` header length via `Range: bytes=0-7`, then fetches only the SafeTensors JSON header bytes. If a server ignores `Range` and responds with HTTP `200`, the stream is aborted immediately instead of pulling multi-GB weights.
   - Tracks inspection coverage (`shardsTotal`, `shardsInspected`, `shardsNotInspected`) so partial inspections are reported honestly (`Partial Shards`) rather than marked full-verified.
