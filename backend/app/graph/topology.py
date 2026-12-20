@@ -346,6 +346,7 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
     head = _group(tensors, None, "lm_head")
     N("lm_head", "LM head", "head", component="head", ts=head, in_dim=spec.hidden_size, out_dim=spec.vocab_size,
       conf="verified" if head else "inferred", ev="tied embeddings" if (available and not head) else "")
+    E("final_norm", "lm_head")
 
     pre = f"{bp}:"
     # Block internals (only if tensor evidence exists for this layer)

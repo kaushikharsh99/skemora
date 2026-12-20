@@ -134,3 +134,49 @@ def test_qwen4_ngram_checkpoint_layout():
     assert node.confidence == "partial" and node.estimated_params == 20480458752
     assert any(e.src.endswith(":ple_update") and e.dst.endswith(":norm1") for e in graph.edges)
     assert not parse_config(json.loads((FIX / "qwen35_08b.json").read_text())).delta.tables
+
+
+def test_final_norm_connects_to_lm_head_tied_and_untied():
+    """Issue #114: forward traversal from embed must reach lm_head regardless of weight availability or tying."""
+    import json, pathlib
+    from app.engine.spec import parse_config
+    from app.graph.topology import build_graph
+    from app.graph.tensors import TensorInfo
+
+    fix = pathlib.Path(__file__).resolve().parent / "fixtures" / "llama3_8b.json"
+    cfg = json.loads(fix.read_text(encoding="utf-8"))
+
+    for tie in (False, True):
+        c = dict(cfg, tie_word_embeddings=tie)
+        spec = parse_config(c, name="meta-llama/Meta-Llama-3-8B")
+        for available, tensors in [
+            (False, []),
+            (
+                True,
+                []
+                if tie
+                else [
+                    TensorInfo(
+                        "lm_head.weight",
+                        (128256, 4096),
+                        "BF16",
+                        128256 * 4096,
+                        128256 * 4096 * 2,
+                        "model.safetensors",
+                    )
+                ],
+            ),
+        ]:
+            g = build_graph("meta-llama/Meta-Llama-3-8B", spec, tensors, available, None)
+            adj = {}
+            for e in g.edges:
+                adj.setdefault(e.src, set()).add(e.dst)
+            assert "lm_head" in adj.get("final_norm", set())
+            seen, queue = {"embed"}, ["embed"]
+            while queue:
+                cur = queue.pop(0)
+                for nxt in adj.get(cur, ()):
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        queue.append(nxt)
+            assert "lm_head" in seen
