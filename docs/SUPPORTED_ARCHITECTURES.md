@@ -58,6 +58,8 @@ Bidirectional encoders enforce **non-causal bidirectional** attention (`is_causa
 
 Encoder-Decoder models render dual **Bidirectional Encoder Stack -> Cross-Attention Bridge -> Causal Decoder Stack** columns across 2D SVG, 3D WebGL Atlas, and Live Flow Simulation (`ArchitectureIR`).
 
+For BART, changing the number of encoder heads while keeping the dense projection width fixed preserves the parameter estimate. Configurations with an explicit head width use it for both stacks.
+
 | Family (`model_type`) | Key Architectural Traits Handled | SafeTensors Map | Backend Parity |
 | --- | --- | --- | --- |
 | **T5 / mT5 / Flan-T5** (`t5`, `mt5`, `umt5`) | `d_kv` head dim, relative attention bucket bias, Pre-RMSNorm, `DenseReluDense` (`wi`/`wo` or gated `wi_0`/`wi_1`/`wo`), `EncDecAttention` cross-attention | Full (`encoder.block.*`, `decoder.block.*`, `shared.weight`) | Full (`spec.py`, `mapping.py`) |

@@ -1199,6 +1199,27 @@ describe('TypeScript engine validation', () => {
     expect(distil.kv_cache_per_token_bytes).toBe(0)
   })
 
+  it('estimates BART attention with separate encoder and decoder head widths', () => {
+    const config = {
+      model_type: 'bart', architectures: ['BartForConditionalGeneration'], is_encoder_decoder: true,
+      d_model: 512, encoder_layers: 3, decoder_layers: 6, decoder_attention_heads: 4,
+      encoder_ffn_dim: 2048, decoder_ffn_dim: 2048, vocab_size: 5000,
+    }
+    const parse = (encoder_attention_heads: number, overrides = {}) =>
+      parseConfig({ ...config, encoder_attention_heads, ...overrides }, 'bart-test')
+    const estimate = (heads: number, overrides = {}) => parse(heads, overrides).total_params
+    expect(parse(8, { num_attention_heads: 8 }).kv_cache_per_token_bytes).toBe(6 * 2 * 512 * 2)
+    expect(() => parse(0)).toThrow(/head counts/)
+    expect(() => parse(8, { decoder_attention_heads: 0 })).toThrow(/head counts/)
+    expect(estimate(8)).toBe(estimate(4))
+    expect(estimate(4)).toBe(estimate(4, { head_dim: 128 }))
+    // Four extra heads per projection in each of the three encoder layers.
+    const extra = 3 * 4 * 512 * 4 * 64
+    for (const explicit of [{ d_kv: 64 }, { head_dim: 64 }]) {
+      expect(estimate(8, explicit) - estimate(4, explicit)).toBe(extra)
+    }
+  })
+
   it('Batch C: renders encoder_decoder (T5, Chronos-Bolt, Florence-2) & Chronos-2 across tree, 2D SVG, 3D Atlas, and Flow', async () => {
     const { buildSemanticTree } = await import('./engine/semantic/tree')
     const { computeDiagramLayout } = await import('./engine/semantic/layout')

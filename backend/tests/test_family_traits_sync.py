@@ -37,6 +37,36 @@ def test_family_traits_json_matches_python() -> None:
     assert set(traits["moeTypes"]) == MOE_TYPES
 
 
+def test_bart_attention_uses_separate_head_widths() -> None:
+    from app.engine.spec import parse_config
+
+    def estimate(encoder_heads: int, **overrides: int | str) -> int:
+        return parse_config(
+            {
+                "model_type": "bart",
+                "architectures": ["BartForConditionalGeneration"],
+                "is_encoder_decoder": True,
+                "d_model": 512,
+                "encoder_layers": 3,
+                "decoder_layers": 6,
+                "encoder_attention_heads": encoder_heads,
+                "decoder_attention_heads": 4,
+                "encoder_ffn_dim": 2048,
+                "decoder_ffn_dim": 2048,
+                "vocab_size": 5000,
+                **overrides,
+            },
+            "bart-test",
+        ).total_params
+
+    assert estimate(8, d_kv="64") == estimate(8, d_kv=64)
+    assert estimate(8) == estimate(4)
+    assert estimate(4) == estimate(4, head_dim=128)
+    extra = 3 * 4 * 512 * 4 * 64
+    for explicit in ({"d_kv": 64}, {"head_dim": 64}):
+        assert estimate(8, **explicit) - estimate(4, **explicit) == extra
+
+
 def test_batch_c_seq2seq_and_florence2_parity() -> None:
     from app.engine.spec import parse_config
     from app.graph.mapping import map_tensor_full

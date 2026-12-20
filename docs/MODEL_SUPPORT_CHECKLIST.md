@@ -167,6 +167,8 @@ This baseline matrix reflects the **65 core subfamilies** originally audited acr
 - [x] **Chronos-2 Time-Series Encoder** (`t5` / `Chronos2Model` — bidirectional time+group attention, `input_patch_embedding` / `output_patch_embedding`, `d_kv`, RoPE)
 
 ### Encoder-Decoder & Vision-Seq2Seq (`modality: 'encoder_decoder'`)
+
+- [x] Check BART projection counts with different encoder and decoder head counts, both with inferred widths and with explicit `head_dim` or `d_kv`.
 - [x] **T5 / mT5 / Chronos-Bolt** (`t5`, `mt5`, `umt5` / `T5ForConditionalGeneration`, `ChronosBoltModelForForecasting` — bidirectional encoder stack + cross-attention causal decoder stack, `d_kv`, relative bias / patch I/O)
 - [x] **Florence-2** (`florence2` / `Florence2ForConditionalGeneration` — 4-stage DaViT vision encoder + `image_projection` + Post-LN BART encoder/decoder)
 

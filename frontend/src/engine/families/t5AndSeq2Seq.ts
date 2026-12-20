@@ -126,6 +126,7 @@ export const t5AndSeq2SeqFamily: ArchFamilyPlugin = {
     }
 
     if (modality === 'encoder_decoder') {
+      ov.headDimKeys = ['d_kv']
       const hidden = Number(cfg.d_model ?? cfg.hidden_size ?? ov.hidden ?? 512)
       const encLayers = Number(cfg.encoder_layers ?? cfg.num_hidden_layers ?? cfg.num_layers ?? ov.layers ?? 6)
       const decLayers = Number(cfg.num_decoder_layers ?? cfg.decoder_layers ?? cfg.num_hidden_layers ?? cfg.num_layers ?? ov.layers ?? 6)
