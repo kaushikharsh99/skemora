@@ -317,6 +317,16 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
       conf="verified" if available else "config", collapsed=len(layers),
       ev="repeated block — expand one layer below")
 
+    if rep_layer is not None:
+        # Use the configured model depth, the same bound the API route checks, rather than
+        # the layer IDs present in the tensor inventory: a partial inventory can omit
+        # layers that are still valid for the model.
+        if modality == "vision":
+            depth = v.num_layers if v else spec.num_layers
+        else:
+            depth = spec.num_layers
+        if rep_layer < 0 or depth <= 0 or rep_layer >= depth:
+            raise ValueError(f"Layer {rep_layer} out of range for model with {depth} layers (valid: 0..{max(depth - 1, 0)})")
     rep = rep_layer if rep_layer is not None else (layers[0] if layers else 0)
     if rep_layer is None and is_moe:
         moe_layers = sorted({t.layer for t in text_tensors if t.layer is not None and t.category in ("moe_router", "moe_expert")})
