@@ -14,8 +14,6 @@ import {
 import { fmtNum, fmtParams } from '../../shared/model-metadata/types'
 import { CloseIcon, PauseIcon, PlayIcon, ResetIcon, StepBackIcon, StepForwardIcon } from '../../shared/ui/Icons'
 import CustomModelRequestModal from '../diagram/CustomModelRequestModal'
-import { FamilyRepresentation } from '../diagram/FamilyRepresentation'
-import { SubfamilyRepresentation } from '../diagram/SubfamilyRepresentation'
 import { narrateStage, type StageNarration } from '../diagram/scene3dNarration'
 import type { CompiledModelScene } from '../../modular'
 import {
@@ -230,16 +228,6 @@ function StepCard({
             <p key={i}>{para}</p>
           ))}
           {narration.analogy && <div className="sc-analogy">{narration.analogy}</div>}
-          {spec.domainClassification && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8, marginTop: 8 }}>
-              <FamilyRepresentation family={spec.domainClassification.domainFamily} compact />
-              <SubfamilyRepresentation
-                subfamilyId={spec.domainClassification.subfamilyId}
-                classification={spec.domainClassification}
-                compact
-              />
-            </div>
-          )}
         </div>
       </div>
       <div className="sc-facts">

@@ -14,8 +14,6 @@ import {
 import type { CompiledModelScene } from '../../modular'
 import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/types'
 import { EXAMPLES } from '../../data/curatedModels'
-import { FamilyRepresentation } from './FamilyRepresentation'
-import { SubfamilyRepresentation } from './SubfamilyRepresentation'
 import { tableAt, deltaAt, usesRope, isLayerMoe, verifySpecAgainstTensors } from '../../engine/spec'
 import { annotate } from '../../graph/mapping'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
@@ -2078,12 +2076,6 @@ export default function DiagramView({ model }: { model: string }) {
                 </table>
                 {(inventoryNote || spec.metadata_note) && (
                   <p className="note">{inventoryNote || spec.metadata_note}</p>
-                )}
-                {domainMeta && (
-                  <>
-                    <FamilyRepresentation family={domainMeta.domainFamily} activeSubfamilyId={domainMeta.subfamilyId} />
-                    <SubfamilyRepresentation subfamilyId={domainMeta.subfamilyId} classification={domainMeta} />
-                  </>
                 )}
                 <p className="note">
                   Click any module directly in the diagram to inspect its internal operations and SafeTensors weights.

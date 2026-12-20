@@ -5,7 +5,7 @@
 > 2. The **Expanded Domain & General-ML Architecture Taxonomy** (`17` neural domain families + optional `classical_ml`), and
 > 3. The baseline **65-subfamily checklist** already audited in [MODEL_SUPPORT_CHECKLIST.md](MODEL_SUPPORT_CHECKLIST.md).
 >
-> Organized into **Priority Tiers (`P0` infrastructure + `P1` through `P6` from most widespread real-world usage down to specialized/research architectures)** with cross-cutting metadata axes kept cleanly separate from architectural subfamilies. For the verified `1,203`-repo / `463`-architecture-key Hugging Face union catalog wired into the **Tier-1 Family -> Tier-2 Subfamily -> Tier-3 Modular Manifests (`models/families/*.json` + `models/customizers/*.ts`)** engine, see [MODEL_SUPPORT_UNION_ROADMAP.md](MODEL_SUPPORT_UNION_ROADMAP.md).
+> Organized into **Priority Tiers (`P0` infrastructure + `P1` through `P6` from most widespread real-world usage down to specialized/research architectures)** with cross-cutting metadata axes kept cleanly separate from architectural subfamilies. For the verified `1,203`-repo / `463`-architecture-key Hugging Face union catalog backed by the modular **18-family -> 268-subfamily (`frontend/src/modular/subfamilies/*/subfamilies.ts`) -> vertical `BlockPlugin`s & sparse showcases (`frontend/src/modular/custom/showcases/`)** engine, see [MODEL_SUPPORT_UNION_ROADMAP.md](MODEL_SUPPORT_UNION_ROADMAP.md).
 
 ---
 
@@ -25,7 +25,7 @@
 1. **Three Architectural Levels Only:**
    - **Level 1 — Family (`17` neural domains + `1` optional `classical_ml`):** Primary data/problem domain (`text`, `vision`, `video`, `audio`, `multimodal`, `spatial_3d`, `time_series`, `graph`, `tabular`, `recommendation`, `science_physics`, `bio_omics`, `robotics_control`, `world_models`, `geospatial`, `medical`, `biosignal`, plus optional `classical_ml`).
    - **Level 2 — Subfamily:** Reusable computational topology / dataflow template driving `ArchitectureIR`, 2D layout, 3D Atlas, and `Watch Live Explanation`.
-   - **Level 3 — Architecture Plugin:** Lightweight config-key aliases and SafeTensors regexes under `frontend/src/engine/families/`.
+   - **Level 3 — Showcases & Declarative Grammar:** Sparse flagship overrides under `frontend/src/modular/custom/showcases/` and declarative recipes under `frontend/src/modular/grammar/`.
 2. **Cross-Cutting Axes Are Metadata, Not Families:**
    - **Generative Paradigms:** `generative.autoregressive`, `generative.gan`, `generative.vae`, `generative.vq_latent`, `generative.diffusion_score`, `generative.discrete_diffusion`, `generative.flow_matching` *(distinct from normalizing flows)*, `generative.normalizing_flow`, `generative.energy_based`, `generative.consistency`, `generative.adversarial_distillation`, `generative.latent_world_model`.
    - **Inspection Modes (`structural` moved out of families):** `semantic_full`, `semantic_partial`, `inspection_mode.structural_checkpoint_tree` (bounded header-only SafeTensors hierarchy traversal), `metadata_only`, `blocked_auth`, `unsupported_format`.
@@ -45,7 +45,7 @@
 Must land alongside or ahead of expanding new subfamilies so one change unlocks hundreds of Hugging Face checkpoints simultaneously:
 
 - [x] **P0.1 Three-Level Registry (`(family, subfamily, arch_plugin)`) + Cross-Cutting Tags:** Store domain family, computational subfamily, generation paradigm, objective, task head, and inspection mode separately in TypeScript (`frontend/src/engine/spec.ts`, `frontend/src/engine/domains/`) and Python (`backend/app/engine/spec.py`, `backend/app/engine/domains.py`).
-- [x] **P0.2 Composable Graph `ArchitectureIR`:** Generalized `ArchitectureIR` (`frontend/src/engine/ir/architectureIR.ts`, `frontend/src/engine/domains/composableRenderer.ts`, `frontend/src/visualization/diagram/atlas/composableAtlas.ts`) to support typed multi-component DAG topologies across 2D, 3D Atlas, and Watch Live Explanation.
+- [x] **P0.2 Unified Graph IR (`BlockGraphIR`):** Consolidated into `BlockGraphIR` (`frontend/src/modular/graph/`), `frontend/src/engine/domains/composableRenderer.ts`, and `frontend/src/visualization/diagram/atlas/composableAtlas.ts` to support typed multi-component DAG topologies across 2D, 3D Atlas, and Watch Live Explanation.
 - [x] **P0.3 Per-Layer Heterogeneous Schedules in IR:** Extracts `layer_types`, `mlp_layer_types`, `num_attention_heads_per_layer`, `num_key_value_heads_per_layer`, `mtp_layer_types`, and `per_layer_config` into `PerLayerSchedule` (`TS` & `Python`).
 - [x] **P0.4 Composite Wrapper Recursion:** Recursively unwraps nested configs for `encoder-decoder`, `vision-encoder-decoder`, `speech-encoder-decoder`, `vision-text-dual-encoder`, `rag`, and `bert-generation`.
 - [x] **P0.5 Collapse Sub-Config Types Automatically:** Collapses `*_text_model`, `*_vision_model`, `*_encoder`, `*_decoder` suffixes through `collapseSubConfigModelType` / `collapse_subconfig_model_type` so sub-configs resolve cleanly via their parent family.

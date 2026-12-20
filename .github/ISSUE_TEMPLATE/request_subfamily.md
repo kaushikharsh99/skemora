@@ -7,14 +7,15 @@ labels: model-support, enhancement
 
 ## Model Repository
 
-- **Model ID**: (e.g. `stabilityai/stable-fast-3d`)
+- **Public Hugging Face Model ID**: (e.g. `org/model-name` — ungated repos allow unauthenticated header checks)
 - **Status / Error**: (e.g. `Architecture Unavailable`, `HTTP 401 / 403 / 404`, `Unsupported config`)
 
 ## Requested Subfamily / Architecture
 
 - **Suspected Domain / Modality**: `LLM` | `Vision` | `Multimodal / VLM` | `Diffusion / Video` | `Spatial 3D` | `Audio` | `Other`
-- **Requested Scope**: `New Subfamily Support` | `Model Config / Pipeline Adapter` | `Custom 3D Model` | `Custom Watch Live Explanation`
+- **Config Hints**: (`model_type`, `architectures`, or `_class_name` from `config.json` / `model_index.json` if available)
+- **Requested Scope**: `New Subfamily` | `Config / Pipeline Adapter` | `Vertical BlockPlugin` | `Flagship Showcase`
 
 ## Additional Context
 
-Describe the architecture components, config structure, tensor shapes, or live explanation steps you would like supported for this model or subfamily.
+Describe the distinctive components, tensor key patterns (from `model.safetensors.index.json`), shapes, or live explanation steps to support.

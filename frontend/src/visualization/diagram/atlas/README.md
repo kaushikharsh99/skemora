@@ -24,7 +24,13 @@ All architecture-building **and** 3D animation logic lives in pluggable registri
 | **ProjectorPlugin** | `registerProjector` | Builds multimodal vision -> text connectors (`gemma3_avg_pool_proj`, `qwen_spatial_merger`, `pixel_unshuffle_mlp`, `linear`, MLP). |
 | **FlowAnimatorPlugin** | `registerFlowAnimator` | Drives per-frame 3D tensor fills, operand bands, focus cells, data threads, and cell readouts for each `FlowKind`. |
 
-Most specific (newest-registered) matching plugin wins. Built-ins are registered lowest-priority first in `builtins.ts` and `animators.ts`, so calling any `register*` API from external code or a new module cleanly adds or overrides behavior. For all `268` composable non-transformer domain subfamilies, `composableAtlas.ts` (`buildComposableAtlas`) dynamically builds multi-component 3D stages, residual/skip arcs, and walkthrough flow bindings from `subfamilyGraph`.
+Most specific (newest-registered) matching plugin wins. Built-ins are registered lowest-priority first in `builtins.ts` and `animators.ts`, so calling any `register*` API from external code or a new module cleanly adds or overrides behavior.
+
+### Vertical `BlockPlugin3D` & Lazy Three.js Isolation
+
+Mechanism-specific 3D builders live beside their 2D detection and choreography code in `frontend/src/modular/blocks/<name>/atlas3d.ts` and register through `frontend/src/modular/blocks/atlas3dRegistry.ts` (`registerBlock3D`, `getBlock3D`, `listBlocks3D`). Only modules inside `visualization/diagram/atlas/` import those `atlas3d.ts` files, keeping Three.js (`vendor-three`) strictly lazy-loaded out of the initial landing bundle.
+
+For all `268` composable non-transformer domain subfamilies, `composableAtlas.ts` (`buildComposableAtlas`) dynamically builds multi-component 3D stages, residual/skip arcs, and walkthrough flow bindings from `subfamilyGraph` and `domainFamilies/`. For raw checkpoint hierarchies without a matched recipe, `structuralAtlas.ts` renders the structural tensor-tree fallback.
 
 ## Layer and Tour Contract
 

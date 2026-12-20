@@ -2057,8 +2057,8 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         .scene3d-explore-bar { position: absolute; inset: 16px; z-index: 8; pointer-events: none; }
         .atlas-nav { pointer-events: auto; width: max-content; max-height: 65%; overflow: auto; padding: 5px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 13px; box-shadow: 0 6px 20px #1938630d; }
         .atlas-nav button { display: flex; gap: 10px; align-items: center; background: transparent; color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 600; width: 100%; padding: 9px 11px; border: none; border-radius: 7px; cursor: pointer; }
-        .atlas-nav button:first-child { color: var(--accent-primary); background: var(--bg-surface-subtle); margin-bottom: 3px; }
-        .atlas-nav button:hover, .atlas-nav button:focus-visible { background: var(--bg-app); color: var(--accent-primary); }
+        .atlas-nav button:first-child { color: var(--ui-primary-ink); background: var(--ui-primary-soft); margin-bottom: 3px; }
+        .atlas-nav button:hover, .atlas-nav button:focus-visible { background: var(--bg-app); color: var(--ui-primary-ink); }
         .atlas-nav button span { color: var(--text-muted); font: 500 11px ui-monospace, monospace; width: 16px; }
         .atlas-depth { display: flex; width: max-content; gap: 3px; pointer-events: auto; position: absolute; left: 0; bottom: 46px; padding: 4px; border-radius: 11px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: 0 4px 16px #1938630d; }
         .atlas-depth button { display: flex; gap: 5px; align-items: center; padding: 6px 9px; background: transparent; color: var(--text-muted); border: 0; border-radius: 7px; cursor: pointer; font: 600 12px system-ui; }
@@ -2077,10 +2077,10 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         @container (max-width: 950px) { .scene3d-explore-hint { display: none; } }
         .scene3d-start-tour {
           pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
-          background: linear-gradient(180deg, #0f766e, #0a625d); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: .01em;
-          box-shadow: 0 10px 24px rgba(10,98,93,.32), inset 0 1px 0 rgba(255,255,255,.2); transition: transform .12s ease, box-shadow .15s ease;
+          background: var(--ui-primary); color: var(--ui-on-primary); font-size: 14px; font-weight: 800; letter-spacing: .01em;
+          box-shadow: 0 10px 24px rgba(63,104,229,.30); transition: transform .12s ease, background .15s ease;
         }
-        .scene3d-start-tour:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(10,98,93,.38), inset 0 1px 0 rgba(255,255,255,.2); }
+        .scene3d-start-tour:hover { transform: translateY(-1px); background: var(--ui-primary-hover); }
         .scene3d-start-tour:active { transform: translateY(0) scale(.98); }
         .scene3d-explore-hint { position: absolute; left: 0; bottom: 0; font-size: 11px; font-weight: 600; color: var(--text-muted, #475569); background: light-dark(rgba(255,255,255,.9), rgba(15,23,42,.9)); border: 1px solid light-dark(#dbe2ea, #35465a); padding: 6px 11px; border-radius: 999px; }
         .scene3d-caption {
@@ -2108,14 +2108,14 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           color: var(--text-main, #0f172a); font-size: 13px; overflow: hidden;
         }
         .sg-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
-        .sg-chapter { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: light-dark(#0369a1, #90c3df); background: light-dark(#e0f2fe, #153347); padding: 3px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+        .sg-chapter { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-primary-ink); background: var(--ui-primary-soft); padding: 3px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
         .sg-count { font: 600 11px ui-monospace, Menlo, monospace; color: var(--text-subtle, #64748b); margin-left: auto; white-space: nowrap; }
         .sg-hide { border: 1px solid var(--border-subtle, #e2e8f0); background: var(--bg-surface, #fff); border-radius: 7px; font-size: 11px; font-weight: 600; color: var(--text-muted, #475569); padding: 3px 8px; cursor: pointer; }
         .sg-hide:hover { background: var(--bg-surface-subtle, #f1f5f9); }
         .sg-progress { display: flex; gap: 2px; padding: 0 14px 10px; }
         .sg-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--border-subtle, #e2e8f0); transition: background 0.25s ease; }
-        .sg-progress span.is-done { background: #7dd3fc; }
-        .sg-progress span.is-active { background: #0284c7; }
+        .sg-progress span.is-done { background: var(--ui-primary-border); }
+        .sg-progress span.is-active { background: var(--ui-primary); }
         .sg-scroll { flex: 1; overflow-y: auto; padding: 2px 16px 12px; }
         .sg-kicker { font-size: 11.5px; font-weight: 700; color: var(--text-subtle, #64748b); margin-bottom: 2px; }
         .sg-headline { margin: 0 0 8px; font-size: 18px; line-height: 1.25; font-weight: 800; color: var(--text-main, #0f172a); letter-spacing: -0.01em; }
@@ -2131,7 +2131,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         .sg-tokens { display: flex; flex-wrap: wrap; gap: 5px; }
         .sg-token { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--border-strong, #cbd5e1); border-radius: 7px; padding: 3px 8px; background: var(--bg-app, #f8fafc); }
         .sg-token b { font-size: 13px; }
-        .sg-token small { font: 600 10px ui-monospace, Menlo, monospace; color: light-dark(#0369a1, #90c3df); }
+        .sg-token small { font: 600 10px ui-monospace, Menlo, monospace; color: var(--ui-primary-ink); }
         .sg-bar { display: grid; grid-template-columns: 82px 1fr 46px; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
         .sg-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
         .sg-bar div { height: 9px; background: var(--bg-surface-subtle, #f1f5f9); border-radius: 5px; overflow: hidden; }

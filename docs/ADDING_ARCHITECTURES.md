@@ -2,18 +2,26 @@
 
 Skemora compiles models through a strictly layered modular pipeline (`ModelEvidence -> Shape Algebra -> Vertical BlockPlugins -> BlockGraphIR -> Layout Solvers -> DataProbe + 3D Atlas`) so almost every new Hugging Face checkpoint resolves automatically on Day 0 via SafeTensors + `config.json`.
 
-When extending the catalog or introducing brand-new mechanisms, choose the smallest matching recipe below.
+Before opening a pull request, read [CONTRIBUTING.md](../CONTRIBUTING.md) (open an issue and ask to be assigned before starting work). When extending the catalog or introducing brand-new mechanisms, choose the smallest matching recipe below.
 
 ---
 
 ## Recipe 1: Adding a New Sub-Family (~30 lines, pure data)
 
-Use when an architecture reuses existing neural mechanisms (`attention`, `mla`, `ssm`, `mlp`, `moe`, `norm`, `io`, `vision_tower`, `projector`, `vae`, `dit`, `unet`, `audio`, `specialized`).
+Use when an architecture reuses existing neural mechanisms (`attention`, `mla`, `ssm`, `mlp`, `moe`, `norm`, `io`, `vision-tower`, `projector`, `vae`, `dit`, `unet`, `audio`, `specialized`).
 
-1. Add a declarative entry under `frontend/src/modular/subfamilies/<domain>/` (`text.ts`, `vision.ts`, `audio.ts`, etc.):
+1. Add a declarative entry inside `frontend/src/modular/subfamilies/<domain>/subfamilies.ts` (one `subfamilies.ts` per domain folder such as `text`, `vision`, `audio`, `multimodal`, etc.):
    - Specify `id` (e.g. `text.causal_new_hybrid`), `domainFamily`, `title`, and `detection` signatures (`modelTypes`, `architectures`, `tensorPatterns`, `configKeys`).
    - Declare reusable topology nodes (`opKind`, `componentKind`, `shapeStr`, `formula`, `subSteps`) or native transformer flags (`usesNativeTransformerRenderer: true`).
-2. Re-run `python3 scripts/test_detailed_subfamilies.py --all` and `npm --prefix frontend test` to confirm `268+/268+` end-to-end 2D, 3D Atlas, and narration compliance.
+2. Rebuild the generated subfamily indices and verify coverage:
+
+```bash
+./frontend/node_modules/.bin/vite-node scripts/build_subfamily_index.ts
+python3 scripts/test_detailed_subfamilies.py --all
+npm --prefix frontend test
+```
+
+The generated files `frontend/src/modular/subfamilies/index.generated.ts` and `backend/app/engine/subfamilies.generated.json` also refresh automatically during `npm run dev` and `npm run build` (`predev` / `prebuild` hooks).
 
 ---
 
@@ -34,10 +42,12 @@ export const MY_NEW_ARCH = defineArchitecture({
     modelTypes: ['my_hybrid_moe'],
     requiredTensors: ['mtp_head\\.weight'],
   },
+  stem: 'block.io',
   backbone: {
     blocks: ['block.norm', 'block.ssm', 'block.attention', 'block.moe'],
     cyclePattern: 'periodic',
   },
+  head: ['block.norm', 'block.io'],
   branches: [
     {
       id: 'mtp_head',
@@ -56,7 +66,7 @@ export const MY_NEW_ARCH = defineArchitecture({
 })
 ```
 
-For single-repo editorial showcases (badges, callouts, `stageOverrides`, `branches`), add a sparse file in `frontend/src/modular/custom/showcases/<slug>.ts` and run `npx tsx scripts/build_catalog_index.ts`. See [ADDING_CURATED_MODELS.md](./ADDING_CURATED_MODELS.md).
+For single-repo editorial showcases (badges, callouts, `stageOverrides`, `narrationOverrides`, `branches`), add a sparse file in `frontend/src/modular/custom/showcases/<slug>.ts` and run `./frontend/node_modules/.bin/vite-node scripts/build_catalog_index.ts`. See [ADDING_CURATED_MODELS.md](./ADDING_CURATED_MODELS.md).
 
 ---
 
@@ -74,9 +84,10 @@ Create ONE folder `frontend/src/modular/blocks/<block_name>/`:
 | `atlas3d.ts` | Register `BlockPlugin3D` via `registerBlock3D()` owning matching 3D meshes & `ownedFlowIds` | Imported ONLY by `visualization/diagram/atlas/` so `vendor-three` stays lazy |
 | `index.ts` | Export and wire `BlockPlugin<Detected>` | Register once in `frontend/src/modular/blocks/index.ts` |
 
-Finally, run the full repository verification gate before committing:
+Finally, run the full repository verification gate before opening a pull request:
 
 ```bash
-bash scripts/pre_pr_check.sh --all
-python3 scripts/test_detailed_subfamilies.py --all
+npm run check:all
 ```
+
+(`npm run check:all` runs `bash scripts/pre_pr_check.sh --all`, including `scripts/test_detailed_subfamilies.py --all` and the Chromium WebGL2 smoke test.)

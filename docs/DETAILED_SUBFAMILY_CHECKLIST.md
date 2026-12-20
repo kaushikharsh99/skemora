@@ -1,6 +1,6 @@
 # Detailed Animation, Card & Explanation Subfamily Checklist (`268 / 268`)
 
->Companion quality checklist alongside [ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md](./ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md). While the taxonomy roadmap tracks basic 18-family routing and initial stage registration (`268 / 268`), **this checklist tracks LLM-grade depth, animations, and explanations for every single subfamily starting from `0 / 268`**.
+> Companion quality checklist alongside [ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md](./ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md). See also [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md), and [ARCHITECTURE_MIGRATION](./ARCHITECTURE_MIGRATION.md). While the taxonomy roadmap tracks basic 18-family routing and initial stage registration (`268 / 268`), **this checklist tracks LLM-grade depth, animations, and explanations for every single subfamily**. Automated regression checks run via `frontend/src/modular/__tests__/all-268-subfamilies.test.ts` (Vitest) and `python3 scripts/test_detailed_subfamilies.py --all` (included in `npm run check`).
 
 ## LLM-Grade Acceptance Standard (Required to Mark `[x]`)
 

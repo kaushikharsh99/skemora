@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .sk-ink { stroke: #0f172a; }
+    .sk-fill { fill: #0f172a; }
+    .sk-dot { fill: #0f172a; opacity: 0.28; }
+    .sk-accent { fill: #355cd4; }
+    @media (prefers-color-scheme: dark) {
+      .sk-ink { stroke: #f1f5f9; }
+      .sk-fill { fill: #f1f5f9; }
+      .sk-dot { fill: #f1f5f9; opacity: 0.28; }
+      .sk-accent { fill: #668bff; }
+    }
+  </style>
+  <rect class="sk-ink" x="4" y="4" width="24" height="24" rx="6" stroke-width="2.2" fill="none"/>
+  <rect class="sk-accent" x="8.2" y="8.2" width="4.2" height="4.2" rx="1.2"/>
+  <rect class="sk-fill" x="8.2" y="13.9" width="4.2" height="4.2" rx="1.2"/>
+  <rect class="sk-accent" x="13.9" y="13.9" width="4.2" height="4.2" rx="1.2"/>
+  <rect class="sk-fill" x="8.2" y="19.6" width="4.2" height="4.2" rx="1.2"/>
+  <rect class="sk-fill" x="13.9" y="19.6" width="4.2" height="4.2" rx="1.2"/>
+  <rect class="sk-accent" x="19.6" y="19.6" width="4.2" height="4.2" rx="1.2"/>
+  <circle class="sk-dot" cx="16" cy="10.3" r="1.35"/>
+  <circle class="sk-dot" cx="21.7" cy="10.3" r="1.35"/>
+  <circle class="sk-dot" cx="21.7" cy="16" r="1.35"/>
+</svg>

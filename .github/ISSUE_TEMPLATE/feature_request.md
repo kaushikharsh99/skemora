@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an architecture family, visual capability, or accuracy enhancement
+about: Propose an architecture capability, visualization improvement, or tooling enhancement
 title: "[Enhancement]: "
 labels: enhancement
 ---
@@ -11,14 +11,19 @@ Describe the model family, educational mechanic, or workflow gap this enhancemen
 
 ## Proposed Solution
 
-Describe what should be added or improved across config parsing, SafeTensors mapping, 2D diagrams, 3D WebGL models, or UI controls.
+Describe what should be added or changed across config parsing, SafeTensors mapping, vertical `BlockPlugin`s, 2D diagrams, 3D WebGL2 views, Live Explanation, or backend parity.
 
 ## Target Scope
 
 - **Modality / Domain**: `LLM` | `Vision` | `VLM` | `Audio` | `Video / Diffusion` | `Graph / Science / Robotics` | `Cross-cutting`
-- **Surfaces**: `2D` | `3D` | `Inspector` | `Watch Live Explanation` | `Compare` | `Backend`
+- **Surfaces**: `2D` | `3D` | `Inspector` | `Watch Live Explanation` | `Compare` | `Backend` | `Docs / CI`
 
 ## Acceptance Criteria
 
 - [ ] Mathematical shapes, parameter provenance, and masking invariants are verified
-- [ ] Covered by automated unit/integration tests
+- [ ] Covered by automated unit/integration tests (and parity tests if affecting `spec.ts` / `spec.py`)
+- [ ] Relevant docs updated in the same PR
+
+## Contribution Interest
+
+- [ ] I would like to implement this once triaged — please assign me before I open a PR.
