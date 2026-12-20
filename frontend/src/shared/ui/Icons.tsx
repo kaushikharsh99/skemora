@@ -21,12 +21,27 @@ function baseProps(size: number, props: IconProps) {
   }
 }
 
-export function BrandLogoIcon({ size = 20, ...props }: IconProps) {
+export function BrandLogoIcon({ size = 20, className, ...rest }: IconProps) {
   return (
-    <svg {...baseProps(size, props)}>
-      <polygon points="12 2 21 7 12 12 3 7 12 2" />
-      <polyline points="3 12 12 17 21 12" />
-      <polyline points="3 17 12 22 21 17" />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className={className ? `ui-icon ${className}` : 'ui-icon'}
+      {...rest}
+    >
+      <rect x="4" y="4" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="2.2" fill="none" />
+      <rect x="8.2" y="8.2" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
+      <rect x="8.2" y="13.9" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
+      <rect x="13.9" y="13.9" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
+      <rect x="8.2" y="19.6" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
+      <rect x="13.9" y="19.6" width="4.2" height="4.2" rx="1.2" fill="currentColor" />
+      <rect x="19.6" y="19.6" width="4.2" height="4.2" rx="1.2" fill="var(--brand-accent, #355cd4)" />
+      <circle cx="16" cy="10.3" r="1.35" fill="currentColor" opacity="0.28" />
+      <circle cx="21.7" cy="10.3" r="1.35" fill="currentColor" opacity="0.28" />
+      <circle cx="21.7" cy="16" r="1.35" fill="currentColor" opacity="0.28" />
     </svg>
   )
 }
@@ -212,6 +227,47 @@ export function LayersIcon({ size = 13, ...props }: IconProps) {
       <polygon points="12 2 2 7 12 12 22 7 12 2" />
       <polyline points="2 17 12 22 22 17" />
       <polyline points="2 12 12 17 22 12" />
+    </svg>
+  )
+}
+
+export function CopyIcon({ size = 13, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  )
+}
+
+export function UploadIcon({ size = 13, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  )
+}
+
+export function PaletteIcon({ size = 13, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <rect x="3" y="3" width="8" height="8" rx="2" />
+      <rect x="13" y="3" width="8" height="8" rx="2" />
+      <rect x="3" y="13" width="8" height="8" rx="2" />
+      <rect x="13" y="13" width="8" height="8" rx="2" />
+    </svg>
+  )
+}
+
+export function GridIcon({ size = 14, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
     </svg>
   )
 }

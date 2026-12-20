@@ -1,6 +1,6 @@
 # Phase 1 audit (2026-11-09)
 
-> **Historical Baseline Note:** This document captures the initial backend Phase 1 audit prior to the 100% client-side Vite/React engine, family plugin registry, `ArchitectureIR`, and 18-family/268-subfamily pipeline. For the current system architecture, see [ARCHITECTURE.md](ARCHITECTURE.md).
+> **Historical Baseline Note:** This document captures the initial backend Phase 1 audit prior to the 100% client-side Vite/React engine, modular `BlockGraphIR` (`frontend/src/modular/graph/`), vertical `BlockPlugin`s (`frontend/src/modular/blocks/`), and 18-family / 268-subfamily pipeline. For the current system architecture, see [ARCHITECTURE.md](ARCHITECTURE.md) and [ARCHITECTURE_MIGRATION.md](ARCHITECTURE_MIGRATION.md).
 
 ## How it works today
 - `backend/app/main.py`: FastAPI; `load_spec` → `app.engine.fetch.load_spec` (HF `config.json` only, never weights) → `ArchSpec`; `render_model` → `app.engine.render.block.render_model` (generic tower SVG). Downloads via CairoSVG.

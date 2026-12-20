@@ -1,0 +1,243 @@
+/* =========================================================================
+   Skemora Universal Design System — "Tensor Specimen" Theme Tokens
+   Anchored 1:1 to the 3D rounded-box Tensor Atlas palette (atlas/core.ts).
+   Zero gradients in SVGs/2D diagrams. Tactile flat bevels + crisp hairlines.
+   ========================================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Typography — offline-safe geometric display, clean UI sans, tabular mono */
+  --font-display: "Avenir Next", "Segoe UI Variable Display", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Light Surfaces — Drafting Paper Blueprint (matches 3D STUDIO_BG #f5f7fb) */
+  --bg-app: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-subtle: #eaf0f8;
+  --bg-grid-dot: #cfd9e7;
+  --bg-glass: rgba(245, 247, 251, 0.88);
+
+  /* Deep Blueprint Atlas Chamber (always atmospheric navy-slate for storytelling) */
+  --bg-chamber: #0d1526;
+  --bg-chamber-surface: #131f36;
+  --bg-chamber-elevated: #192844;
+  --bg-chamber-dot: #203252;
+  --border-chamber: #253859;
+  --border-chamber-strong: #3c547d;
+  --text-chamber-main: #f1f5f9;
+  --text-chamber-muted: #c2cfe2;
+  --text-chamber-subtle: #8fa3bf;
+
+  /* Borders */
+  --border-subtle: #dce4f0;
+  --border-strong: #b6c4d8;
+
+  /* Inks */
+  --text-main: #0f172a;
+  --text-muted: #405168;
+  --text-subtle: #55657d;
+
+  /* Single Primary Interactive UI Accent — 3D-Atlas Cobalt Blue (exact match to DeepSeek/Qwen 3D weights) */
+  --ui-primary: #355cd4;
+  --ui-primary-hover: #294bb8;
+  --ui-primary-soft: #e6edff;
+  --ui-primary-border: #b6c9fb;
+  --ui-primary-ink: #2240a3;
+  --ui-on-primary: #ffffff;
+  --ui-primary-lip: #1d368a;
+
+  /* Vibrant specimen accents synced directly with atlas/core.ts */
+  --toy-gold: #f5c526;
+  --toy-gold-deep: #b38200;
+  --toy-coral: #e36ea3;
+  --toy-coral-deep: #a83c72;
+  --toy-mint: #23bf98;
+  --toy-mint-deep: #067660;
+  --toy-violet: #9d78df;
+  --toy-violet-deep: #6b47b8;
+  --toy-cobalt: #527bee;
+  --toy-cobalt-deep: #2646a4;
+  --toy-tangerine: #ffb447;
+  --toy-tangerine-deep: #bf6a13;
+
+  /* Primary Interactive & Brand aliases (single source of truth) */
+  --accent-primary: var(--ui-primary);
+  --accent-primary-hover: var(--ui-primary-hover);
+  --accent-primary-subtle: var(--ui-primary-soft);
+  --on-primary: var(--ui-on-primary);
+  --brand: var(--ui-primary);
+  --brand-accent: #355cd4;
+  --brand-strong: var(--ui-primary-ink);
+  --brand-soft: var(--ui-primary-soft);
+
+  /* 6 Universal Rounded-Tensor Role Tokens (1:1 with atlas/core.ts) */
+  --tensor-weight: #527bee;
+  --tensor-weight-deep: #2646a4;
+  --tensor-weight-tint: #e3e8ff;
+  --tensor-weight-ink: #243a99;
+
+  --tensor-act: #23bf98;
+  --tensor-act-deep: #067660;
+  --tensor-act-tint: #e2fbef;
+  --tensor-act-ink: #066854;
+
+  --tensor-agg: #ffb447;
+  --tensor-agg-deep: #bf6a13;
+  --tensor-agg-tint: #fff3da;
+  --tensor-agg-ink: #8a4f08;
+
+  --tensor-vision: #9d78df;
+  --tensor-vision-deep: #7a55c2;
+  --tensor-vision-tint: #f1eaff;
+  --tensor-vision-ink: #592fa8;
+
+  --tensor-adapter: #e36ea3;
+  --tensor-adapter-deep: #c24a84;
+  --tensor-adapter-tint: #ffe6f2;
+  --tensor-adapter-ink: #97265c;
+
+  --tensor-io: #a3b0c2;
+  --tensor-io-deep: #748297;
+  --tensor-io-tint: #eef2f7;
+  --tensor-io-ink: #334155;
+
+  /* Legacy accent aliases mapped to tensor roles */
+  --accent-coral: #bf6a13;
+  --accent-purple: #7a55c2;
+  --accent-green: #067660;
+  --accent-amber: #bf6a13;
+
+  /* Rounded-Box Geometry Scale (mirrors 3D rounded tensor blocks) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Tactile Flat-Bevel Elevation (chunky 3D extruded tensor lip) */
+  --shadow-sm: 0 2px 0 rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 0 rgba(182, 196, 216, 0.6), 0 14px 30px -16px rgba(15, 23, 42, 0.18);
+  --shadow-lg: 0 6px 0 rgba(182, 196, 216, 0.62), 0 26px 54px -22px rgba(11, 17, 32, 0.25);
+  --shadow-block: 0 4px 0 var(--border-subtle), 0 12px 28px -14px rgba(15, 23, 42, 0.16);
+  --shadow-frame: 0 6px 0 rgba(15, 23, 42, 0.08), 0 30px 70px -24px rgba(11, 17, 32, 0.28), 0 0 0 1.5px var(--border-strong);
+  --shadow-chamber-block: 0 5px 0 #070c17, 0 18px 38px -18px rgba(0, 0, 0, 0.65);
+
+  /* Motion Curves */
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-med: 280ms;
+  --dur-slow: 620ms;
+
+  /* Spacing Rhythm */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Dark Surfaces — Blueprint Night (matches 3D dark canvas #0b1120) */
+  --bg-app: #0b1120;
+  --bg-surface: #10192b;
+  --bg-surface-elevated: #152138;
+  --bg-surface-subtle: #19263f;
+  --bg-grid-dot: #1f304d;
+  --bg-glass: rgba(11, 17, 32, 0.86);
+
+  /* Deep Chamber shifts even deeper for clean separation in dark mode */
+  --bg-chamber: #060b16;
+  --bg-chamber-surface: #0d1629;
+  --bg-chamber-elevated: #142038;
+  --bg-chamber-dot: #1a2a47;
+  --border-chamber: #1f3152;
+  --border-chamber-strong: #374f78;
+
+  /* Borders */
+  --border-subtle: #24344d;
+  --border-strong: #465c7d;
+
+  /* Inks */
+  --text-main: #f1f5f9;
+  --text-muted: #c6d2e3;
+  --text-subtle: #92a4bd;
+
+  /* Single Primary Interactive UI Accent — 3D-Atlas Cobalt (Dark: 4.82:1 white contrast, seamless over #0b1120) */
+  --ui-primary: #3f68e5;
+  --ui-primary-hover: #527bee;
+  --ui-primary-soft: #16244b;
+  --ui-primary-border: #334e94;
+  --ui-primary-ink: #a8beff;
+  --ui-on-primary: #ffffff;
+  --ui-primary-lip: #223c8f;
+
+  /* Primary Interactive & Brand aliases (single source of truth) */
+  --accent-primary: var(--ui-primary);
+  --accent-primary-hover: var(--ui-primary-hover);
+  --accent-primary-subtle: var(--ui-primary-soft);
+  --on-primary: var(--ui-on-primary);
+  --brand: var(--ui-primary);
+  --brand-accent: #668bff;
+  --brand-strong: var(--ui-primary-ink);
+  --brand-soft: var(--ui-primary-soft);
+
+  /* Dark-Mode Tensor Role Tints & High-Contrast Inks */
+  --tensor-weight-tint: #162247;
+  --tensor-weight-ink: #a8beff;
+
+  --tensor-act-tint: #0d2f29;
+  --tensor-act-ink: #6ee7c8;
+
+  --tensor-agg-tint: #33240e;
+  --tensor-agg-ink: #ffd084;
+
+  --tensor-vision-tint: #241a3d;
+  --tensor-vision-ink: #cbb2ff;
+
+  --tensor-adapter-tint: #381728;
+  --tensor-adapter-ink: #f7a6cb;
+
+  --tensor-io-tint: #1b2638;
+  --tensor-io-ink: #cbd5e1;
+
+  --accent-coral: #ffb447;
+  --accent-purple: #b89af0;
+  --accent-green: #23bf98;
+  --accent-amber: #ffb447;
+
+  /* Dark-Mode Tactile Flat-Bevel Elevation */
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 3px 0 rgba(4, 8, 18, 0.72), 0 14px 28px -16px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 4px 0 rgba(4, 8, 18, 0.8), 0 26px 54px -22px rgba(0, 0, 0, 0.75);
+  --shadow-block: 0 3px 0 #050912, 0 12px 26px -14px rgba(0, 0, 0, 0.55);
+  --shadow-frame: 0 30px 72px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border-strong);
+}
+
+/* Global focus visibility & reduced-motion contract */
+:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

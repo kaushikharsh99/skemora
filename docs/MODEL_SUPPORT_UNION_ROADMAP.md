@@ -29,7 +29,7 @@ Rather than duplicating visual renderers and explanations per Hugging Face repos
 
 1. **Tier 1 — Domain Family (`DomainFamilyRepresentation`):** Defines the macro spatial geometry, I/O tensor contracts, domain color coding, and specialized 3D Atlas visual grammar across all 18 domain families.
 2. **Tier 2 — Subfamily Commonality (`SubfamilyRepresentation`):** Extracts shared attention mechanisms (MHA/GQA/MLA/Linear DeltaNet/SSM), feed-forward routing (Dense SwiGLU/MoE), positional schedules (RoPE/3D-RoPE/iRoPE), denoising schedules, and reusable SVG/3D step visuals across every repo sharing that subfamily.
-3. **Tier 3 — Modular Architecture Manifest (`frontend/src/engine/models/`):** One lightweight JSON/TS manifest per unique architecture key (`model_type` / Diffusers `_class_name`) plus curated per-architecture customizers driving 2D, 3D Atlas, and Watch Live Explanation.
+3. **Tier 3 — Modular Runtime & Flagship Showcases (`frontend/src/modular/`):** At runtime, Hugging Face checkpoints resolve dynamically through `14` vertical `BlockPlugin`s (`frontend/src/modular/blocks/`), `268` subfamily definitions (`frontend/src/modular/subfamilies/*/subfamilies.ts`), and sparse editorial showcases (`frontend/src/modular/custom/showcases/`) driving 2D, 3D Atlas, and Watch Live Explanation. The 1,203-repo table below serves as the verified reference union catalog rather than a bundled local metadata table.
 
 ## Domain Family Summary
 

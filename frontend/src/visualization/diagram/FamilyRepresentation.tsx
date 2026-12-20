@@ -337,8 +337,8 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
     <section
       className="family-rep-card"
       style={{
-        background: '#ffffff',
-        border: `1px solid ${profile.border}`,
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
         borderLeft: `3.5px solid ${profile.accent}`,
         borderRadius: 8,
         padding: compact ? '8px 10px' : '10px 12px',
@@ -347,24 +347,24 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
       aria-label={`Domain Family: ${meta.label}`}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: profile.accent, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ui-primary-ink)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Tier 1 · Domain Family
         </span>
-        <span style={{ fontSize: 10.5, fontFamily: 'ui-monospace, Menlo, monospace', color: '#475569' }}>
+        <span style={{ fontSize: 10.5, fontFamily: 'ui-monospace, Menlo, monospace', color: 'var(--text-subtle)' }}>
           {family}
         </span>
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-main)', marginBottom: 2 }}>
         {meta.label}
       </div>
-      <div style={{ fontSize: 11, color: '#475569', marginBottom: 6 }}>
+      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>
         {profile.spatialGeometry}
       </div>
 
       <svg
         viewBox="0 0 314 70"
-        style={{ width: '100%', height: compact ? 52 : 66, background: profile.tint, borderRadius: 6, border: `1px solid ${profile.border}` }}
+        style={{ width: '100%', height: compact ? 52 : 66, background: `light-dark(${profile.tint}, #152138)`, borderRadius: 6, border: '1px solid var(--border-subtle)' }}
         role="img"
         aria-label={`${meta.shortLabel} canonical architecture flow`}
       >
@@ -372,7 +372,7 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
       </svg>
 
       {!compact && (
-        <div style={{ marginTop: 6, fontSize: 11, color: '#334155', lineHeight: 1.4 }}>
+        <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
           <div>
             <strong>I/O Contract:</strong> <code>{profile.ioContract}</code>
           </div>
@@ -382,7 +382,7 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
             ))}
           </ul>
           {activeSubfamilyId && (
-            <div style={{ marginTop: 4, fontSize: 10.5, color: '#64748b' }}>
+            <div style={{ marginTop: 4, fontSize: 10.5, color: 'var(--text-subtle)' }}>
               Active subfamily specialization: <code>{activeSubfamilyId}</code>
             </div>
           )}
