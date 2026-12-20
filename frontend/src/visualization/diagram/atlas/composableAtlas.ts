@@ -295,7 +295,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
 
       const secColor =
         roleForNode(node.opKind) === 'vision'
-          ? '#6337b3'
+          ? '#5c6a8e'
           : roleForNode(node.opKind) === 'adapter'
             ? '#a22e66'
             : accentColorForDomain(ir.domainFamily)

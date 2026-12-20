@@ -511,8 +511,8 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
     const lineMat = reg.trackMat(new THREE.LineBasicMaterial({ color: sec.color, transparent: true, opacity: 0.0, depthWrite: false }))
     root.add(new THREE.LineSegments(lg, lineMat))
     const label = new THREE.Group()
-    const title = createTextPlane(reg, sec.title, { height: 1, color: dark ? '#f1f5ff' : '#10223e', weight: 750, align: 'left' })
-    const sub = createTextPlane(reg, sec.subtitle, { height: 0.76, color: dark ? '#b8cbe3' : '#405675', weight: 500, align: 'left' })
+    const title = createTextPlane(reg, sec.title, { height: 1, color: dark ? '#f1efdc' : '#1b2415', weight: 750, align: 'left' })
+    const sub = createTextPlane(reg, sec.subtitle, { height: 0.76, color: dark ? '#b0b19d' : '#4d5744', weight: 500, align: 'left' })
     const mats: THREE.MeshBasicMaterial[] = []
     if (title) {
       title.position.set(0, 0.45, 0)
@@ -810,7 +810,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     const h = Math.max(260, Math.floor(rect.height))
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h)
-    renderer.setClearColor(STUDIO_BG, 1)
+    renderer.setClearColor(document.documentElement.dataset.theme === 'dark' ? '#121810' : STUDIO_BG, 1)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.NoToneMapping
     renderer.domElement.style.display = 'block'

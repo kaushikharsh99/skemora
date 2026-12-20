@@ -402,7 +402,7 @@ export function createTagPlane(reg: ResourceRegistry, name: string, shape: strin
     ctx.lineWidth = 4
     ctx.stroke()
     ctx.font = shapeFont
-    ctx.fillStyle = '#1e293b'
+    ctx.fillStyle = '#1b2415'
     ctx.fillText(shape, pillW + gap + pad * 0.7 - 2, ch / 2 + fontPx * 0.04)
   }
   const tex = finishTexture(reg, canvas)

@@ -364,7 +364,7 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
 
       <svg
         viewBox="0 0 314 70"
-        style={{ width: '100%', height: compact ? 52 : 66, background: `light-dark(${profile.tint}, #152138)`, borderRadius: 6, border: '1px solid var(--border-subtle)' }}
+        style={{ width: '100%', height: compact ? 52 : 66, background: `light-dark(${profile.tint}, #1b2218)`, borderRadius: 6, border: '1px solid var(--border-subtle)' }}
         role="img"
         aria-label={`${meta.shortLabel} canonical architecture flow`}
       >
