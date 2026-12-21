@@ -140,7 +140,7 @@ export function narrateIoStage(
   const V = detected.vocabSize
   const T = Math.max(1, ctx.tokens.length)
   const S = Math.max(T, ctx.seqLen ?? T)
-  const imgTok = S - T
+  const imgTok = ctx.grid || spec.modality === 'vlm' ? Math.max(0, S - T) : 0
   const quoted = ctx.tokens.map(t => `"${t}"`).join(' ')
   const layerChapter = `Layer ${ctx.layer} of ${spec.num_layers}`
 
@@ -232,9 +232,7 @@ export function narrateIoStage(
             { role: 'act', text: isCls ? 'Classification / relevance scores.' : 'Contextualized sequence embedding.' },
             ...(softcap ? [{ role: 'act' as const, text: `final_logit_softcapping=${softcap}` }] : []),
           ],
-          analogy: detected.tiedEmbeddings
-            ? 'Output projection shares weights (weight-tying) directly with the input token embedding table.'
-            : 'Untied output projection uses dedicated learned weights separate from input embeddings.',
+          analogy: 'Uses a dedicated sequence-level projection head on top of the pooled encoder representation.',
         }
       }
       return {

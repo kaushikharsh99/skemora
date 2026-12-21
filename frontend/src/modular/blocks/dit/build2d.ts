@@ -10,6 +10,7 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
   const H = detected.hiddenSize
   const children: SemanticNode[] = []
 
+  const streamScale = detected.isMmDit ? 2 : 1
   if (detected.hasTimestep) {
     children.push({
       id: `${idPrefix}_dit_adaln`,
@@ -18,9 +19,9 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
       sublabel: `Timestep + pooled prompt modulation [${H}]`,
       badge: 'ADALN',
       component,
-      params: H * 6 * H,
+      params: streamScale * H * 6 * H,
       verified_params: null,
-      estimated_params: H * 6 * H,
+      estimated_params: streamScale * H * 6 * H,
       param_source: 'config_estimate',
       shape_str: `[B, 6 * ${H}]`,
       is_expandable: false,
@@ -36,9 +37,9 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
       sublabel: detected.isMmDit ? 'Concat([Q_img; Q_txt], [K_img; K_txt])' : `2D/3D RoPE latent self-attention [D=${H}]`,
       badge: detected.isMmDit ? 'MMDIT' : 'DIT ATTN',
       component,
-      params: 4 * H * H,
+      params: streamScale * 4 * H * H,
       verified_params: null,
-      estimated_params: 4 * H * H,
+      estimated_params: streamScale * 4 * H * H,
       param_source: 'config_estimate',
       shape_str: `[B, N_lat, ${H}]`,
       is_expandable: false,
@@ -51,9 +52,9 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
       sublabel: `${H} -> ${H * 4} -> ${H}`,
       badge: 'FFN',
       component,
-      params: 8 * H * H,
+      params: streamScale * 8 * H * H,
       verified_params: null,
-      estimated_params: 8 * H * H,
+      estimated_params: streamScale * 8 * H * H,
       param_source: 'config_estimate',
       shape_str: `[B, N_lat, ${H}]`,
       is_expandable: false,
@@ -61,6 +62,7 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
     },
   )
 
+  const perBlockParams = children.reduce((sum, c) => sum + (c.params ?? 0), 0)
   return {
     id: `${idPrefix}_dit`,
     kind: 'structural_component',
@@ -68,9 +70,9 @@ export function buildDit2D(detected: DitDetectedSpec, ctx: Block2DContext): Sema
     sublabel: `AdaLN-Zero conditioned latent flow [${H}d]`,
     badge: detected.isMmDit ? 'MMDIT' : 'DIT',
     component,
-    params: detected.numBlocks * 12 * H * H,
+    params: detected.numBlocks * perBlockParams,
     verified_params: null,
-    estimated_params: detected.numBlocks * 12 * H * H,
+    estimated_params: detected.numBlocks * perBlockParams,
     param_source: 'config_estimate',
     shape_str: `[B, N_lat, ${H}]`,
     is_expandable: true,

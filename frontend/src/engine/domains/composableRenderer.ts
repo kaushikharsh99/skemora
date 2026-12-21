@@ -122,11 +122,11 @@ function buildModuleChildNodes(
     }
   })
 
-  if (matchedTensors.length > node.subModules.length) {
-    for (const extra of matchedTensors.slice(node.subModules.length, node.subModules.length + 5)) {
+  if (matchedTensors.length > items.length) {
+    for (const extra of matchedTensors.slice(items.length, items.length + 5)) {
       const leaf = extra.name.split('.').pop() || extra.name
       children.push({
-        id: `${node.id}__tensor_${leaf.replace(/[^A-Za-z0-9_]/g, '_')}`,
+        id: `${node.id}__tensor_${extra.name.replace(/[^A-Za-z0-9_]/g, '_')}`,
         kind: 'structural_module',
         label: leaf,
         sublabel: extra.dtype ?? undefined,
@@ -264,6 +264,7 @@ function buildPreviewMatrixForKind(kind: PreviewMatrixKind): FlowAttentionMatrix
       if (mask === 'causal' && c > r) return 0
       if (mask === 'sliding_window' && (c > r || r - c > 2)) return 0
       if (mask === 'windowed' && Math.floor(r / 3) !== Math.floor(c / 3)) return 0
+      if (mask === 'prefix_bidirectional' && r >= 2 && c > r) return 0
       const dist = Math.abs(r - c)
       return Number(Math.max(0.05, 0.9 - dist * 0.16).toFixed(3))
     })
@@ -370,8 +371,8 @@ export function buildComposableFlowTimeline(spec: ArchSpec, preset: DetailPreset
 
     expanded.forEach((step, sIdx) => {
       const targetModId = sIdx < node.subModules.length ? `${node.id}__mod_${sIdx}` : null
-      const prevStepId = sIdx === 0 ? fallbackPrev : [expanded[sIdx - 1].id]
-      const nextStepId = sIdx === expanded.length - 1 ? fallbackNext : [expanded[sIdx + 1].id]
+      const prevStepId = sIdx === 0 ? fallbackPrev.map(id => `flow_${id}`) : [expanded[sIdx - 1].id]
+      const nextStepId = sIdx === expanded.length - 1 ? fallbackNext.map(id => `flow_${id}`) : [expanded[sIdx + 1].id]
       stages.push({
         id: step.id,
         title: step.title,
@@ -451,7 +452,18 @@ export function buildComposableWalkthroughSteps(spec: ArchSpec, explicitTensors:
         })),
         flopsPerToken: step.richMeta.flopsEstimate ?? null,
         kvCacheBytesPerToken: null,
-        maskMode: node.opKind === 'attention' ? 'bidirectional' : undefined,
+        maskMode:
+          node.opKind === 'attention' || node.opKind === 'cross_attention'
+            ? node.previewKind === 'causal'
+              ? 'causal'
+              : node.previewKind === 'sliding_window'
+                ? 'sliding_window'
+                : node.previewKind === 'prefix_bidirectional'
+                  ? 'prefix_bidirectional'
+                  : node.previewKind === 'cross_attention'
+                    ? 'cross_attention'
+                    : 'bidirectional'
+            : undefined,
         previewMatrix: {
           name: `${step.title} Slice`,
           values: matrix.weights,
