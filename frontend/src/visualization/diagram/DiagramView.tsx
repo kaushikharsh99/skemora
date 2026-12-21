@@ -1453,9 +1453,9 @@ export default function DiagramView({ model }: { model: string }) {
       className="interactive-diagram-workspace"
       onKeyDown={event => {
         if (event.key !== '?' || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
-          event.ctrlKey || event.metaKey || event.altKey || showInference || showCompareModal) return
+          event.ctrlKey || event.metaKey || event.altKey || showInference || showCompareModal || showCustomRequestModal) return
         const target = event.target
-        if (!(target instanceof Element) || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], dialog') ||
+        if (!(target instanceof Element) || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], dialog, [role="dialog"]') ||
           (target instanceof HTMLElement && target.isContentEditable)) return
         event.preventDefault()
         openShortcuts(target)
@@ -1591,7 +1591,7 @@ export default function DiagramView({ model }: { model: string }) {
           )}
 
           {/* Vision Layer Selector (for Vision & VLM) */}
-          {(isPureVision || isVlm) && visionLayersCount > 1 && (
+          {(isPureVision || isVlm) && !spec.subfamilyGraph && visionLayersCount > 1 && (
             <div className="layer-picker">
               <label htmlFor="diagram-vision-layer-select" className="ui-visually-hidden">Vision Layer:</label>
               <select
@@ -1952,7 +1952,9 @@ export default function DiagramView({ model }: { model: string }) {
             }
             if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).hasAttribute('data-node-id')) {
               e.preventDefault()
-              keyboardNode.current = (e.target as SVGElement).dataset.nodeId ?? null
+              const nextId = (e.target as SVGElement).dataset.nodeId ?? null
+              const willToggle = nextId ? Boolean(layout?.allNodes.get(nextId)?.is_expandable) : false
+              keyboardNode.current = nextId && (nextId !== selectedNodeId || willToggle) ? nextId : null
               activateNode(e.target)
             }
           }}
@@ -2432,7 +2434,9 @@ export default function DiagramView({ model }: { model: string }) {
               ) : compareSpec ? (
                 compareIncompatible ? (
                   <p className="compare-incompatibility-message" role="alert">
-                    You cannot compare an LLM with a Pure Vision model. Compare compatible architectures such as LLM vs LLM, LLM vs VLM, or Vision vs Vision instead.
+                    {(spec.modality === 'structural') !== (compareSpec.modality === 'structural')
+                      ? 'Cannot compare a structural SafeTensors graph with a standard Transformer/Vision spec directly.'
+                      : 'You cannot compare an LLM with a Pure Vision model. Compare compatible architectures such as LLM vs LLM, LLM vs VLM, or Vision vs Vision instead.'}
                   </p>
                 ) : (
                 <table className="compare-table">
@@ -2539,7 +2543,8 @@ export default function DiagramView({ model }: { model: string }) {
                                     {compareSpec.projector && compareSpec.projector.kind !== 'none'
                                       ? `${compareSpec.projector.kind} (${compareSpec.projector.spatial_merge_size}×${compareSpec.projector.spatial_merge_size})`
                                       : '—'}
-                                    {spec.projector?.kind !== compareSpec.projector?.kind && (
+                                    {(spec.projector?.kind !== compareSpec.projector?.kind ||
+                                      spec.projector?.spatial_merge_size !== compareSpec.projector?.spatial_merge_size) && (
                                       <span className="compare-diff-badge">Diff</span>
                                     )}
                                   </td>

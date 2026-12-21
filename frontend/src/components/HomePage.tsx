@@ -245,16 +245,21 @@ export default function HomePage({
     const t = setTimeout(() => {
       searchModels(trimmed, c.signal)
         .then(res => {
+          if (c.signal.aborted) return
           setSug(res)
           setShowSug(res.length > 0)
         })
-        .catch(() => {})
-        .finally(() => setLoading(false))
+        .catch(() => {
+          if (c.signal.aborted) return
+          setErr('Model search failed. Try again or paste a full Hugging Face repo ID.')
+        })
+        .finally(() => {
+          if (!c.signal.aborted) setLoading(false)
+        })
     }, 280)
     return () => {
       clearTimeout(t)
       c.abort()
-      setLoading(false)
     }
   }, [q, isFullHfUrl])
 
@@ -371,6 +376,7 @@ export default function HomePage({
                         setQ('')
                         setSug([])
                         setShowSug(false)
+                        setIdx(-1)
                       }}
                       aria-label="Clear search input"
                     >
@@ -651,7 +657,7 @@ export default function HomePage({
                 alt="ViT-Base (google/vit-base-patch16-224) rendered in Skemora WebGL2 3D Tensor Atlas"
               />
               <figcaption className="poster-shot-cap">
-                ViT-Base in 3D · 14×14 patches into 197 × 768 tokens across 12 layers
+                ViT-Base in 3D · 16×16 patches on a 14×14 grid into 197 × 768 tokens across 12 layers
               </figcaption>
             </figure>
             <div className="story-role-legend">

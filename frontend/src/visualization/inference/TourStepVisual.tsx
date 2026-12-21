@@ -276,6 +276,7 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
   const ox = 230
   const oy = 46
   const causal = m?.mask === 'causal' || m?.mask === 'sliding_window'
+  const slidingWin = m?.mask === 'sliding_window' ? 3 : 0
   const maxW = Math.max(1e-6, ...(m?.weights ?? []).slice(0, n).flatMap(r => r.slice(0, n)))
   return (
     <svg viewBox="0 0 640 300" className="tsv-svg" role="img" aria-label="Attention pattern being computed">
@@ -294,7 +295,7 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
       ))}
       {Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {
-          const masked = causal && j > i
+          const masked = causal && (j > i || (slidingWin > 0 && i - j >= slidingWin))
           const done = i < qi || (i === qi && j <= kj)
           const w = m?.weights?.[i]?.[j] ?? 0
           const a = Math.sqrt(Math.max(0, w) / maxW)
@@ -320,7 +321,7 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
         <tspan x={ox + n * cell + 18} dy={0}>row = query token</tspan>
         <tspan x={ox + n * cell + 18} dy={18}>column = key token</tspan>
         <tspan x={ox + n * cell + 18} dy={18}>darker = more attention</tspan>
-        {causal && <tspan x={ox + n * cell + 18} dy={18}>grey = masked future</tspan>}
+        {causal && <tspan x={ox + n * cell + 18} dy={18}>{slidingWin > 0 ? 'grey = masked / expired' : 'grey = masked future'}</tspan>}
         <tspan x={ox + n * cell + 18} dy={18}>each row sums to 1</tspan>
       </text>
     </svg>
@@ -665,21 +666,28 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
     )
   }
   switch (stage.animationKind) {
-    case 'qkv':
+    case 'qkv': {
+      const headSub = dims.kvHeads !== dims.heads
+        ? `${fmt(dims.heads)}Q / ${fmt(dims.kvHeads)}KV x ${fmt(dims.dh)}`
+        : `${fmt(dims.heads)} x ${fmt(dims.dh)}`
+      const outSub = dims.kvHeads !== dims.heads
+        ? `[${fmt(dims.heads)}Q/${fmt(dims.kvHeads)}KV, ${tok}, ${fmt(dims.dh)}]`
+        : `[${fmt(dims.heads)} heads, ${tok}, ${fmt(dims.dh)}]`
       return (
         <MatmulVisual
           inLabel="X (normalized)"
           wLabel="W_Q / W_K / W_V"
           outLabel="Q, K, V"
           inSub={`[${tok}, ${H}]`}
-          wSub={`[${H}, ${fmt(dims.heads)} x ${fmt(dims.dh)}]`}
-          outSub={`[${fmt(dims.heads)} heads, ${tok}, ${fmt(dims.dh)}]`}
+          wSub={`[${H}, ${headSub}]`}
+          outSub={outSub}
           seed={seed}
           T={Tseq}
           playing={playing}
           speed={speed}
         />
       )
+    }
     case 'swiglu':
       return (
         <MatmulVisual
