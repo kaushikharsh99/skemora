@@ -148,8 +148,17 @@ function buildModuleChildNodes(
 export function buildComposableSemanticTree(spec: ArchSpec, tensors: TensorInfo[] = []): SemanticNode {
   const ir = spec.subfamilyGraph!
   const children: SemanticNode[] = ir.nodes.map((node, idx) => {
-    const matched = node.tensorPatterns.length
-      ? tensors.filter(t => node.tensorPatterns.some(pat => new RegExp(pat, 'i').test(t.name)))
+    const matchers = node.tensorPatterns.map(pat => {
+      try {
+        const re = new RegExp(pat, 'i')
+        return (name: string) => re.test(name)
+      } catch {
+        const low = pat.toLowerCase()
+        return (name: string) => name.toLowerCase().includes(low)
+      }
+    })
+    const matched = matchers.length
+      ? tensors.filter(t => matchers.some(fn => fn(t.name)))
       : []
 
     let verifiedParams: number | null = node.verifiedParams

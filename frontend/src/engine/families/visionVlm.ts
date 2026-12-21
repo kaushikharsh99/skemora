@@ -225,7 +225,8 @@ export const visionVlmFamily: ArchFamilyPlugin = {
     }
 
     if (mt === 'internvl_chat' || mt === 'internvl' || 'downsample_ratio' in rawCfg) {
-      const downsampleRatio = rawCfg.downsample_ratio ?? 0.5
+      const rawRatio = Number(rawCfg.downsample_ratio)
+      const downsampleRatio = Number.isFinite(rawRatio) && rawRatio > 0 ? rawRatio : 0.5
       const mergeSize = Math.max(1, Math.round(1 / downsampleRatio))
       const inDim = vision.hidden_size * mergeSize * mergeSize
       const spec: ProjectorSpec = {

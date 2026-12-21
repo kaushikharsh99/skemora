@@ -233,7 +233,8 @@
 }
 
 .attn-token-btn.is-query small {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--ui-on-primary);
+  opacity: 0.85;
 }
 
 .attn-token-btn.is-masked {
@@ -358,7 +359,7 @@
 }
 
 .attn-cell span.is-light {
-  color: #ffffff;
+  color: var(--ui-on-primary);
 }
 
 .attn-cell.is-row {

@@ -61,6 +61,11 @@ body {
   transform: none;
 }
 
+.nav-gallery-pill:hover .nav-gallery-count {
+  background: transparent;
+  color: var(--text-main);
+}
+
 .nav-gallery-pill.is-active {
   background: var(--ui-primary-soft);
   border-color: var(--ui-primary-border);
@@ -68,6 +73,7 @@ body {
 }
 
 .nav-gallery-pill.is-active .nav-gallery-count {
+  background: transparent;
   color: var(--ui-primary-ink);
   opacity: 0.82;
 }
@@ -170,7 +176,6 @@ body {
   flex-direction: column;
   justify-content: space-between;
   padding: 20px 32px 56px;
-  overflow: hidden;
   background: var(--field-sky);
 }
 
@@ -178,6 +183,7 @@ body {
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
