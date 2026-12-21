@@ -2320,7 +2320,16 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
           </text>
           {Array.from({ length: n }, (_, j) => {
             const w = matrix.weights[i]?.[j] ?? 0
-            const masked = w <= 1e-6
+            const masked =
+              matrix.mask === 'causal'
+                ? j > i
+                : matrix.mask === 'sliding_window'
+                  ? j > i || i - j >= 3
+                  : matrix.mask === 'windowed'
+                    ? Math.floor(i / 3) !== Math.floor(j / 3)
+                    : matrix.mask === 'prefix_bidirectional'
+                      ? i >= 2 && j > i
+                      : false
             const t = Math.sqrt(w / max)
             return (
               <rect

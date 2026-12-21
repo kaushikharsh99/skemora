@@ -125,7 +125,7 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
           </button>
           <div className="theme-hero-row">
             <div>
-              <h1>Tensor Specimen Design System</h1>
+              <h1>Archival Paper &amp; Moss Design System</h1>
               <p className="theme-hero-lead">
                 One universal theme shared across the landing page, 2D diagrams, inspector chrome, modals, and live walkthrough—anchored directly to the six rounded-box tensor roles in the 3D Atlas.
               </p>

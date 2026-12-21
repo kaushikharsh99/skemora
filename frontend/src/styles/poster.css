@@ -125,9 +125,11 @@ body {
 }
 
 .poster-btn-primary:active,
+.theme-primary-btn:active,
 .poster-submit-btn:active,
 .poster-btn-secondary:active {
   transform: scale(0.98);
+  box-shadow: none;
 }
 
 .poster-btn-secondary,
@@ -745,6 +747,12 @@ body {
 
 .story-mini-tab.is-active,
 .story-walk-btn.is-active,
+.story-walk-btn.is-active.is-io,
+.story-walk-btn.is-active.is-act,
+.story-walk-btn.is-active.is-agg,
+.story-walk-btn.is-active.is-vision,
+.story-walk-btn.is-active.is-weight,
+.story-walk-btn.is-active.is-adapter,
 .preset-filter-tab.is-active {
   background: var(--ui-primary);
   color: var(--ui-on-primary);
@@ -854,7 +862,7 @@ body {
 .poster-sticker-grid {
   display: none;
   margin-top: 24px;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 20px;
   align-items: center;
   justify-items: center;

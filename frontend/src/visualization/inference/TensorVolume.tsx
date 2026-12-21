@@ -29,6 +29,7 @@ export default function TensorVolume({
 
   useEffect(() => {
     setWaveIndex(0)
+    setHovered(null)
     setPinned(null)
   }, [tensor.name, rows, columns])
 
@@ -243,6 +244,13 @@ export default function TensorVolume({
               style={{ cursor: 'pointer' }}
               onMouseEnter={() => setHovered({ x, y, value })}
               onFocus={() => setHovered({ x, y, value })}
+              onBlur={() => setHovered(null)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setPinned(prev => (prev && prev.x === x && prev.y === y ? null : { x, y, value }))
+                }
+              }}
               onClick={() => setPinned(prev => (prev && prev.x === x && prev.y === y ? null : { x, y, value }))}
             >
               <title>{`Position ${row} · Column ${column} · ${finite ? String(value) : 'masked'}`}</title>
@@ -271,7 +279,7 @@ export default function TensorVolume({
         <span>
           {rows} positions × {columns} columns
         </span>
-        <span>Height shows magnitude · blue positive · orange negative · translucent plane z = 0</span>
+        <span>Height shows magnitude · teal positive · terracotta negative · translucent plane z = 0</span>
       </figcaption>
     </figure>
   )
