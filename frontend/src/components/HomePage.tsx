@@ -172,7 +172,7 @@ const HERO_QUICK_PICKS = [
   { label: 'Qwen 3 0.6B', id: 'Qwen/Qwen3-0.6B', preset: 3 as const },
   { label: 'DeepSeek-V3', id: 'deepseek-ai/DeepSeek-V3' },
   { label: 'Qwen2.5-VL', id: 'Qwen/Qwen2.5-VL-7B-Instruct', preset: 2 as const },
-  { label: 'FLUX.1 dev', id: 'black-forest-labs/FLUX.1-dev' },
+  { label: 'FLUX.1 Lite 8B', id: 'Freepik/flux.1-lite-8B-alpha' },
 ] as const
 
 const MULTIMODAL_MEDIA_PICKS = GALLERY_MODELS

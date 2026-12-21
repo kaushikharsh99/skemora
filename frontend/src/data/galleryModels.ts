@@ -92,7 +92,7 @@ export const GALLERY_COLLECTIONS: GalleryCollection[] = [
   {
     id: 'diffusion',
     title: 'Diffusion & video',
-    note: 'FLUX.1 MMDiT, SDXL, SD 1.5, LTX-Video & VAE',
+    note: 'FLUX.1 Lite MMDiT, SDXL, SD 1.5, LTX-Video & VAE',
     role: 'adapter',
   },
   {
@@ -187,7 +187,7 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'Salesforce/blip-image-captioning-base', name: 'BLIP Base', org: 'Salesforce', category: 'vlm', role: 'adapter', badge: 'Q-Former', mechanism: 'Cross-attention image caption bridge', schematic: 'vlm_dual' },
 
   // Diffusion & Video
-  { id: 'black-forest-labs/FLUX.1-dev', name: 'FLUX.1 dev', org: 'Black Forest Labs', category: 'diffusion', role: 'vision', badge: 'MMDiT', mechanism: 'Dual/single-stream DiT + Flow Matching + VAE', schematic: 'dit', featured: true },
+  { id: 'Freepik/flux.1-lite-8B-alpha', name: 'FLUX.1 Lite 8B', org: 'Freepik', category: 'diffusion', role: 'vision', badge: 'MMDiT', mechanism: 'Open Flux MMDiT + Flow Matching + VAE', schematic: 'dit', featured: true },
   { id: 'stabilityai/stable-diffusion-xl-base-1.0', name: 'SDXL Base 1.0', org: 'Stability AI', category: 'diffusion', role: 'vision', badge: 'U-Net', mechanism: 'Dual CLIP + asymmetric latent U-Net', schematic: 'unet', featured: true },
   { id: 'stable-diffusion-v1-5/stable-diffusion-v1-5', name: 'Stable Diffusion 1.5', org: 'SD v1.5', category: 'diffusion', role: 'vision', badge: 'U-Net', mechanism: 'CLIP-L + multi-scale skip U-Net + VAE', schematic: 'unet' },
   { id: 'madebyollin/sdxl-vae-fp16-fix', name: 'SDXL VAE', org: 'Community', category: 'diffusion', role: 'vision', badge: 'VAE', mechanism: 'Continuous 8x spatial latent codec', schematic: 'vae' },
@@ -207,5 +207,5 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'amazon/chronos-2', name: 'Chronos-2', org: 'Amazon', category: 'science', role: 'act', badge: 'Time-Series', mechanism: 'Encoder forecaster on tokenized series', schematic: 'ts_forecast' },
   { id: 'amazon/chronos-bolt-base', name: 'Chronos-Bolt Base', org: 'Amazon', category: 'science', role: 'act', badge: 'Time-Series', mechanism: 'Multi-step patch quantile forecaster', schematic: 'ts_forecast' },
   { id: 'facebook/VGGT-1B', name: 'VGGT-1B', org: 'Meta', category: 'science', role: 'act', badge: 'Spatial 3D', mechanism: 'Multi-view geometry transformer', schematic: 'spatial_3d' },
-  { id: 'stabilityai/TripoSR', name: 'TripoSR', org: 'Stability AI', category: 'science', role: 'act', badge: '3D Mesh', mechanism: 'Single-image triplane reconstruction', schematic: 'spatial_3d' },
+  { id: 'VAST-AI/TripoSG', name: 'TripoSG', org: 'VAST AI', category: 'science', role: 'act', badge: '3D DiT', mechanism: 'DINOv2 + rectified-flow 3D DiT + VAE', schematic: 'spatial_3d' },
 ]
