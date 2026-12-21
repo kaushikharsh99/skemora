@@ -286,8 +286,24 @@ def main() -> int:
                 assert live_cta.count() == 1
                 live_cta.click()
                 tour = page.locator("dialog.inference-dialog[open]")
-                tour.wait_for(state="visible", timeout=30000)
-                tour.locator(".tour3d-stage canvas").wait_for(state="visible", timeout=20000)
+                # Poll via timer rather than rAF because SwiftShader WebGL2 init can starve rAF visibility checks.
+                page.wait_for_function(
+                    """() => {
+                      const d = document.querySelector('dialog.inference-dialog[open]');
+                      if (!d || !d.open) return false;
+                      const cs = getComputedStyle(d);
+                      const r = d.getBoundingClientRect();
+                      if (cs.display === 'none' || cs.visibility !== 'visible' || Number(cs.opacity) <= 0 || r.width <= 0 || r.height <= 0) {
+                        return false;
+                      }
+                      const c = d.querySelector('.tour3d-stage canvas');
+                      if (!c) return false;
+                      const cr = c.getBoundingClientRect();
+                      return cr.width > 0 && cr.height > 0;
+                    }""",
+                    polling=250,
+                    timeout=45000,
+                )
             except Exception:
                 diag = page.evaluate("""() => {
                     const d = document.querySelector('dialog.inference-dialog');
