@@ -42,11 +42,11 @@ interface VisualProps {
 
 const C = {
   weight: '#3d6338',
-  weightDark: '#264222',
+  weightDark: 'var(--tensor-weight-ink, #244020)',
   act: '#3b8c7a',
-  actDark: '#1f5e50',
+  actDark: 'var(--tensor-act-ink, #175245)',
   agg: '#cf973c',
-  aggDark: '#8f6118',
+  aggDark: 'var(--tensor-agg-ink, #70490f)',
   vision: '#5c6a8e',
   adapter: '#b36b58',
   grid: '#fbfaf0',

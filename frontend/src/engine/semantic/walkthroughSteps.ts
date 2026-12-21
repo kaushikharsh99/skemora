@@ -137,7 +137,14 @@ function buildPreviewMatrix(
     const values = Array.from({ length: 4 }, (_, r) =>
       Array.from({ length: 6 }, (_, c) => {
         const raw = Math.sin(r * 1.4 + c * 0.9)
-        return Number((spec?.is_gated_mlp !== false ? raw / (1 + Math.exp(-raw)) : Math.max(0, raw)).toFixed(3))
+        const act = (spec?.activation ?? '').toLowerCase()
+        const activated =
+          spec?.is_gated_mlp !== false
+            ? act.includes('gelu')
+              ? raw * 0.5 * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (raw + 0.044715 * raw * raw * raw)))
+              : raw / (1 + Math.exp(-raw))
+            : Math.max(0, raw)
+        return Number(activated.toFixed(3))
       }),
     )
     return {
@@ -148,7 +155,9 @@ function buildPreviewMatrix(
       formula:
         spec?.is_gated_mlp === false
           ? 'FFN(x) = W_fc2 · act(W_fc1 · x)'
-          : 'SwiGLU(x) = (SiLU(x · W_gateᵀ) ⊙ (x · W_upᵀ)) · W_downᵀ',
+          : (spec?.activation ?? '').toLowerCase().includes('gelu')
+            ? 'GeGLU(x) = (GELU(x · W_gateᵀ) ⊙ (x · W_upᵀ)) · W_downᵀ'
+            : 'SwiGLU(x) = (SiLU(x · W_gateᵀ) ⊙ (x · W_upᵀ)) · W_downᵀ',
     }
   }
   if (kind === 'head') {
@@ -157,13 +166,22 @@ function buildPreviewMatrix(
     const exp = raw.map(v => Math.exp(v - peak))
     const sum = exp.reduce((a, b) => a + b, 0)
     const probs = exp.map(v => Number((v / sum).toFixed(4)))
+    const isEncHead = spec?.modality === 'encoder_only' && spec.encoder_head_type !== 'masked_lm'
     return {
-      name: 'Next-Token Output Distribution Slice',
+      name: isEncHead
+        ? spec.encoder_head_type === 'classifier'
+          ? 'Classification Output Score Slice'
+          : 'Pooled Sequence Embedding Slice'
+        : 'Next-Token Output Distribution Slice',
       values: [probs],
-      rowLabels: ['pos S-1'],
-      columnLabels: ['v0', 'v1', 'v2', 'v3*', 'v4', 'v5'],
+      rowLabels: [isEncHead ? 'pooled' : 'pos S-1'],
+      columnLabels: isEncHead ? ['c0', 'c1', 'c2', 'c3', 'c4', 'c5'] : ['v0', 'v1', 'v2', 'v3*', 'v4', 'v5'],
       probability: true,
-      formula: 'P(w_t | w_<t) = softmax(Norm(h) · W_headᵀ)',
+      formula: isEncHead
+        ? spec.encoder_head_type === 'classifier'
+          ? 'logits = W_cls · Pool(h_final)'
+          : 'z = Pool(h_final)'
+        : 'P(w_t | w_<t) = softmax(Norm(h) · W_headᵀ)',
     }
   }
   const values = Array.from({ length: 4 }, (_, r) =>
@@ -317,7 +335,10 @@ export function getWalkthroughSteps(
           { label: ed.chronos ? 'Time-Series Patch' : 'Cross-Attn Memory', role: 'adapter' },
         ],
         tensors: collectEvidence(nodes, ['enc_layers_container', 'enc_final_norm']),
-        flopsPerToken: ed.encoder_layers * (8 * ed.encoder_hidden_size * ed.encoder_hidden_size + 4 * ed.encoder_hidden_size * ed.encoder_intermediate_size),
+        flopsPerToken:
+          ed.encoder_layers *
+          (2 * ed.encoder_hidden_size * (2 * ed.encoder_heads + 2 * ed.encoder_kv_heads) * Math.floor(ed.encoder_hidden_size / Math.max(1, ed.encoder_heads)) +
+            (spec.is_gated_mlp !== false ? 6 : 4) * ed.encoder_hidden_size * ed.encoder_intermediate_size),
         kvCacheBytesPerToken: 0,
         maskMode: 'bidirectional',
         previewMatrix: buildPreviewMatrix('mask', 'bidirectional', spec),
@@ -472,7 +493,7 @@ export function getWalkthroughSteps(
           { label: 'No causal mask', role: 'aggregate' },
         ],
         tensors: collectEvidence(nodes, ['cross_attention', 'cross_attn', 'q_proj', 'k_proj', 'v_proj', 'o_proj']),
-        flopsPerToken: 2 * ed.decoder_hidden_size * (ed.decoder_heads * headDim + ed.decoder_heads * headDim),
+        flopsPerToken: 2 * ed.decoder_hidden_size * ed.decoder_heads * headDim + 4 * ed.encoder_hidden_size * ed.decoder_kv_heads * headDim + 2 * ed.decoder_heads * headDim * ed.decoder_hidden_size,
         kvCacheBytesPerToken: 0,
         maskMode: 'cross_attention',
         previewMatrix: buildPreviewMatrix('mask', 'cross_attention', spec),
@@ -562,7 +583,7 @@ export function getWalkthroughSteps(
       summary: `Applies final normalization over [B, N_tok, ${Dv}] and outputs ${vis?.head_type === 'classifier' ? `${vis.num_labels ?? 'K'} class logits` : vis?.head_type === 'projection' ? `${vis.projection_dim ?? Dv}-d contrastive embedding` : 'pooled visual features'}.`,
       formula: `out = Head(Norm_post(h_vis))`,
       inputShape: `[B, N_tok, ${Dv}]`,
-      outputShape: vis?.num_labels ? `[B, ${vis.num_labels}]` : `[B, ${vis?.projection_dim ?? Dv}]`,
+      outputShape: vis?.head_type === 'classifier' && vis?.num_labels ? `[B, ${vis.num_labels}]` : `[B, ${vis?.projection_dim ?? Dv}]`,
       pills: [
         { label: vis?.head_type ?? 'pooler', role: 'vision' },
         { label: `D_v=${Dv}`, role: 'dim' },

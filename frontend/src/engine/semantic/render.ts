@@ -175,8 +175,9 @@ export function renderSemanticDiagram(
     const focusNode = layout.rootNodes[0]
     const title = focusNode?.label ?? displayName(spec.name)
     const titleSize = fitFontSize(title, layout.width - 80, 36, true)
-    g.text(450, 60, title, titleSize, 'accent', 'middle', 800)
-    g.text(450, 92, `Isolated Component View · ${spec.name}`, 16, '', 'middle', 500)
+    const focusCx = layout.width / 2
+    g.text(focusCx, 60, title, titleSize, 'accent', 'middle', 800)
+    g.text(focusCx, 92, `Isolated Component View · ${spec.name}`, 16, '', 'middle', 500)
   } else {
     const title = displayName(spec.name.slice(spec.name.lastIndexOf('/') + 1) || spec.name)
     const titleSize = fitFontSize(title, Math.max(520, primaryCx * 1.6), 44, true)
@@ -819,11 +820,11 @@ function renderNode(
     const minusX = tagX - 13
     const textLeft = n.leftX + 16
     const textRight = (isInteractive ? minusX - 14 : tagX - 12)
-    const availW = Math.max(80, textRight - textLeft)
+    const availW = Math.max(24, textRight - textLeft)
     const textCx = (textLeft + textRight) / 2
     const titleBot = showSub && pillSub ? n.y + n.height * 0.64 : n.y + n.height - 8
     if (showSub && pillSub) {
-      renderWrappedSublabel(textCx, Math.max(80, availW), n.y + n.height * 0.82, 11, n.y + 8, titleBot, ideal)
+      renderWrappedSublabel(textCx, availW, n.y + n.height * 0.82, 11, n.y + 8, titleBot, ideal)
     } else {
       renderWrappedTitle(textCx, availW, n.y + 8, titleBot, ideal)
     }
@@ -836,7 +837,7 @@ function renderNode(
   } else if (showSub && pillSub) {
     const textLeft = n.leftX + 16
     const textRight = n.is_expandable && isInteractive ? n.rightX - 34 : n.rightX - 16
-    const availW = Math.max(80, textRight - textLeft)
+    const availW = Math.max(24, textRight - textLeft)
     const textCx = (textLeft + textRight) / 2
     renderWrappedSublabel(
       textCx,
@@ -853,7 +854,7 @@ function renderNode(
   } else {
     const textLeft = n.leftX + 16
     const textRight = n.is_expandable && isInteractive ? n.rightX - 34 : n.rightX - 16
-    const availW = Math.max(80, textRight - textLeft)
+    const availW = Math.max(24, textRight - textLeft)
     const textCx = (textLeft + textRight) / 2
     renderWrappedTitle(textCx, availW, n.y + 6, n.y + n.height - 6, ideal)
     if (n.is_expandable && isInteractive) {

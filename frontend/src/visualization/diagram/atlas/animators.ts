@@ -87,6 +87,19 @@ function isCausalMask(mask: number | undefined): boolean {
   return mask === MASK.causal || mask === MASK.sliding || mask === MASK.prefix
 }
 
+function validKeyRange(mask: number | undefined, maskParam: number | undefined, qIdx: number, Tn: number): [number, number] {
+  if (mask === MASK.causal) return [0, qIdx]
+  if (mask === MASK.sliding) {
+    const win = Math.max(1, Math.round(maskParam || Tn))
+    return [Math.max(0, qIdx - win + 1), qIdx]
+  }
+  if (mask === MASK.prefix) {
+    const pLen = Math.max(1, Math.round(maskParam || Math.floor(Tn / 2)))
+    return qIdx < pLen ? [0, Math.min(Tn - 1, pLen - 1)] : [0, qIdx]
+  }
+  return [0, Tn - 1]
+}
+
 function bandForToken(
   handle: AnimatorBlockHandle | undefined,
   tokenIdx: number,
@@ -220,7 +233,10 @@ const matmulAnimator: FlowAnimatorPlugin = {
       const kA = A ? (A.blk.tokenAxis === 'y' ? A.blk.cx : A.blk.cy) : 0
       const kB = B ? (d.blk.tokenAxis === 'y' ? B.blk.cy : B.blk.cx) : 0
       const K = kB || kA
-      const aName = kB && kA && kB !== kA ? `concat(${Math.round(kB / kA)} heads)` : (A?.blk.name ?? 'x')
+      const aName =
+        kB && kA && kB > kA && kB % kA === 0
+          ? `concat(${kB / kA} heads)`
+          : (A?.blk.name ?? 'x')
       return `${d.blk.name}[${tl}, ${feat}] = sum over ${K.toLocaleString('en-US')} of ${aName} x ${B?.blk.name ?? 'W'}`
     }),
 }
@@ -231,7 +247,8 @@ const attnAnimator: FlowAnimatorPlugin = {
   animate: ctx =>
     runSimultaneousPairs(ctx, ({ d, A, B, Tn, t, tPos, q, drawThreads, firstPair }) => {
       const causal = isCausalMask(d.blk.mask)
-      const j = Math.min(Tn - 1, Math.floor(q * (causal ? t + 1 : Tn)))
+      const [lo, hi] = validKeyRange(d.blk.mask, d.blk.maskParam, t, Tn)
+      const j = Math.min(hi, lo + Math.floor(q * (hi - lo + 1)))
       const ju = (j + 0.5) / Tn
       d.setFocusCell(ju, tPos, 1)
       d.frontPoint(ju, tPos, ctx.tmpB)
@@ -250,8 +267,8 @@ const contextAnimator: FlowAnimatorPlugin = {
   kind: 'context',
   animate: ctx =>
     runSimultaneousPairs(ctx, ({ d, A, B, Tn, t, tPos, q, drawThreads, firstPair }) => {
-      const causal = isCausalMask(A?.blk.mask)
-      const j = Math.min(Tn - 1, Math.floor(q * (causal ? t + 1 : Tn)))
+      const [lo, hi] = validKeyRange(A?.blk.mask, A?.blk.maskParam, t, Tn)
+      const j = Math.min(hi, lo + Math.floor(q * (hi - lo + 1)))
       d.setFocusCell(tPos, q, 1)
       d.frontPoint(tPos, q, ctx.tmpB)
       const pa = bandForToken(A, t, 'A', ctx.tmpA)
