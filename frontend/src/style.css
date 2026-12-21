@@ -1368,17 +1368,7 @@ code {
   to { transform: rotate(360deg); }
 }
 
-@media (max-width: 900px) {
-  .diagram-canvas-row {
-    flex-direction: column;
-  }
-  .contextual-inspector-panel {
-    width: 100%;
-    height: min(34%, 300px);
-    border-left: none;
-    border-top: 1px solid var(--border-subtle);
-  }
-}
+/* Mobile & Tablet layout rules live in the unified responsive block at the end of style.css */
 
 /* =========================================================================
    Component Search, Sharing & Model Comparison Modal
@@ -2120,26 +2110,6 @@ code {
 }
 
 @media (max-width: 768px) {
-  .app-shell.is-viewer {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    overflow-y: auto;
-  }
-
-  .viewer-layout,
-  .viewer-content,
-  .interactive-diagram-workspace,
-  .diagram-canvas-row {
-    overflow: visible;
-    height: auto;
-  }
-
-  .interactive-stage.is-spatial {
-    min-height: 360px;
-    height: 60dvh;
-  }
-
   .flow-sim-bar {
     padding: 6px 10px;
     gap: 6px;
@@ -2157,17 +2127,6 @@ code {
     height: auto;
     flex-wrap: wrap;
     overflow: visible;
-  }
-
-  .contextual-inspector-panel {
-    height: auto;
-    max-height: 360px;
-  }
-}
-
-@media (max-width: 600px) {
-  .scene3d-stage-hud {
-    display: none !important;
   }
 }
 
@@ -2876,4 +2835,501 @@ code {
 }
 .btn-submit-request:hover {
   filter: brightness(1.06);
+}
+
+/* =========================================================================
+   Unified Mobile, Tablet & Any-Ratio Responsive System (<= 900px)
+   Gives the 2D graph, 3D WebGL2 atlas, and Live Explanation maximum canvas
+   space with collapsible bottom sheets and single-row thumb controls.
+   ========================================================================= */
+
+.mobile-switch-model-btn,
+.mobile-tools-toggle,
+.mobile-tools-backdrop,
+.mobile-tools-header,
+.mobile-stage-dock,
+.mobile-inspector-backdrop,
+.mobile-sheet-grab,
+.mobile-inspector-close {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Full-height locked viewer shell so the diagram owns the viewport (zero collapse, zero double scroll) */
+  .app-shell.is-viewer {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell.is-viewer .app-footer {
+    display: none;
+  }
+  .app-shell.is-viewer .nav {
+    height: 46px;
+    padding: 0 12px;
+    flex-shrink: 0;
+  }
+  .app-shell.is-viewer .github-nav-link {
+    display: none;
+  }
+
+  .viewer-layout,
+  .viewer-content,
+  .interactive-diagram-workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Compact single-row model top bar with toggleable quick switcher */
+  .viewer-top-bar {
+    padding: 6px 12px;
+    min-height: 44px;
+    height: auto;
+    flex-shrink: 0;
+    gap: 8px;
+    position: relative;
+  }
+  .viewer-model-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 8px;
+    min-width: 0;
+  }
+  .viewer-model-meta .btn-back-home {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .viewer-model-title-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .viewer-model-id {
+    display: block;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-switch-model-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-app);
+    color: var(--text-main);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .viewer-top-bar .quick-switcher-wrap {
+    display: none;
+  }
+  .viewer-top-bar.is-mobile-switcher-open {
+    flex-wrap: wrap;
+  }
+  .viewer-top-bar.is-mobile-switcher-open .viewer-model-meta {
+    flex-wrap: wrap;
+  }
+  .viewer-top-bar.is-mobile-switcher-open .quick-switcher-wrap {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: 2px;
+  }
+  .viewer-top-bar.is-mobile-switcher-open .quick-switcher-input {
+    width: 100%;
+    height: 36px;
+  }
+
+  /* Single-row scrollable workspace toolbar (44px) + Tools bottom sheet */
+  .diagram-workspace-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    gap: 8px;
+    min-height: 46px;
+    position: relative;
+  }
+  .toolbar-left-group {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .toolbar-left-group::-webkit-scrollbar {
+    display: none;
+  }
+  .toolbar-left-group > * {
+    flex-shrink: 0;
+  }
+  .toolbar-left-group .component-search-wrap {
+    display: none;
+  }
+  .diagram-workspace-toolbar .layer-picker > label {
+    display: none;
+  }
+  .diagram-workspace-toolbar .layer-picker select {
+    height: 30px;
+    max-width: 132px;
+    font-size: 11.5px;
+    padding: 0 6px;
+  }
+  .diagram-workspace-toolbar .slider-pill-btn {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .diagram-workspace-toolbar .stage-pill-btn {
+    font-size: 11.5px;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .mobile-tools-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+    border-radius: 8px;
+  }
+
+  /* Secondary tools open cleanly as a bottom sheet instead of bloating the toolbar */
+  .toolbar-right-group {
+    display: none;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .mobile-tools-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(16, 20, 15, 0.48);
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .toolbar-right-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 70;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .mobile-tools-header {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .mobile-tools-header strong {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .toolbar-btn {
+    height: 36px;
+    font-size: 12.5px;
+    padding: 0 12px;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .toolbar-zoom-group {
+    display: none;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .export-menu-dropdown {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+  .diagram-workspace-toolbar.is-mobile-tools-open .toolbar-export-stack {
+    width: 100%;
+  }
+
+  /* Focus mode banner compact on narrow viewports */
+  .focus-mode-banner {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+
+  /* Full-bleed 2D & 3D canvas row */
+  .diagram-canvas-row {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+  .interactive-stage,
+  .interactive-stage.is-spatial {
+    flex: 1 1 0;
+    min-height: 280px;
+    height: 100%;
+    width: 100%;
+    position: relative;
+  }
+
+  /* Replace floating top-right CTA with clean bottom action dock */
+  .stage-live-cta {
+    display: none;
+  }
+  .mobile-stage-dock {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .mobile-stage-dock > * {
+    pointer-events: auto;
+  }
+  .mobile-zoom-pill {
+    display: inline-flex;
+    align-items: center;
+    margin-right: auto;
+    height: 38px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .mobile-zoom-pill button {
+    width: 34px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 15px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .mobile-zoom-pill button + button {
+    border-left: 1px solid var(--border-subtle);
+  }
+  .mobile-dock-btn {
+    height: 38px;
+    max-width: 150px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mobile-dock-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-dock-btn.is-primary {
+    background: var(--ui-primary);
+    border-color: var(--ui-primary);
+    color: var(--ui-on-primary);
+    flex-shrink: 0;
+  }
+  .mobile-dock-btn.is-active {
+    background: var(--ui-primary-soft);
+    border-color: var(--ui-primary-border);
+    color: var(--ui-primary-ink);
+  }
+
+  /* Inspector panel becomes a smooth slide-up bottom sheet */
+  .mobile-inspector-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 54;
+    background: rgba(16, 20, 15, 0.48);
+  }
+  .contextual-inspector-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    max-height: 76dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--shadow-lg);
+    padding: 4px 16px max(20px, env(safe-area-inset-bottom));
+    z-index: 55;
+    transform: translateY(105%);
+    transition: transform 220ms var(--ease-snap);
+    pointer-events: none;
+  }
+  .contextual-inspector-panel.is-sheet-open {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .mobile-sheet-grab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 22px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .mobile-sheet-bar {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+  .mobile-inspector-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .contextual-inspector-panel .panel-header {
+    height: auto;
+    margin-bottom: 10px;
+  }
+
+  /* Compare modal and error modal fit cleanly on narrow phones */
+  .compare-modal-backdrop {
+    padding: 8px;
+  }
+  .compare-modal {
+    height: 92dvh;
+    max-height: 92dvh;
+    border-radius: 14px;
+  }
+  .compare-modal-body {
+    padding: 12px;
+  }
+  .compare-selector-row select,
+  .compare-selector-row input,
+  .compare-input-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+  .compare-table {
+    font-size: 12px;
+  }
+}
+
+/* Very small phones (<= 430px): compact icon-only Tools & tighter presets so 1/2/3 all fit with zero clip */
+@media (max-width: 430px) {
+  .mobile-tools-toggle {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mobile-tools-toggle > span {
+    display: none;
+  }
+  .diagram-workspace-toolbar .slider-pill-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .diagram-workspace-toolbar .diagram-view-switch button {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .mobile-dock-btn {
+    padding: 0 11px;
+    font-size: 12px;
+    max-width: 128px;
+  }
+  .mobile-zoom-pill button {
+    width: 30px;
+  }
+}
+
+/* Landscape phones: sleek side sheet for inspector so wide aspect ratio stays usable */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .app-shell.is-viewer .nav {
+    height: 40px;
+  }
+  .viewer-top-bar {
+    min-height: 38px;
+    padding: 4px 12px;
+  }
+  .diagram-workspace-toolbar {
+    min-height: 40px;
+    padding: 4px 10px;
+  }
+  .interactive-stage,
+  .interactive-stage.is-spatial {
+    min-height: 180px;
+  }
+  .contextual-inspector-panel {
+    top: 0;
+    left: auto;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 52vw);
+    max-height: 100dvh;
+    border-radius: 16px 0 0 16px;
+    border-top: 0;
+    border-left: 1px solid var(--border-strong);
+    transform: translateX(105%);
+  }
+  .contextual-inspector-panel.is-sheet-open {
+    transform: translateX(0);
+  }
+  .mobile-sheet-grab {
+    display: none;
+  }
 }

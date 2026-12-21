@@ -10,8 +10,10 @@ export { EXAMPLES, type CuratedExample }
 import {
   ArrowLeftIcon,
   BrandLogoIcon,
+  CloseIcon,
   ExternalLinkIcon,
   GridIcon,
+  SearchIcon,
 } from './shared/ui/Icons'
 
 import { GALLERY_MODELS } from './data/galleryModels'
@@ -185,6 +187,7 @@ function Viewer({
   const [quickSug, setQuickSug] = useState<Array<{ id: string; author?: string; pipeline_tag?: string }>>([])
   const [quickIdx, setQuickIdx] = useState(-1)
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
+  const [mobileSwitcherOpen, setMobileSwitcherOpen] = useState(false)
   const quickSearchRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -224,11 +227,12 @@ function Viewer({
     setQuickSearch('')
     setQuickIdx(-1)
     setShowSearchDropdown(false)
+    setMobileSwitcherOpen(false)
   }
 
   return (
     <main className="viewer-layout">
-      <div className="viewer-top-bar">
+      <div className={`viewer-top-bar${mobileSwitcherOpen ? ' is-mobile-switcher-open' : ''}`}>
         <div className="viewer-model-meta">
           <button type="button" className="btn-back-home" onClick={onHome} title="Return to home">
             <ArrowLeftIcon size={13} /> Models
@@ -236,6 +240,15 @@ function Viewer({
           <div className="viewer-model-title-wrap">
             <span className="viewer-model-id" title={model}>{model}</span>
           </div>
+          <button
+            type="button"
+            className="mobile-switch-model-btn"
+            aria-label={mobileSwitcherOpen ? 'Close model switcher' : 'Switch model'}
+            aria-expanded={mobileSwitcherOpen}
+            onClick={() => setMobileSwitcherOpen(v => !v)}
+          >
+            {mobileSwitcherOpen ? <CloseIcon size={14} /> : <SearchIcon size={14} />}
+          </button>
 
           <div className="quick-switcher-wrap" ref={quickSearchRef}>
             <input

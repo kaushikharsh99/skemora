@@ -46,9 +46,11 @@ import {
   ExternalLinkIcon,
   FitIcon,
   FocusIcon,
+  InspectorIcon,
   ResetIcon,
   SearchIcon,
   ShareIcon,
+  SlidersIcon,
 } from '../../shared/ui/Icons'
 
 const InferenceWalkthrough = lazy(() => import('../inference/InferenceWalkthrough'))
@@ -261,6 +263,8 @@ export default function DiagramView({ model }: { model: string }) {
   // UI Panels & Canvas Viewport
   const [showInference, setShowInference] = useState(false)
   const [showCustomRequestModal, setShowCustomRequestModal] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const shortcutDialogRef = useRef<HTMLDialogElement>(null)
   const shortcutCloseRef = useRef<HTMLButtonElement>(null)
   const shortcutTriggerRef = useRef<Element | null>(null)
@@ -329,7 +333,10 @@ export default function DiagramView({ model }: { model: string }) {
     tx: number
     ty: number
     moved: boolean
+    startedOnNode: boolean
   } | null>(null)
+  const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map())
+  const pinchRef = useRef<{ dist: number; midX: number; midY: number } | null>(null)
   const skipClick = useRef(false)
   const stage = useRef<HTMLDivElement>(null)
   const keyboardNode = useRef<string | null>(null)
@@ -688,22 +695,49 @@ export default function DiagramView({ model }: { model: string }) {
 
   const diagramWidth = layout?.width
   const diagramHeight = layout?.height
-  const fit = useCallback(() => {
+  const fit = useCallback((fitFullInsets = false) => {
     const el = stage.current
     if (!el || !diagramWidth || !diagramHeight || !el.clientWidth || !el.clientHeight) return
-    const pad = 24
+    const narrow = el.clientWidth < 768
+    const pad = narrow ? 12 : 24
     const compactScene = spatial && el.clientWidth < 600
-    const top = compactScene ? 76 : pad
-    const bottom = compactScene ? 50 : pad
-    const targetScale = Math.max(0.08, Math.min(
-      (el.clientWidth - pad * 2) / diagramWidth,
-      (el.clientHeight - top - bottom) / diagramHeight,
-      1,
-    ))
+    const top = compactScene ? 82 : pad
+    const bottom = compactScene ? 64 : narrow ? 78 : pad
+
+    // On narrow phones/tablets, avoid shrinking the entire diagram to microscopic dust when wide side insets exist:
+    // frame the core root spine nodes cleanly at a legible zoom (the Fit button can still show the full width).
+    let targetW = diagramWidth
+    let targetH = diagramHeight
+    let originX = 0
+    let originY = 0
+    if (narrow && !spatial && !fitFullInsets && layout && layout.rootNodes.length > 0 && diagramWidth > 860) {
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+      for (const n of layout.rootNodes) {
+        minX = Math.min(minX, n.leftX)
+        minY = Math.min(minY, n.topY)
+        maxX = Math.max(maxX, n.rightX)
+        maxY = Math.max(maxY, n.bottomY)
+      }
+      if (Number.isFinite(minX) && maxX > minX && maxY > minY) {
+        const marginX = 160
+        const marginY = 56
+        originX = Math.max(0, minX - marginX)
+        originY = Math.max(0, minY - marginY)
+        targetW = Math.min(diagramWidth - originX, maxX - minX + marginX * 1.4)
+        targetH = Math.min(diagramHeight - originY, maxY - minY + marginY * 2)
+      }
+    }
+
+    const availW = Math.max(120, el.clientWidth - pad * 2)
+    const availH = Math.max(120, el.clientHeight - top - bottom)
+    const targetScale = Math.max(0.08, Math.min(availW / targetW, availH / targetH, 1))
     setScale(targetScale)
-    setTx((el.clientWidth - diagramWidth * targetScale) / 2)
-    setTy(top + (el.clientHeight - top - bottom - diagramHeight * targetScale) / 2)
-  }, [diagramWidth, diagramHeight, spatial])
+    setTx((el.clientWidth - targetW * targetScale) / 2 - originX * targetScale)
+    setTy(top + (availH - targetH * targetScale) / 2 - originY * targetScale)
+  }, [diagramWidth, diagramHeight, spatial, layout])
 
   // Fit ONLY on initial model load, 2D <-> 3D view switch, or Focus Mode entry/exit — preserve pan/zoom on Inspector/Banner resize!
   useEffect(() => {
@@ -777,9 +811,27 @@ export default function DiagramView({ model }: { model: string }) {
 
   const onDown = (e: React.PointerEvent) => {
     if (spatial) return
-    if (e.button !== 0 || !e.isPrimary || (e.target as Element).closest('button')) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if ((e.target as Element).closest('button')) return
+
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (activePointers.current.size === 2) {
+      const [p1, p2] = Array.from(activePointers.current.values())
+      const rect = e.currentTarget.getBoundingClientRect()
+      pinchRef.current = {
+        dist: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        midX: (p1.x + p2.x) / 2 - rect.left,
+        midY: (p1.y + p2.y) / 2 - rect.top,
+      }
+      drag.current = null
+      skipClick.current = true
+      return
+    }
+    if (activePointers.current.size > 2) return
+
     skipClick.current = false
-    if ((e.target as Element).closest('[data-node-id]')) return
+    const startedOnNode = Boolean((e.target as Element).closest('[data-node-id]'))
+    if (startedOnNode && e.pointerType === 'mouse') return
     drag.current = {
       pointerId: e.pointerId,
       x: e.clientX,
@@ -787,17 +839,48 @@ export default function DiagramView({ model }: { model: string }) {
       tx: txRef.current,
       ty: tyRef.current,
       moved: false,
+      startedOnNode,
     }
   }
 
   const onMove = (e: React.PointerEvent) => {
+    if (activePointers.current.has(e.pointerId)) {
+      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    }
+
+    if (activePointers.current.size === 2 && pinchRef.current) {
+      const [p1, p2] = Array.from(activePointers.current.values())
+      const rect = e.currentTarget.getBoundingClientRect()
+      const nextDist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y))
+      const nextMidX = (p1.x + p2.x) / 2 - rect.left
+      const nextMidY = (p1.y + p2.y) / 2 - rect.top
+      const prev = pinchRef.current
+      const factor = nextDist / prev.dist
+      pinchRef.current = { dist: nextDist, midX: nextMidX, midY: nextMidY }
+
+      const prevScale = scaleRef.current
+      const nextScale = Math.min(6, Math.max(0.08, prevScale * factor))
+      const ratio = nextScale / prevScale
+      scaleRef.current = nextScale
+      setScale(nextScale)
+      setTx(prevTx => nextMidX - (prev.midX - prevTx) * ratio)
+      setTy(prevTy => nextMidY - (prev.midY - prevTy) * ratio)
+      skipClick.current = true
+      return
+    }
+
     const start = drag.current
     if (!start || start.pointerId !== e.pointerId) return
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
+    const threshold = start.startedOnNode ? 8 : 5
     if (!start.moved) {
-      if (Math.hypot(dx, dy) < 5) return
-      e.currentTarget.setPointerCapture(e.pointerId)
+      if (Math.hypot(dx, dy) < threshold) return
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // Ignore synthetic pointers without capture support
+      }
       start.moved = true
       skipClick.current = true
     }
@@ -807,6 +890,10 @@ export default function DiagramView({ model }: { model: string }) {
   }
 
   const endDrag = (e: React.PointerEvent) => {
+    activePointers.current.delete(e.pointerId)
+    if (activePointers.current.size < 2) {
+      pinchRef.current = null
+    }
     if (drag.current?.pointerId === e.pointerId) {
       drag.current = null
     }
@@ -1442,7 +1529,10 @@ export default function DiagramView({ model }: { model: string }) {
         </Suspense>
       )}
       {/* Top Toolbar */}
-      <div className="diagram-workspace-toolbar" role="toolbar" aria-label="Diagram Controls">
+      <div className={`diagram-workspace-toolbar${mobileToolsOpen ? ' is-mobile-tools-open' : ''}`} role="toolbar" aria-label="Diagram Controls">
+        {mobileToolsOpen && (
+          <div className="mobile-tools-backdrop" onClick={() => setMobileToolsOpen(false)} aria-hidden="true" />
+        )}
         {/* Left: View Switch, Tour, Detail Modes, Stage/Layer Pickers, Search */}
         <div className="toolbar-left-group">
           <div className="slider-pills diagram-view-switch" role="group" aria-label="Diagram view">
@@ -1622,8 +1712,26 @@ export default function DiagramView({ model }: { model: string }) {
           </div>
         </div>
 
+        {/* Mobile Tools toggle button (hidden on desktop) */}
+        <button
+          type="button"
+          className={`toolbar-btn mobile-tools-toggle${mobileToolsOpen ? ' is-active' : ''}`}
+          aria-label={mobileToolsOpen ? 'Close tools menu' : 'Open diagram tools'}
+          aria-expanded={mobileToolsOpen}
+          onClick={() => setMobileToolsOpen(v => !v)}
+        >
+          {mobileToolsOpen ? <CloseIcon size={14} /> : <SlidersIcon size={14} />}
+          <span>Tools</span>
+        </button>
+
         {/* Right: Viewport Controls, Compare, Share & Export Menu */}
         <div className="toolbar-right-group">
+          <div className="mobile-tools-header">
+            <strong>Diagram tools</strong>
+            <button type="button" className="btn-close-panel" aria-label="Close tools" onClick={() => setMobileToolsOpen(false)}>
+              <CloseIcon size={14} />
+            </button>
+          </div>
           {spec && (
             <button
               type="button"
@@ -1670,9 +1778,10 @@ export default function DiagramView({ model }: { model: string }) {
             className="toolbar-btn toolbar-icon-only"
             onClick={() => {
               if (spatial) setReset3dTrigger(n => n + 1)
-              else fit()
+              else fit(true)
+              setMobileToolsOpen(false)
             }}
-            title={spatial ? 'Reset 3D camera (R)' : 'Fit to screen'}
+            title={spatial ? 'Reset 3D camera (R)' : 'Fit entire diagram'}
             aria-label={spatial ? 'Reset 3D camera' : 'Fit to screen'}
           >
             <FitIcon size={14} />
@@ -1901,7 +2010,7 @@ export default function DiagramView({ model }: { model: string }) {
             />
           )}
 
-          {/* Prominent floating canvas CTA matching mockup style */}
+          {/* Prominent floating canvas CTA (desktop) */}
           <button
             type="button"
             className="stage-live-cta"
@@ -1918,12 +2027,76 @@ export default function DiagramView({ model }: { model: string }) {
             </svg>
             <span>Watch Live Explanation</span>
           </button>
+
+          {/* Thumb-friendly bottom action dock (mobile/tablet only) */}
+          <div className="mobile-stage-dock" onPointerDown={e => e.stopPropagation()}>
+            {!spatial && (
+              <div className="mobile-zoom-pill" role="group" aria-label="Canvas zoom">
+                <button type="button" aria-label="Zoom out" onClick={() => zoomFromCenter(1 / 1.25)}>{'\u2212'}</button>
+                <button type="button" aria-label="Fit diagram" onClick={() => fit(false)}>
+                  <FitIcon size={13} />
+                </button>
+                <button type="button" aria-label="Zoom in" onClick={() => zoomFromCenter(1.25)}>+</button>
+              </div>
+            )}
+            <button
+              type="button"
+              className={`mobile-dock-btn${inspectorOpen ? ' is-active' : ''}`}
+              aria-expanded={inspectorOpen}
+              onClick={() => {
+                setMobileToolsOpen(false)
+                setInspectorOpen(v => !v)
+              }}
+            >
+              <InspectorIcon size={14} />
+              <span>{selectedNode ? selectedNode.label : 'Details'}</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-dock-btn is-primary"
+              onClick={e => {
+                setInspectorOpen(false)
+                setMobileToolsOpen(false)
+                tourTriggerRef.current = e.currentTarget
+                setShowInference(true)
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2.5 1.5v9L10.5 6z" fill="currentColor" />
+              </svg>
+              <span>Watch Live</span>
+            </button>
+          </div>
         </div>
 
-        {/* Always-Visible Inspector Panel */}
-        <aside className="panel contextual-inspector-panel">
+        {inspectorOpen && (
+          <div
+            className="mobile-inspector-backdrop"
+            onClick={() => setInspectorOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Always-Visible on Desktop; Collapsible Bottom Sheet on Mobile/Tablet */}
+        <aside className={`panel contextual-inspector-panel${inspectorOpen ? ' is-sheet-open' : ''}`}>
+          <button
+            type="button"
+            className="mobile-sheet-grab"
+            aria-label="Close architecture details"
+            onClick={() => setInspectorOpen(false)}
+          >
+            <span className="mobile-sheet-bar" aria-hidden="true" />
+          </button>
           <div className="panel-header">
             <h3>{selectedNode ? selectedNode.label : 'Architecture'}</h3>
+            <button
+              type="button"
+              className="btn-close-panel mobile-inspector-close"
+              aria-label="Close details sheet"
+              onClick={() => setInspectorOpen(false)}
+            >
+              <CloseIcon size={15} />
+            </button>
           </div>
 
             <div className="inspector-badges-bar">
