@@ -25,8 +25,8 @@ export const mistralAndMixtralFamily: ArchFamilyPlugin = {
     }
     return null
   },
-  buildProjector({ mt, rawCfg, vision, textSpec, estimateParams }) {
-    if (mt !== 'mistral3' && mt !== 'pixtral') return null
+  buildProjector({ mt, vmt, rawCfg, vision, textSpec, estimateParams }) {
+    if (mt !== 'mistral3' && !((mt === 'pixtral' || vmt === 'pixtral') && 'spatial_merge_size' in rawCfg)) return null
     const mergeSize = rawCfg.spatial_merge_size ?? 2
     const spec: ProjectorSpec = {
       kind: 'pixtral_patch_merger',
@@ -35,9 +35,9 @@ export const mistralAndMixtralFamily: ArchFamilyPlugin = {
       out_dim: textSpec.hidden_size,
       spatial_merge_size: mergeSize,
       downsample_ratio: mergeSize,
-      vision_feature_layer: null,
-      vision_feature_select_strategy: null,
-      tokens_per_image: null,
+      vision_feature_layer: rawCfg.vision_feature_layer ?? -1,
+      vision_feature_select_strategy: rawCfg.vision_feature_select_strategy ?? 'full',
+      tokens_per_image: vision.num_patches != null ? Math.floor(vision.num_patches / (mergeSize * mergeSize)) : null,
       activation: 'gelu',
       has_norm: true,
       estimated_params: 0,

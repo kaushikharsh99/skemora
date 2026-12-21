@@ -24,7 +24,7 @@ import { buildSpecAtlas } from './archetypes/llm/shared'
 import { resolveArchetypeForEvidence } from './archetypes/registry'
 import type { ArchetypeContext } from './archetypes/types'
 import { applyCustomShowcaseToSpec, resolveShowcaseSync } from './custom/registry'
-import { detectArchitectureFromEvidence } from './evidence/classifier'
+import { detectArchitectureFromEvidence, synthesizeDay0TransformerConfig } from './evidence/classifier'
 import type { CompiledModelScene, ExportRenderMode, ModelEvidence } from './evidence/types'
 import { collectDeclarativeBranches, matchDeclarativeArchitecture } from './grammar'
 import { resolveMatchingPrimitives } from './primitives/registry'
@@ -32,43 +32,6 @@ import { computeVaeDownsampleFactor } from './primitives/generative'
 import { solveDiagramLayout } from './solvers'
 import { compileBlockGraph } from './graph'
 import { buildDataProbe, directChoreography, directFlowTimeline } from './choreography'
-
-function synthesizeDay0TransformerConfig(evidence: ModelEvidence): Record<string, any> | null {
-  const alg = evidence.algebra
-  if (
-    evidence.schedule.layerCount <= 0 ||
-    !alg.hiddenSize ||
-    alg.hiddenSize <= 0 ||
-    alg.numLayers <= 0 ||
-    (!alg.numAttentionHeads && !alg.intermediateSize && !alg.inferredMla)
-  ) {
-    return null
-  }
-  const hasSsm = evidence.schedule.allTensors.some(t => /(?:linear_attn|ssm|mamba|rwkv)/i.test(t.key))
-  const modelType = alg.inferredMla
-    ? 'deepseek_v3'
-    : hasSsm
-      ? 'qwen3_next'
-      : alg.routedExperts && alg.routedExperts > 1
-        ? 'mixtral'
-        : 'llama'
-  return {
-    model_type: modelType,
-    hidden_size: alg.hiddenSize,
-    num_hidden_layers: alg.numLayers,
-    ...(alg.numAttentionHeads ? { num_attention_heads: alg.numAttentionHeads } : {}),
-    ...(alg.numKvHeads ? { num_key_value_heads: alg.numKvHeads } : {}),
-    ...(alg.headDim ? { head_dim: alg.headDim } : {}),
-    ...(alg.intermediateSize ? { intermediate_size: alg.intermediateSize } : {}),
-    vocab_size: alg.vocabSize ?? 32000,
-    ...(alg.mlpGated ? { hidden_act: 'silu' } : {}),
-    ...(alg.routedExperts && alg.routedExperts > 1
-      ? { num_local_experts: alg.routedExperts, num_experts_per_tok: alg.topK ?? 2 }
-      : {}),
-    ...(alg.kvLoraRank ? { kv_lora_rank: alg.kvLoraRank } : {}),
-    ...(alg.qLoraRank ? { q_lora_rank: alg.qLoraRank } : {}),
-  }
-}
 
 function resolveEffectiveRawConfig(evidence: ModelEvidence): Record<string, any> | null {
   if (evidence.rawConfig) return evidence.rawConfig

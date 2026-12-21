@@ -6,8 +6,10 @@ const LEGACY_THEME_KEY = 'llmviz-theme'
 
 export function savedTheme(): Theme | null {
   try {
-    const value = window.localStorage.getItem(THEME_KEY) ?? window.localStorage.getItem(LEGACY_THEME_KEY)
-    return value === 'light' || value === 'dark' ? value : null
+    const primary = window.localStorage.getItem(THEME_KEY)
+    if (primary === 'light' || primary === 'dark') return primary
+    const legacy = window.localStorage.getItem(LEGACY_THEME_KEY)
+    return legacy === 'light' || legacy === 'dark' ? legacy : null
   } catch {
     return null
   }
@@ -32,7 +34,7 @@ export function useTheme() {
     const sync = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
     const followSystem = () => { if (!preference) applyTheme(systemTheme()) }
     const storage = (event: StorageEvent) => {
-      if (event.key === THEME_KEY || event.key === null) {
+      if (event.key === THEME_KEY || event.key === LEGACY_THEME_KEY || event.key === null) {
         preference = savedTheme()
         applyTheme(preference ?? systemTheme())
       }

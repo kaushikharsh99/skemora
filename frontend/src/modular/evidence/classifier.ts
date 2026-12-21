@@ -13,7 +13,48 @@ import { getShowcaseIndexEntry, resolveShowcaseSpecSync } from '../custom/regist
 import { matchDeclarativeArchitecture } from '../grammar'
 import type { DetectionResult, ModelEvidence } from './types'
 
-export function inferArchetypeIdFromEvidence(
+export function synthesizeDay0TransformerConfig(evidence: ModelEvidence): Record<string, any> | null {
+  const alg = evidence.algebra
+  if (
+    evidence.schedule.layerCount <= 0 ||
+    !alg.hiddenSize ||
+    alg.hiddenSize <= 0 ||
+    alg.numLayers <= 0 ||
+    (!alg.numAttentionHeads && !alg.intermediateSize && !alg.inferredMla)
+  ) {
+    return null
+  }
+  const hasSsm = evidence.schedule.allTensors.some(t => /(?:linear_attn|ssm|mamba|rwkv)/i.test(t.key))
+  const modelType = alg.inferredMla
+    ? 'deepseek_v3'
+    : hasSsm
+      ? 'qwen3_next'
+      : alg.routedExperts && alg.routedExperts > 1
+        ? 'mixtral'
+        : 'llama'
+  return {
+    model_type: modelType,
+    hidden_size: alg.hiddenSize,
+    num_hidden_layers: alg.numLayers,
+    ...(alg.numAttentionHeads ? { num_attention_heads: alg.numAttentionHeads } : {}),
+    ...(alg.numKvHeads ? { num_key_value_heads: alg.numKvHeads } : {}),
+    ...(alg.headDim ? { head_dim: alg.headDim } : {}),
+    ...(alg.intermediateSize ? { intermediate_size: alg.intermediateSize } : {}),
+    vocab_size: alg.vocabSize ?? 32000,
+    ...(alg.mlpGated ? { hidden_act: 'silu' } : {}),
+    ...(alg.routedExperts && alg.routedExperts > 1
+      ? { num_local_experts: alg.routedExperts, num_experts_per_tok: alg.topK ?? 2 }
+      : {}),
+    ...(alg.kvLoraRank ? { kv_lora_rank: alg.kvLoraRank } : {}),
+    ...(alg.qLoraRank ? { q_lora_rank: alg.qLoraRank } : {}),
+  }
+}
+
+function hasSsmEvidence(evidence: ModelEvidence): boolean {
+  return evidence.schedule.allTensors.some(t => /(?:linear_attn|ssm|mamba|rwkv)/i.test(t.key))
+}
+
+function inferArchetypeIdFromEvidence(
   subfamilyId: string,
   domainFamily: string,
   usesNative: boolean,
@@ -53,7 +94,7 @@ export function inferArchetypeIdFromEvidence(
 
   if (domainFamily === 'text') {
     if (
-      evidence.schedule.pattern === 'periodic_cycle' ||
+      (evidence.schedule.pattern === 'periodic_cycle' && hasSsmEvidence(evidence)) ||
       sub.includes('hybrid') ||
       sub.includes('ssm') ||
       sub.includes('mamba') ||
@@ -72,7 +113,6 @@ export function inferArchetypeIdFromEvidence(
 }
 
 export function detectArchitectureFromEvidence(evidence: ModelEvidence): DetectionResult {
-  const alg = evidence.algebra
   const hasExplicitCfgStructure = Boolean(
     evidence.rawConfig?.hidden_size ||
       evidence.rawConfig?.d_model ||
@@ -85,27 +125,7 @@ export function detectArchitectureFromEvidence(evidence: ModelEvidence): Detecti
       evidence.modelIndex ||
       Object.keys(evidence.subConfigs).length > 0,
   )
-  const day0AlgebraCfg =
-    !hasExplicitCfgStructure &&
-    evidence.schedule.layerCount > 0 &&
-    alg.hiddenSize &&
-    alg.numLayers > 0 &&
-    (alg.numAttentionHeads || alg.intermediateSize || alg.inferredMla)
-      ? {
-          model_type: alg.inferredMla
-            ? 'deepseek_v3'
-            : alg.routedExperts && alg.routedExperts > 1
-              ? 'mixtral'
-              : 'llama',
-          hidden_size: alg.hiddenSize,
-          num_hidden_layers: alg.numLayers,
-          ...(alg.numAttentionHeads ? { num_attention_heads: alg.numAttentionHeads } : {}),
-          ...(alg.numKvHeads ? { num_key_value_heads: alg.numKvHeads } : {}),
-          ...(alg.headDim ? { head_dim: alg.headDim } : {}),
-          ...(alg.intermediateSize ? { intermediate_size: alg.intermediateSize } : {}),
-          vocab_size: alg.vocabSize ?? 32000,
-        }
-      : null
+  const day0AlgebraCfg = !hasExplicitCfgStructure ? synthesizeDay0TransformerConfig(evidence) : null
 
   const effectiveCfg =
     day0AlgebraCfg
@@ -152,6 +172,8 @@ export function detectArchitectureFromEvidence(evidence: ModelEvidence): Detecti
   ]
 
   const isCustom = Boolean(customSpec?.isCustomCurated)
+  const resolvedConfidence =
+    day0AlgebraCfg && classification.confidence === 'explicit' ? 'tensor_signature' : classification.confidence
   return {
     level: isCustom ? 'custom' : matchedEntry ? 'subfamily' : 'archetype',
     archetypeId,
@@ -160,7 +182,7 @@ export function detectArchitectureFromEvidence(evidence: ModelEvidence): Detecti
     domainFamily: classification.domainFamily,
     ...(showcaseHit ? { customShowcaseId: showcaseHit.id } : {}),
     ...(declHit ? { declarativeArchId: declHit.id } : {}),
-    confidence: classification.confidence,
+    confidence: resolvedConfidence,
     classification,
     perLayerSchedule: fusedSchedule,
     customSpec: customSpec ?? null,

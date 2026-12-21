@@ -156,7 +156,14 @@ export async function fetchShardHeader(
           await cancelAndAbortResponse(restRes, restLink.controller)
           return null
         }
-        jsonBuf = await restRes.arrayBuffer()
+        const restRaw = await restRes.arrayBuffer()
+        const restRange = restRes.headers?.get?.('content-range') ?? ''
+        const startsAtZero = restRes.status === 200 || /^bytes\s+0-/i.test(restRange)
+        jsonBuf = startsAtZero && restRaw.byteLength >= 8 + headerLength
+          ? restRaw.slice(8, 8 + headerLength)
+          : restRaw.byteLength > headerLength
+            ? restRaw.slice(0, headerLength)
+            : restRaw
       } finally {
         restLink.cleanup()
       }

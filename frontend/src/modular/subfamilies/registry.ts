@@ -39,13 +39,18 @@ export async function loadDomainSubfamilies(domain: DomainFamilyId): Promise<Sub
   if (!promise) {
     const loader = SUBFAMILY_DOMAIN_LOADERS[domain]
     if (!loader) return []
-    promise = loader().then(entries => {
-      for (const entry of entries) {
-        RICH_BY_ID.set(entry.id, entry)
-      }
-      MERGED_CACHE = null
-      return entries
-    })
+    promise = loader()
+      .then(entries => {
+        for (const entry of entries) {
+          RICH_BY_ID.set(entry.id, entry)
+        }
+        MERGED_CACHE = null
+        return entries
+      })
+      .catch(err => {
+        DOMAIN_PROMISES.delete(domain)
+        throw err
+      })
     DOMAIN_PROMISES.set(domain, promise)
   }
   return promise
@@ -101,7 +106,18 @@ export async function preloadSubfamiliesForEvidence(params: {
     if (lib && entry.libraryNames?.some(l => l.toLowerCase() === lib)) {
       domainsToLoad.add(entry.domainFamily)
     }
-    if (entry.repoKeywords?.some(k => lowId.includes(k.toLowerCase()))) {
+    if (entry.configKeys?.length && entry.configKeys.some(k => k in cfg)) {
+      domainsToLoad.add(entry.domainFamily)
+    }
+    if (
+      entry.repoKeywords?.some(k => {
+        const kw = k.toLowerCase()
+        if (kw.length <= 4) {
+          return new RegExp(`(?:^|[^a-z0-9])${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`).test(lowId)
+        }
+        return lowId.includes(kw)
+      })
+    ) {
       domainsToLoad.add(entry.domainFamily)
     }
   }

@@ -1393,7 +1393,7 @@ def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainCl
     heads = _resolve_scalar_or_last_int(_get(raw_cfg, "num_attention_heads", "encoder_attention_heads", "num_heads", "n_head", default=vc.get("num_attention_heads") or tc.get("num_attention_heads") or max(1, round(hidden / 64)))) or 8
     head_dim = max(1, round(hidden / max(1, heads)))
     inter = _resolve_scalar_or_last_int(_get(raw_cfg, "intermediate_size", "encoder_ffn_dim", "d_ff", "ffn_dim", default=hidden * 4)) or (hidden * 4)
-    vocab_raw = _get(raw_cfg, "vocab_size", "num_classes", "num_labels")
+    vocab_raw = _get(raw_cfg, "vocab_size")
     vocab = int(vocab_raw) if isinstance(vocab_raw, int) and vocab_raw > 0 else None
     est = max(1, layers * (4 * hidden * hidden + 2 * hidden * inter) + (vocab or 0) * hidden)
     modality = "vlm" if entry["domainFamily"] == "multimodal" else ("vision" if entry["domainFamily"] == "vision" else "encoder_only")

@@ -118,7 +118,15 @@ async function fetchShardHeaderMeta(
     try { await jsonRes.body?.cancel?.() } catch { /* ignore */ }
     throw new Error(`Unsafe unranged HTTP 200 stream refused for ${url}`)
   }
-  const jsonText = new TextDecoder('utf-8').decode(await jsonRes.arrayBuffer())
+  const jsonRaw = new Uint8Array(await jsonRes.arrayBuffer())
+  const contentRange = jsonRes.headers?.get?.('content-range') ?? ''
+  const startsAtZero = jsonRes.status === 200 || /^bytes\s+0-/i.test(contentRange)
+  const jsonSlice = startsAtZero && jsonRaw.byteLength >= 8 + headerLen
+    ? jsonRaw.subarray(8, 8 + headerLen)
+    : jsonRaw.byteLength > headerLen
+      ? jsonRaw.subarray(0, headerLen)
+      : jsonRaw
+  const jsonText = new TextDecoder('utf-8').decode(jsonSlice)
   return extractMetaFromSafeTensorsHeader(JSON.parse(jsonText))
 }
 
@@ -304,6 +312,13 @@ export function selectProbeShards(schedule: BlockScheduleIR, maxShards = 4): str
 
   const headRec = schedule.globalTensors.find(t => /(?:lm_head|proj_out|classifier)/i.test(t.key))
   add(headRec?.shard)
+
+  if (picked.length === 0) {
+    for (const rec of schedule.allTensors) {
+      add(rec.shard)
+      if (picked.length >= maxShards) break
+    }
+  }
   return picked
 }
 
@@ -333,10 +348,11 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     const tensorMeta: Record<string, TensorShapeMeta> = {}
     for (const t of localBundle.inventory.tensors) {
       weightMap[t.name] = t.shard
-      if (t.shape && t.shape.length > 0) {
+      if (Array.isArray(t.shape)) {
         tensorMeta[t.name] = { shape: t.shape, dtype: t.dtype ?? 'BF16' }
       }
     }
+    const localShards = Array.from(new Set(localBundle.inventory.tensors.map(t => t.shard).filter(Boolean)))
     const schedule = parseBlockSchedule(weightMap, tensorMeta, 'local')
     const subConfigs: Record<string, Record<string, any>> = {}
     if (localBundle.rawConfig?.vision_config) subConfigs.vision_config = localBundle.rawConfig.vision_config
@@ -353,7 +369,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
       safeTensorsSource: localBundle.inventory.tensors.length > 0 ? 'local' : 'none',
       weightMap,
       tensorMeta,
-      probedShards: localBundle.inventory.tensors.length > 0 ? ['local.safetensors'] : [],
+      probedShards: localShards,
       inventory: localBundle.inventory,
       schedule,
       algebra,
@@ -707,6 +723,7 @@ export async function probeLayerShardIntoEvidence(
   const fetchFn = options.fetchFn ?? fetch
   // Changing the revision requires loading its weight map first.
   const pinned = evidence.revision ?? evidence.inventory.coverage?.modelRevision
+  if (evidence.repoId.startsWith('local/') || evidence.safeTensorsSource === 'local') return evidence
   if (pinned != null && options.revision != null && options.revision !== pinned) return evidence
   const rev = pinned ?? options.revision ?? 'main'
   const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${targetShard}`
