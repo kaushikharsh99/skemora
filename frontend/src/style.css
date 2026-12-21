@@ -6,7 +6,7 @@
   box-sizing: border-box;
 }
 
-/* Core theme tokens live in src/styles/theme.css (Tensor Specimen Design System). */
+/* Core theme tokens live in src/styles/theme.css (Archival Paper & Moss Design System). */
 :root {
   color-scheme: light;
 }

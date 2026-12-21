@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   GALLERY_CATEGORIES,
+  GALLERY_COLLECTIONS,
   GALLERY_MODELS,
+  matchesGalleryCollection,
   type GalleryCategory,
+  type GalleryCollectionId,
   type GalleryModelItem,
 } from '../data/galleryModels'
 import {
@@ -15,11 +18,22 @@ import {
 interface GalleryPageProps {
   onSelect: (id: string, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3 }) => void
   onHome: () => void
+  cleanModelId?: (raw: string) => string | null
 }
 
-export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
+function defaultCleanRepoId(raw: string): string | null {
+  const s = raw.trim().replace(/^https?:\/\/huggingface\.co\//i, '').replace(/\/+$/, '')
+  const parts = s.split('/')
+  if (parts.length === 2 && parts[0] && parts[1]) return `${parts[0]}/${parts[1]}`
+  return null
+}
+
+export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCleanRepoId }: GalleryPageProps) {
   const [category, setCategory] = useState<GalleryCategory | 'all'>('all')
+  const [collection, setCollection] = useState<GalleryCollectionId | null>(null)
   const [query, setQuery] = useState('')
+  const [customRepo, setCustomRepo] = useState('')
+  const [customErr, setCustomErr] = useState('')
 
   const counts = useMemo(() => {
     const map = new Map<string, number>()
@@ -30,9 +44,18 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
     return map
   }, [])
 
+  const collectionCounts = useMemo(() => {
+    const map = new Map<GalleryCollectionId, number>()
+    for (const col of GALLERY_COLLECTIONS) {
+      map.set(col.id, GALLERY_MODELS.filter(m => matchesGalleryCollection(m, col.id)).length)
+    }
+    return map
+  }, [])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return GALLERY_MODELS.filter(m => {
+      if (collection && !matchesGalleryCollection(m, collection)) return false
       if (category !== 'all' && m.category !== category) return false
       if (!q) return true
       return (
@@ -43,9 +66,12 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
         m.mechanism.toLowerCase().includes(q)
       )
     })
-  }, [category, query])
+  }, [category, collection, query])
 
   const featuredModels = useMemo(() => GALLERY_MODELS.filter(m => m.featured), [])
+  const activeCollectionObj = collection
+    ? GALLERY_COLLECTIONS.find(c => c.id === collection) ?? null
+    : null
 
   const launchModel = (m: GalleryModelItem, viewOverride?: '2d' | '3d') => {
     onSelect(m.id, {
@@ -53,6 +79,28 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
       preset: m.defaultPreset,
     })
   }
+
+  const toggleCollection = (id: GalleryCollectionId) => {
+    setCategory('all')
+    setCollection(prev => (prev === id ? null : id))
+  }
+
+  const submitCustomRepo = (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleaned = cleanModelId(customRepo)
+    if (!cleaned) {
+      setCustomErr('Enter a valid Hugging Face repo ID (org/model) or URL.')
+      return
+    }
+    setCustomErr('')
+    onSelect(cleaned)
+  }
+
+  const dirTitle = activeCollectionObj
+    ? activeCollectionObj.title
+    : category === 'all'
+      ? 'All verified architectures'
+      : GALLERY_CATEGORIES.find(c => c.id === category)?.label
 
   return (
     <main className="gallery-page">
@@ -63,15 +111,25 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
               <ArrowLeftIcon size={14} /> Home
             </button>
             <h1>Model gallery</h1>
-            <p>
-              Pick a verified Hugging Face architecture across dense LLMs, MoE, encoders, vision backbones, VLMs, diffusion pipelines, audio codecs, and spatial models, or paste your own repo ID.
+            <p className="gallery-hero-lead">
+              Browse curated checkpoints across dense LLMs, sparse MoE, vision backbones, VLMs, diffusion pipelines, audio codecs, and spatial models.
             </p>
+            <div className="gallery-inline-stats" aria-label="Catalog coverage">
+              <span><strong>{GALLERY_MODELS.length}</strong> checkpoints</span>
+              <span className="gallery-stat-sep" aria-hidden="true">/</span>
+              <span><strong>18</strong> families</span>
+              <span className="gallery-stat-sep" aria-hidden="true">/</span>
+              <span><strong>268</strong> subfamilies</span>
+            </div>
+          </div>
+
+          <div className="gallery-hero-search-col">
             <div className="gallery-search-box">
               <SearchIcon size={16} className="gallery-search-icon" />
               <input
                 type="search"
                 aria-label="Filter model gallery"
-                placeholder="Search models or orgs"
+                placeholder="Search models, orgs, or mechanisms"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -86,30 +144,57 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
                 </button>
               )}
             </div>
-          </div>
-
-          <div className="gallery-hero-summary">
-            <div className="gallery-stat-chip">
-              <strong>{GALLERY_MODELS.length}</strong>
-              <span>Verified checkpoints</span>
-            </div>
-            <div className="gallery-stat-chip">
-              <strong>18</strong>
-              <span>Model families</span>
-            </div>
-            <div className="gallery-stat-chip">
-              <strong>268</strong>
-              <span>Subfamilies</span>
-            </div>
+            <p className="gallery-search-hint">
+              Try <code>MLA</code>, <code>Qwen3</code>, <code>DeltaNet</code>, <code>U-Net</code>, or <code>RVQ</code>
+            </p>
           </div>
         </div>
       </section>
 
       <div className="gallery-content">
-        {/* Category Pill Bar */}
+        {/* Simple Curated Collections Strip (1 click filters the grid) */}
+        <section className="gallery-collections" aria-label="Curated collections">
+          <div className="gallery-section-head">
+            <h2>Collections</h2>
+            {collection ? (
+              <button
+                type="button"
+                className="gallery-clear-link"
+                onClick={() => setCollection(null)}
+              >
+                Show all models
+              </button>
+            ) : (
+              <span>Pick a family to focus</span>
+            )}
+          </div>
+          <div className="gallery-collection-row">
+            {GALLERY_COLLECTIONS.map(col => {
+              const active = collection === col.id
+              return (
+                <button
+                  key={col.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`gallery-collection-card is-${col.role}${active ? ' is-active' : ''}`}
+                  onClick={() => toggleCollection(col.id)}
+                >
+                  <div className="gallery-collection-top">
+                    <span className={`gallery-role-dot is-${col.role}`} aria-hidden="true" />
+                    <strong>{col.title}</strong>
+                    <span className="gallery-collection-count">{collectionCounts.get(col.id) ?? 0}</span>
+                  </div>
+                  <small>{col.note}</small>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Category Pill Bar (single scrollable row on mobile) */}
         <div className="gallery-filter-bar" role="tablist" aria-label="Filter gallery by architecture category">
           {GALLERY_CATEGORIES.map(cat => {
-            const active = category === cat.id
+            const active = category === cat.id && !collection
             return (
               <button
                 key={cat.id}
@@ -117,7 +202,10 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
                 role="tab"
                 aria-selected={active}
                 className={`gallery-cat-pill is-${cat.role}${active ? ' is-active' : ''}`}
-                onClick={() => setCategory(cat.id)}
+                onClick={() => {
+                  setCollection(null)
+                  setCategory(cat.id)
+                }}
               >
                 <span>{cat.label}</span>
                 <span className="gallery-cat-count">{counts.get(cat.id) ?? 0}</span>
@@ -126,22 +214,27 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
           })}
         </div>
 
-        {/* Featured Strip when browsing All with empty search */}
-        {category === 'all' && !query.trim() && (
+        {/* Featured Strip when browsing All with no collection & empty search */}
+        {category === 'all' && !collection && !query.trim() && (
           <section className="gallery-section" aria-labelledby="gallery-featured-title">
             <div className="gallery-section-head">
-              <h2 id="gallery-featured-title">Featured architectures</h2>
-              <span>6 highlights</span>
+              <h2 id="gallery-featured-title">Start here</h2>
+              <span>6 standout architectures</span>
             </div>
             <div className="gallery-featured-grid">
               {featuredModels.slice(0, 6).map(m => (
                 <article key={`feat-${m.id}`} className={`gallery-card is-featured is-${m.role}`}>
                   <div className="gallery-card-top">
-                    <span className={`gallery-badge is-${m.role}`}>{m.badge}</span>
+                    <span className={`gallery-role-label is-${m.role}`}>
+                      <span className={`gallery-role-dot is-${m.role}`} aria-hidden="true" />
+                      {m.badge}
+                    </span>
                     <span className="gallery-org">{m.org}</span>
                   </div>
-                  <h3>{m.name}</h3>
-                  <code className="gallery-repo-id">{m.id}</code>
+                  <button type="button" className="gallery-card-title-btn" onClick={() => launchModel(m)}>
+                    <h3>{m.name}</h3>
+                    <code className="gallery-repo-id">{m.id}</code>
+                  </button>
                   <p className="gallery-mechanism">{m.mechanism}</p>
                   <div className="gallery-card-actions">
                     <button type="button" className="gallery-open-btn" onClick={() => launchModel(m, '2d')}>
@@ -157,14 +250,10 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
           </section>
         )}
 
-        {/* Full Filtered Directory */}
+        {/* Full Filtered Directory (every card shows mechanism summary) */}
         <section className="gallery-section" aria-labelledby="gallery-dir-title">
           <div className="gallery-section-head">
-            <h2 id="gallery-dir-title">
-              {category === 'all'
-                ? 'All verified architectures'
-                : GALLERY_CATEGORIES.find(c => c.id === category)?.label}
-            </h2>
+            <h2 id="gallery-dir-title">{dirTitle}</h2>
             <span>{filtered.length} {filtered.length === 1 ? 'model' : 'models'}</span>
           </div>
 
@@ -178,6 +267,7 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
                 onClick={() => {
                   setQuery('')
                   setCategory('all')
+                  setCollection(null)
                 }}
               >
                 Reset filters
@@ -188,11 +278,17 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
               {filtered.map(m => (
                 <article key={m.id} className={`gallery-card is-${m.role}`}>
                   <div className="gallery-card-top">
-                    <span className={`gallery-badge is-${m.role}`}>{m.badge}</span>
+                    <span className={`gallery-role-label is-${m.role}`}>
+                      <span className={`gallery-role-dot is-${m.role}`} aria-hidden="true" />
+                      {m.badge}
+                    </span>
                     <span className="gallery-org">{m.org}</span>
                   </div>
-                  <h3>{m.name}</h3>
-                  <code className="gallery-repo-id">{m.id}</code>
+                  <button type="button" className="gallery-card-title-btn" onClick={() => launchModel(m)}>
+                    <h3>{m.name}</h3>
+                    <code className="gallery-repo-id">{m.id}</code>
+                  </button>
+                  <p className="gallery-mechanism">{m.mechanism}</p>
                   <div className="gallery-card-actions">
                     <button type="button" className="gallery-open-btn" onClick={() => launchModel(m)}>
                       Open <ArrowRightIcon size={12} />
@@ -207,9 +303,29 @@ export default function GalleryPage({ onSelect, onHome }: GalleryPageProps) {
           )}
         </section>
 
-        <p className="gallery-footnote">
-          Showing {GALLERY_MODELS.length} popular checkpoints from Skemora&apos;s verified 18-family, 268-subfamily engine. Any public Hugging Face checkpoint can also be pasted directly into the search bar on the homepage.
-        </p>
+        {/* Direct Custom HF Repo Bar */}
+        <section className="gallery-custom-bar" aria-label="Open any Hugging Face repository">
+          <div className="gallery-custom-copy">
+            <strong>Don&apos;t see your checkpoint?</strong>
+            <span>Paste any public Hugging Face repo ID or URL to inspect its headers directly.</span>
+          </div>
+          <form className="gallery-custom-form" onSubmit={submitCustomRepo}>
+            <input
+              type="text"
+              aria-label="Custom Hugging Face repository ID"
+              placeholder="org/model or HF URL"
+              value={customRepo}
+              onChange={e => {
+                setCustomRepo(e.target.value)
+                setCustomErr('')
+              }}
+            />
+            <button type="submit" className="gallery-open-btn">
+              Inspect <ArrowRightIcon size={13} />
+            </button>
+          </form>
+          {customErr && <p className="gallery-custom-err" role="alert">{customErr}</p>}
+        </section>
       </div>
     </main>
   )

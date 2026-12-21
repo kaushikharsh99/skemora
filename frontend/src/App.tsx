@@ -158,7 +158,7 @@ export default function App() {
       {model ? (
         <Viewer model={model} onSelectModel={selectModel} onHome={() => selectModel(null)} />
       ) : view === 'gallery' ? (
-        <GalleryPage onSelect={selectModel} onHome={() => selectModel(null)} />
+        <GalleryPage onSelect={selectModel} onHome={() => selectModel(null)} cleanModelId={cleanModelId} />
       ) : view === 'theme' ? (
         <ThemePage onHome={() => selectModel(null)} />
       ) : (

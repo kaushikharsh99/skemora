@@ -31,6 +31,71 @@ export interface GalleryModelItem {
   defaultPreset?: 1 | 2 | 3
 }
 
+export type GalleryCollectionId =
+  | 'qwen'
+  | 'deepseek_moe'
+  | 'vision_vlm'
+  | 'diffusion'
+  | 'audio_spatial'
+
+export interface GalleryCollection {
+  id: GalleryCollectionId
+  title: string
+  note: string
+  role: GalleryRoleColor
+}
+
+export const GALLERY_COLLECTIONS: GalleryCollection[] = [
+  {
+    id: 'qwen',
+    title: 'Qwen series',
+    note: 'Dense QK-Norm, DeltaNet hybrids, sparse MoE & VLMs',
+    role: 'weight',
+  },
+  {
+    id: 'deepseek_moe',
+    title: 'DeepSeek & MoE',
+    note: 'MLA latent compression and sparse routed experts',
+    role: 'agg',
+  },
+  {
+    id: 'vision_vlm',
+    title: 'Vision & VLMs',
+    note: 'ViT, SigLIP, ConvNeXt, SAM, Qwen-VL & LLaVA',
+    role: 'vision',
+  },
+  {
+    id: 'diffusion',
+    title: 'Diffusion & video',
+    note: 'FLUX.1 MMDiT, SDXL, SD 1.5, LTX-Video & VAE',
+    role: 'adapter',
+  },
+  {
+    id: 'audio_spatial',
+    title: 'Audio & spatial',
+    note: 'Whisper, WavLM, MusicGen, ChatTTS, Chronos & 3D',
+    role: 'act',
+  },
+]
+
+export function matchesGalleryCollection(
+  item: GalleryModelItem,
+  collectionId: GalleryCollectionId,
+): boolean {
+  switch (collectionId) {
+    case 'qwen':
+      return item.org === 'Qwen'
+    case 'deepseek_moe':
+      return item.category === 'moe'
+    case 'vision_vlm':
+      return item.category === 'vision' || item.category === 'vlm'
+    case 'diffusion':
+      return item.category === 'diffusion'
+    case 'audio_spatial':
+      return item.category === 'audio' || item.category === 'science'
+  }
+}
+
 export const GALLERY_CATEGORIES: { id: GalleryCategory | 'all'; label: string; role: GalleryRoleColor }[] = [
   { id: 'all', label: 'All Models', role: 'io' },
   { id: 'llm', label: 'LLMs', role: 'weight' },

@@ -420,8 +420,8 @@
 }
 
 .studio-search:focus-within {
-  border-color: var(--tensor-weight);
-  box-shadow: 0 3px 0 rgba(82, 123, 238, 0.25), 0 0 0 4px rgba(82, 123, 238, 0.14);
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 3px var(--ui-primary-soft);
 }
 
 .studio-search-icon {
@@ -1349,8 +1349,8 @@
 
 .gallery-search-box input:focus {
   outline: none;
-  border-color: var(--tensor-weight);
-  box-shadow: 0 0 0 3px rgba(82, 123, 238, 0.16);
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 3px var(--ui-primary-soft);
 }
 
 .gallery-search-clear {
