@@ -97,6 +97,13 @@ export default function CustomModelRequestModal({
 
   const modalRef = useRef<HTMLDivElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -204,7 +211,11 @@ export default function CustomModelRequestModal({
     try {
       await navigator.clipboard.writeText(`${issueTitle}\n\n${issueBody}`)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2200)
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 2200)
     } catch {
       // Clipboard fallback ignored if blocked in non-HTTPS test context
     }

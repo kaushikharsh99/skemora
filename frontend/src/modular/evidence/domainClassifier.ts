@@ -316,7 +316,15 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
   } => {
     const famMeta = getDomainFamilyMeta(opts.entry?.domainFamily ?? opts.family)
     const entry = opts.entry
-    const isStructural = Boolean(opts.forceStructural) || (!entry && hasStructuralTensors && !rawCfg?.hidden_size)
+    const hasAnyHidden = Boolean(
+      rawCfg?.hidden_size ||
+        rawCfg?.d_model ||
+        rawCfg?.n_embd ||
+        (rawCfg?.text_config &&
+          typeof rawCfg.text_config === 'object' &&
+          (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd)),
+    )
+    const isStructural = Boolean(opts.forceStructural) || (!entry && hasStructuralTensors && !hasAnyHidden)
     const inspectionMode: DomainClassification['inspectionMode'] =
       isStructural
         ? 'structural_checkpoint_tree'
@@ -548,7 +556,16 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
           family: modEntry.domainFamily,
           confidence: 'manifest',
           evidence: [`curated showcase (${showcaseHit.id}) matched ${modEntry.id}`],
-          forceStructural: hasStructuralTensors && !rawCfg?.hidden_size,
+          forceStructural:
+            hasStructuralTensors &&
+            !(
+              rawCfg?.hidden_size ||
+              rawCfg?.d_model ||
+              rawCfg?.n_embd ||
+              (rawCfg?.text_config &&
+                typeof rawCfg.text_config === 'object' &&
+                (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd))
+            ),
         })
       }
     }
@@ -642,7 +659,16 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
           family: kwHit.entry.domainFamily,
           confidence: 'heuristic',
           evidence: [`repo keyword '${kwHit.kw}' + library=${libName} matched ${kwHit.entry.id}`],
-          forceStructural: hasStructuralTensors && !rawCfg?.hidden_size,
+          forceStructural:
+            hasStructuralTensors &&
+            !(
+              rawCfg?.hidden_size ||
+              rawCfg?.d_model ||
+              rawCfg?.n_embd ||
+              (rawCfg?.text_config &&
+                typeof rawCfg.text_config === 'object' &&
+                (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd))
+            ),
         })
       }
     }

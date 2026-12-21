@@ -13,17 +13,17 @@ export interface DitDetectedSpec {
 
 export function inferDitComponentKind(
   node: Pick<ConcreteTopologyNode, 'id' | 'label' | 'badge' | 'summary' | 'componentKind' | 'opKind'>,
-  subfamilyId = '',
+  _subfamilyId = '',
 ): DitBlueprintKind | null {
   if (node.componentKind === 'dit_block' || node.componentKind === 'timestep_schedule') {
     return node.componentKind
   }
-  const text = `${node.id} ${node.label} ${node.badge} ${node.summary} ${subfamilyId}`.toLowerCase()
-  if (/timestep|sinusoid|noise_sched|sigma|noise_level/.test(text)) {
+  const text = `${node.id} ${node.label} ${node.badge} ${node.summary}`.toLowerCase()
+  if (/\b(?:timestep|sinusoid|noise_sched|sigma|noise_level)\b/.test(text)) {
     return 'timestep_schedule'
   }
   if (
-    /mmdit|dit|adaln|denoising_step|flow_step/.test(text) &&
+    /\b(?:mmdit|dit|adaln|denoising_step|flow_step)\b/.test(text) &&
     (node.opKind === 'attention' || node.opKind === 'renderer' || node.opKind === 'sampler')
   ) {
     return 'dit_block'

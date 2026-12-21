@@ -1568,7 +1568,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   }, [guideOpen, webglUnavailable, mode])
 
   /* -------------------------------- Content (re)build -------------------------------- */
-  const prevSpecRef = useRef<ArchSpec | null>(null)
+  const prevModelKeyRef = useRef<string | null>(null)
   useEffect(() => {
     const eng = engineRef.current
     if (!eng) return
@@ -1585,8 +1585,9 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     eng.guideWanted = mode === 'tour' && guideOpen
     eng.panelPx = computePanelPx(eng)
     applyViewOffset(eng)
-    const modelChanged = prevSpecRef.current !== spec
-    prevSpecRef.current = spec
+    const modelKey = `${spec.name}:${spec.modality}:${spec.num_layers}`
+    const modelChanged = prevModelKeyRef.current !== modelKey
+    prevModelKeyRef.current = modelKey
     if (modelChanged || !old) {
       const box = new THREE.Box3()
       const tmp = new THREE.Box3()

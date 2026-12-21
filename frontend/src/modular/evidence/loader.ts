@@ -685,16 +685,19 @@ export async function loadModelEvidence(
   if (signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')
   }
-  const cacheKey = `${repoId}@${options.revision ?? 'main'}`
-  let promise = EVIDENCE_CACHE.get(cacheKey)
+  const useCache = !options.fetchFn
+  const cacheKey = `${repoId}@${options.revision ?? 'main'}#max=${options.maxProbeShards ?? 'default'}`
+  let promise = useCache ? EVIDENCE_CACHE.get(cacheKey) : undefined
   if (!promise) {
     // Do not pass per-caller abort signal into the shared cache promise
     const sharedOpts = { ...options, signal: undefined }
     promise = resolveEvidenceUncached(repoId, sharedOpts)
-    EVIDENCE_CACHE.set(cacheKey, promise)
-    promise.catch(() => {
-      if (EVIDENCE_CACHE.get(cacheKey) === promise) EVIDENCE_CACHE.delete(cacheKey)
-    })
+    if (useCache) {
+      EVIDENCE_CACHE.set(cacheKey, promise)
+      promise.catch(() => {
+        if (EVIDENCE_CACHE.get(cacheKey) === promise) EVIDENCE_CACHE.delete(cacheKey)
+      })
+    }
   }
   if (!signal) return promise
   return new Promise<ModelEvidence>((resolve, reject) => {

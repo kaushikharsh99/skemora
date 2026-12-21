@@ -297,7 +297,11 @@ export async function generateDiagramSvg(
 ): Promise<string> {
   const scene = await fetchCompiledScene(modelId, signal)
   if (workspaceState?.selectedLayer != null && scene.evidence.inventory.coverage.shardsNotInspected > 0) {
-    await fetchModelInventory(modelId, signal, workspaceState.selectedLayer).catch(() => null)
+    await fetchModelInventory(modelId, signal, workspaceState.selectedLayer).catch(err => {
+      if (err instanceof DOMException && err.name === 'AbortError') throw err
+      if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') throw err
+      return null
+    })
   }
   const latestScene = getCachedCompiledScene(modelId) ?? scene
   return latestScene.exportAll4Modes(workspaceState)[mode].svg

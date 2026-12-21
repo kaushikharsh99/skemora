@@ -27,7 +27,7 @@ export const DIT_BLUEPRINTS: Record<'timestep_schedule' | 'dit_block', SubStepBl
       headline: () => 'Transform frequency wave into channel scale and shift signals',
       body: (node, _ir, H) => [
         `${node.summary}`,
-        `A two-layer SiLU MLP transforms the sinusoidal basis into embedding vector t_emb of width ~${fmt(H * 4)} so every ResNet or AdaLN-Zero block can adjust normalization gain and shift for step t.`,
+        `A two-layer SiLU MLP transforms the sinusoidal basis into embedding vector t_emb matching the model hidden width (~${fmt(H)}) so every AdaLN-Zero block can adjust normalization gain and shift for step t.`,
       ],
       legend: [
         { role: 'weight', text: 'Blue time_embedding linear projections.' },
@@ -118,7 +118,7 @@ export function narrateDitStage(
 ): BlockStageNarration | null {
   const idLower = stage.id.toLowerCase()
   const titleLower = stage.title.toLowerCase()
-  if (!/dit|mmdit|adaln|timestep|sinusoid|flow_step/.test(idLower + ' ' + titleLower)) {
+  if (!/\b(?:dit|mmdit|adaln|timestep|sinusoid|flow_step)\b/.test(idLower + ' ' + titleLower)) {
     return null
   }
   if (stage.richMeta) {

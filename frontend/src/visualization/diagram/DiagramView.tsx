@@ -1581,6 +1581,7 @@ export default function DiagramView({ model }: { model: string }) {
                 <button
                   key={stg}
                   type="button"
+                  aria-pressed={activeStage === stg}
                   className={`stage-pill-btn ${activeStage === stg ? 'is-active' : ''}`}
                   onClick={() => setActiveStage(stg)}
                 >
@@ -1654,10 +1655,13 @@ export default function DiagramView({ model }: { model: string }) {
             </span>
             <input
               type="text"
+              role="combobox"
               className="component-search-input"
               aria-label="Search architecture components"
               aria-expanded={showSearchDropdown && searchMatches.length > 0}
               aria-autocomplete="list"
+              aria-controls="component-search-listbox"
+              aria-activedescendant={showSearchDropdown && searchHighlightIdx >= 0 && searchMatches[searchHighlightIdx] ? `component-search-opt-${searchHighlightIdx}` : undefined}
               placeholder="Search (q_proj, silu, norm, moe, patch)…"
               value={searchQuery}
               onChange={e => {
@@ -1691,10 +1695,11 @@ export default function DiagramView({ model }: { model: string }) {
               }}
             />
             {showSearchDropdown && searchMatches.length > 0 && (
-              <div className="component-search-dropdown" role="listbox" aria-label="Component search results">
+              <div id="component-search-listbox" className="component-search-dropdown" role="listbox" aria-label="Component search results">
                 {searchMatches.map((entry, idx) => (
                   <button
                     key={entry.node.id}
+                    id={`component-search-opt-${idx}`}
                     type="button"
                     role="option"
                     aria-selected={idx === searchHighlightIdx}

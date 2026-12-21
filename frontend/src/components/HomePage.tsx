@@ -339,7 +339,12 @@ export default function HomePage({
                 <div className="search-input-wrap">
                   <SearchIcon size={16} className="studio-search-icon" />
                   <input
+                    role="combobox"
                     aria-label="Model search"
+                    aria-expanded={showSug && sug.length > 0}
+                    aria-autocomplete="list"
+                    aria-controls="home-model-suggestions"
+                    aria-activedescendant={showSug && idx >= 0 && sug[idx] ? `home-sug-${idx}` : undefined}
                     placeholder="org/model or HF URL"
                     value={q}
                     onChange={e => {
@@ -389,10 +394,11 @@ export default function HomePage({
                 </button>
 
                 {showSug && sug.length > 0 && (
-                  <ul className="sug" role="listbox" aria-label="Model suggestions">
+                  <ul id="home-model-suggestions" className="sug" role="listbox" aria-label="Model suggestions">
                     {sug.map((s, i) => (
                       <li
                         key={s.id}
+                        id={`home-sug-${i}`}
                         role="option"
                         aria-selected={i === idx}
                         className={i === idx ? 'sel' : ''}

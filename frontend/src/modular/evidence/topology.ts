@@ -485,7 +485,12 @@ export function computeShapeAlgebra(input: {
       if (idx > maxExpertIdx) maxExpertIdx = idx
     }
     if (/shared_expert/i.test(t.key)) hasSharedExpert = true
-    if (/(?:^|\.)(?:lm_head|output)(?:\.weight)?$/i.test(t.key)) hasLmHead = true
+    if (
+      /(?:^|\.)(?:lm_head|output)(?:\.weight)?$/i.test(t.key) &&
+      !/(?:^|\.)(?:encoder|decoder)\.layers?\.\d+\./i.test(t.key)
+    ) {
+      hasLmHead = true
+    }
     if (/(?:^|\.)(?:embed_tokens|word_embeddings|wte|tok_embeddings|shared)(?:\.weight)?$/i.test(t.key)) {
       hasEmbed = true
     }
@@ -535,7 +540,7 @@ export function computeShapeAlgebra(input: {
   const qkRopeHeadDim = numVal(textCfg, 'qk_rope_head_dim')
   const kvLoraRank =
     numVal(textCfg, 'kv_lora_rank') ??
-    (kvAShape && qkRopeHeadDim
+    (kvAShape && qkRopeHeadDim && kvAShape[0] > qkRopeHeadDim
       ? kvAShape[0] - qkRopeHeadDim
       : kvAShape
         ? Math.max(1, kvAShape[0] - 64)

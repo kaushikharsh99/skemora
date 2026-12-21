@@ -523,7 +523,7 @@ def main() -> int:
 
             # 5. Search expands a collapsed q_proj ancestor and selects it in the Inspector
             page.goto(f"{base_url}?model=Qwen/Qwen3-0.6B&view=2d&preset=1", wait_until="domcontentloaded")
-            search = page.get_by_role("textbox", name="Search architecture components")
+            search = page.get_by_role("combobox", name="Search architecture components")
             search.wait_for(timeout=10000)
             page.locator("[data-node-id][role='button']").first.wait_for(timeout=10000)
             assert page.locator("[data-node-id*='q_proj'][role='button']").count() == 0

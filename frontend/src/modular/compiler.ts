@@ -136,7 +136,7 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
       text
         .replace(/\bH\/8\b/g, `H/${vaeFactor}`)
         .replace(/\bW\/8\b/g, `W/${vaeFactor}`)
-        .replace(/\b8x\b/g, `${vaeFactor}x`)
+        .replace(/\b8x(?=\s+(?:spatial|downsample|upsample|vae|latent|compress|scale))/gi, `${vaeFactor}x`)
     next.subfamilyGraph = {
       ...next.subfamilyGraph,
       nodes: next.subfamilyGraph.nodes.map(node =>
