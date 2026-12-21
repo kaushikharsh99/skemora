@@ -367,7 +367,7 @@ export function solveSpineLayout(input: LayoutSolverInput): DiagramLayout {
       id: 'ffn_magnified_inset',
       title: isMoeBlock
         ? `▲ Mixture-of-Experts (${preset === 3 ? 'Deep Operations' : 'Expanded'})`
-        : `▲ ${spec.is_gated_mlp === false ? '2-Layer MLP' : spec.activation.toLowerCase() === 'geglu' ? 'GeGLU Feed-Forward' : 'SwiGLU Feed-Forward'} (${preset === 3 ? 'Deep Operations' : 'Expanded'})`,
+        : `▲ ${spec.is_gated_mlp === false ? '2-Layer MLP' : spec.activation.toLowerCase().includes('gelu') ? 'GeGLU Feed-Forward' : 'SwiGLU Feed-Forward'} (${preset === 3 ? 'Deep Operations' : 'Expanded'})`,
     })
   }
 
@@ -462,7 +462,7 @@ export function solveSpineLayout(input: LayoutSolverInput): DiagramLayout {
   const totalHeight = hasMagnified ? Math.max(towerBottom + 120, maxInsetBottom + 90) : towerBottom
 
   const callouts: DiagramLayout['callouts'] = []
-  if (spec.vocab_size) {
+  if (spec.vocab_size && !(spec.modality === 'encoder_only' && spec.encoder_head_type !== 'masked_lm') && !spec.domainClassification?.subfamilyId?.startsWith('time_series.')) {
     callouts.push({
       x: cx + 210,
       y: Math.max(128, layoutedHead.topY - 96),
@@ -517,7 +517,7 @@ export function solveSpineLayout(input: LayoutSolverInput): DiagramLayout {
         [['context length', '']],
         [['of ', ''], [ctxStr(spec.context_length), 'accent'], [' tokens', '']],
       ],
-      targetX: usesRope(spec, state.selectedLayer) ? 58 : layoutedEmb.leftX,
+      targetX: usesRope(spec, state.selectedLayer) ? 40 : layoutedEmb.leftX,
       targetY: usesRope(spec, state.selectedLayer) ? blockStack.attnLayouted.y + blockStack.attnLayouted.height / 2 + 20 : embTop + 30,
     })
   }

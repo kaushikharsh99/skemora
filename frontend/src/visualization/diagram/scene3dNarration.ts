@@ -145,7 +145,7 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
         body: [
           `Each of the ${ed?.decoder_layers ?? spec.num_layers} decoder layers runs cross-attention where decoder hidden states form queries Q and the encoder output H_enc supplies keys K and values V.`,
           spec.vision
-            ? 'Because Florence-2 merges vision embeddings into the encoder input, H_enc carries both visual and text context.'
+            ? `Because ${spec.name} merges vision embeddings into the encoder input, H_enc carries both visual and text context.`
             : 'Encoder K/V projections are computed once from the source sequence and reused at every autoregressive decoding step.',
         ],
         legend: [{ role: 'adapter', text: 'Terracotta connector carrying encoder memory H_enc into decoder cross-attention.' }],
@@ -171,7 +171,7 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
           let full = 0
           for (let l = from; l <= to; l++) {
             if (types[l] === 'sliding_attention') sliding += 1
-            else if (types[l]) full += 1
+            else if (types[l] === 'full_attention') full += 1
           }
           if (sliding && full) facts.push(`In this range, ${sliding} layers use sliding-window attention (window ${n(spec.attention?.sliding_window)}) and ${full} use full attention, following the config's layer_types.`)
         }

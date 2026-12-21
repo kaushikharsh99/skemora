@@ -111,6 +111,9 @@ uniform vec3 uFocusCell;
 uniform float uDetail;
 uniform float uGhost;
 uniform float uOpacity;
+uniform vec3 uRuleColor;
+uniform vec3 uMaskA;
+uniform vec3 uMaskB;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -190,7 +193,7 @@ void main() {
     else if (uMask < 4.5) masked = !(qi < uMaskParam && kj < uMaskParam) && kj > qi;
     if (masked) {
       float hatch = step(0.5, fract((vUv.x - vUv.y) * cells.x * 2.5));
-      col = mix(vec3(0.89, 0.90, 0.93), vec3(0.80, 0.82, 0.86), hatch * smoothstep(4.0, 10.0, pxMin));
+      col = mix(uMaskA, uMaskB, hatch * smoothstep(4.0, 10.0, pxMin));
     }
   }
 
@@ -225,7 +228,7 @@ void main() {
   float g256y = lineAt(cc.y, fw.y, 256.0) * step(256.5, cells.y) * smoothstep(2.0, 6.0, 256.0 / fw.y);
   col = mix(col, vec3(1.0), g1 * 0.24);
   col = mix(col, vec3(1.0), max(g16x, g16y) * 0.36);
-  col = mix(col, vec3(0.85, 0.57, 0.23), max(g256x, g256y) * mix(0.18, 0.85, smoothstep(10.0, 32.0, 256.0 * pxMin)));
+  col = mix(col, uRuleColor, max(g256x, g256y) * mix(0.18, 0.85, smoothstep(10.0, 32.0, 256.0 * pxMin)));
 
   // Focused output cell.
   if (uFocusCell.z > 0.0 && front) {
@@ -236,13 +239,13 @@ void main() {
     float m = (1.0 - smoothstep(hw.x, hw.x + fw.x, d.x)) * (1.0 - smoothstep(hw.y, hw.y + fw.y, d.y));
     float ring = m * (1.0 - (1.0 - smoothstep(hw.x * 0.55, hw.x * 0.55 + fw.x, d.x)) * (1.0 - smoothstep(hw.y * 0.55, hw.y * 0.55 + fw.y, d.y)));
     col = mix(col, vec3(1.0, 0.95, 0.70), m * uFocusCell.z);
-    col = mix(col, vec3(0.85, 0.57, 0.23), ring * uFocusCell.z);
+    col = mix(col, uRuleColor, ring * uFocusCell.z);
   }
 
   // Keep the inspection outline separate from highlights on the curved edges.
   vec2 e = min(vUv, 1.0 - vUv) / max(fwidth(vUv), vec2(1e-5));
   float outline = 1.0 - smoothstep(0.4, 1.8, min(e.x, e.y));
-  col = mix(col, vec3(0.85, 0.57, 0.23), outline * uHighlight);
+  col = mix(col, uRuleColor, outline * uHighlight);
 
   col = mix(col, col * 1.08 + vec3(0.05, 0.04, 0.0), uHighlight * 0.55);
 
@@ -280,6 +283,9 @@ export function createTensorMaterial(reg: ResourceRegistry, blk: AtlasBlock, det
       uDetail: { value: detail },
       uGhost: { value: blk.ghost ? 1 : 0 },
       uOpacity: { value: 1 },
+      uRuleColor: { value: new THREE.Color('#d9923b') },
+      uMaskA: { value: new THREE.Color('#e9e6d3') },
+      uMaskB: { value: new THREE.Color('#d2d0bd') },
     },
   })
   return reg.trackMat(mat)

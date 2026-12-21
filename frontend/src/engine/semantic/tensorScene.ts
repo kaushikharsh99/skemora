@@ -286,7 +286,11 @@ export function visibleTensorNodes(layout: DiagramLayout): LayoutedNode[] {
     }
   }
   for (const node of inFlowOrder(layout.rootNodes)) {
-    const hasContainer = Boolean(layout.repeatedBlockContainer || layout.visionRepeatedBlockContainer)
+    const hasContainer = Boolean(
+      layout.repeatedBlockContainer ||
+      layout.encoderRepeatedBlockContainer ||
+      layout.visionRepeatedBlockContainer,
+    )
     if (node.children?.length && !hasContainer) {
       for (const child of inFlowOrder(node.children)) pushUnique(child)
       continue
@@ -326,7 +330,8 @@ function computeBlockSpec(
     : (spec?.attention?.head_dim ?? Math.floor(H / Math.max(1, Hq)))
   const V = spec?.vocab_size ?? null
 
-  const tensorShape = node.tensors?.[0]?.shape
+  const firstValidTensor = node.tensors?.find(t => Array.isArray(t.shape) && t.shape.length >= 2 && !/(?:scale|amax)$/i.test(t.name)) ?? node.tensors?.[0]
+  const tensorShape = firstValidTensor?.shape
   const outDim =
     (tensorShape && tensorShape.length >= 2 ? tensorShape[0] : null) ??
     parseNumericDim(node.out_dim)
@@ -467,8 +472,8 @@ function computeBlockSpec(
     width = maskMode === 'cross_attention' ? 128 : 112
     height = 76
     depth = dimScale(Hq, 52, 110, 1, 128)
-    dimLabels.x = maskMode === 'cross_attention' ? 'N_vis' : 'S'
-    dimLabels.y = maskMode === 'cross_attention' ? 'S_txt' : 'S'
+    dimLabels.x = maskMode === 'cross_attention' ? (spec?.modality === 'encoder_decoder' ? 'S_enc' : 'N_vis') : 'S'
+    dimLabels.y = maskMode === 'cross_attention' ? (spec?.modality === 'encoder_decoder' ? 'S_dec' : 'S_txt') : 'S'
     dimLabels.z = fmtDimTag(Hq, 'H')
   } else if (kind === 'attention' || kind === 'vision_attention' || kind === 'cross_attention') {
     maskMode = resolveMaskMode(spec, node, state)
@@ -650,8 +655,8 @@ export function renderTensorScene(
   svg.raw('<g class="diagram-scene-3d">')
 
   // Preset 1: Render stacked ghost slabs behind repeated layer container
-  if (preset === 1 && (layout.repeatedBlockContainer || layout.visionRepeatedBlockContainer)) {
-    const rbc = layout.repeatedBlockContainer ?? layout.visionRepeatedBlockContainer!
+  if (preset === 1 && (layout.repeatedBlockContainer || layout.encoderRepeatedBlockContainer || layout.visionRepeatedBlockContainer)) {
+    const rbc = layout.repeatedBlockContainer ?? layout.encoderRepeatedBlockContainer ?? layout.visionRepeatedBlockContainer!
     const numLayers = rbc.numLayers
     if (numLayers > 1) {
       const ghostCount = Math.min(3, numLayers - 1)
@@ -690,7 +695,7 @@ export function renderTensorScene(
         )
       }
     }
-  } else if (layout.repeatedBlockContainer) {
+  } else if (layout.repeatedBlockContainer || layout.encoderRepeatedBlockContainer || layout.visionRepeatedBlockContainer) {
     const spine = layout.rootNodes.slice().reverse()
     spine.slice(1).forEach((node, i) => {
       const from = byId.get(spine[i].id)
@@ -878,10 +883,12 @@ export function renderTensorScene(
 
       // MoE active top_k vs inactive expert Z-slices
       if (bSpec.moeFanout && (axis === 0 || axis === 2)) {
-        const slots = Math.min(8, Math.max(2, bSpec.moeFanout.active + 3))
+        const total = Math.max(2, bSpec.moeFanout.total)
+        const slots = Math.min(8, total)
+        const activeBands = Math.min(slots - 1, Math.max(1, Math.round((bSpec.moeFanout.active / total) * slots)))
         for (let s = 1; s < slots; s++) {
           const t = s / slots
-          const activeBand = s <= bSpec.moeFanout.active
+          const activeBand = s <= activeBands
           const cls = activeBand ? 'tensor-moe-active-slice' : 'tensor-head-slice'
           if (axis === 0) {
             line(interpolate(p[0], p[3], t), interpolate(p[1], p[2], t), cls)
@@ -969,7 +976,9 @@ export function renderTensorScene(
               ? ' · SWA'
               : bSpec.maskMode === 'cross_attention'
                 ? ' · Cross'
-                : ''
+                : bSpec.maskMode === 'prefix_bidirectional'
+                  ? ' · Prefix'
+                  : ''
         : ''
     const label = `${cleanLabel}${maskSuffix}`
     const chipW = Math.min(260, Math.min(layout.width - 24, textWidth(label, labelSize, true) + labelSize * 1.2))
@@ -1065,22 +1074,22 @@ const sceneStyles = `
   #tensor-scene .surface { fill: transparent; }
   #tensor-scene .connection { stroke: #789491; stroke-width: 2.8; fill: none; opacity: 0.72; pointer-events: none; }
   #tensor-scene .residual-connection { stroke-dasharray: 5 5; opacity: 0.65; }
-  #tensor-scene .connection-selected { stroke: #0a7f71; stroke-width: 4.5; opacity: 1; }
+  #tensor-scene .connection-selected { stroke: #3b8c7a; stroke-width: 4.5; opacity: 1; }
   #tensor-scene .layer-ghost-slab { fill: #c1c5b2; stroke: #7d856f; stroke-width: 1.2; pointer-events: none; }
   #tensor-scene .tensor-volume, #tensor-scene .orbit-label-chip { cursor: pointer; }
   #tensor-scene .tensor-volume.is-dimmed, #tensor-scene .tensor-label-leader.is-dimmed { opacity: 0.34; }
-  #tensor-scene .orbit-label-chip.is-dimmed rect { fill: #f8fafc; stroke: #c9cab8; fill-opacity: 0.94; }
+  #tensor-scene .orbit-label-chip.is-dimmed rect { fill: #fbfaf0; stroke: #c9cab8; fill-opacity: 0.94; }
   #tensor-scene .orbit-label-chip.is-dimmed text { fill: #4d5744; }
   #tensor-scene .tensor-face { stroke: #3a4533; stroke-width: 1.3; stroke-linejoin: round; }
   #tensor-scene .tensor-volume:is(:hover, :focus-visible, .node-selected) .tensor-face { stroke: #0b6e64; stroke-width: 3; }
   #tensor-scene .tensor-volume:focus-visible { outline: none; }
   #tensor-scene .tensor-cell { stroke: #fff; opacity: .5; stroke-width: .75; pointer-events: none; }
-  #tensor-scene .tensor-cell-major { stroke: #f59e0b; opacity: .72; stroke-width: 1.15; pointer-events: none; }
+  #tensor-scene .tensor-cell-major { stroke: #cf973c; opacity: .72; stroke-width: 1.15; pointer-events: none; }
   #tensor-scene .tensor-head-slice { stroke: #1b2415; opacity: .35; stroke-width: .9; stroke-dasharray: 3 2; pointer-events: none; }
   #tensor-scene .tensor-moe-active-slice { stroke: #0b6e64; opacity: .85; stroke-width: 1.4; pointer-events: none; }
   #tensor-scene .mask-cell-active { fill: rgba(16, 185, 129, 0.38); stroke: rgba(255, 255, 255, 0.45); stroke-width: 0.6; pointer-events: none; }
   #tensor-scene .mask-cell-masked { fill: rgba(15, 23, 42, 0.32); stroke: rgba(255, 255, 255, 0.2); stroke-width: 0.5; pointer-events: none; }
-  #tensor-scene .norm-stat-strip { fill: #f59e0b; stroke: #92400e; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
+  #tensor-scene .norm-stat-strip { fill: #cf973c; stroke: #8f6118; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
   #tensor-scene .dim-calliper-line { stroke: #1b2415; stroke-width: 1.3; stroke-dasharray: 2 2; pointer-events: none; }
   #tensor-scene .dim-calliper-text { fill: #1b2415; font-family: ui-monospace, monospace; paint-order: stroke; stroke: rgba(255, 255, 255, 0.94); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
   #tensor-scene .tensor-label-leader { stroke: #7d856f; stroke-width: 1.4; pointer-events: none; }

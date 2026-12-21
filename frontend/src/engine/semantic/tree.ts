@@ -128,11 +128,12 @@ function buildSeq2SeqCrossAttentionNode(
   const kvBias = bias ? kvDim : 0
   const oBias = bias ? h : 0
   const crossTs = findAny(idx, L, 'cross_attention', 'decoder')
-  const qTs = crossTs.filter(t => t.name.includes('.q'))
-  const kTs = crossTs.filter(t => t.name.includes('.k'))
-  const vTs = crossTs.filter(t => t.name.includes('.v'))
-  const oTs = crossTs.filter(t => t.name.includes('.o') || t.name.includes('out_proj'))
-  const crossEst = h * qDim + qBias + 2 * (h * kvDim + kvBias) + qDim * h + oBias
+  const encH = spec.encoder_decoder?.encoder_hidden_size ?? h
+  const qTs = crossTs.filter(t => /\.(?:q|q_proj)\b/.test(t.name))
+  const kTs = crossTs.filter(t => /\.(?:k|k_proj)\b/.test(t.name))
+  const vTs = crossTs.filter(t => /\.(?:v|v_proj)\b/.test(t.name))
+  const oTs = crossTs.filter(t => /\.(?:o|o_proj|out_proj)\b/.test(t.name))
+  const crossEst = h * qDim + qBias + 2 * (encH * kvDim + kvBias) + qDim * h + oBias
 
   return {
     id: `layer_${L}_cross_attention`,
@@ -170,15 +171,15 @@ function buildSeq2SeqCrossAttentionNode(
         id: `layer_${L}_cross_k_proj`,
         kind: 'k_proj',
         label: 'Encoder Key Projection (K_enc)',
-        sublabel: `${h} → ${kvDim} (${kvHeads} × ${headDim})`,
+        sublabel: `${encH} → ${kvDim} (${kvHeads} × ${headDim})`,
         badge: 'LINEAR',
         layerIndex: L,
         component: 'decoder',
         tensors: kTs.map(tref),
-        ...resolveParamInfo(kTs, h * kvDim + kvBias),
-        in_dim: h,
+        ...resolveParamInfo(kTs, encH * kvDim + kvBias),
+        in_dim: encH,
         out_dim: kvDim,
-        shape_str: linearShapeStr(kTs, h, kvDim),
+        shape_str: linearShapeStr(kTs, encH, kvDim),
         is_expandable: false,
         default_detail_level: 2,
         description: 'Projects encoder final memory states into cross-attention keys.',
@@ -188,15 +189,15 @@ function buildSeq2SeqCrossAttentionNode(
         id: `layer_${L}_cross_v_proj`,
         kind: 'v_proj',
         label: 'Encoder Value Projection (V_enc)',
-        sublabel: `${h} → ${kvDim} (${kvHeads} × ${headDim})`,
+        sublabel: `${encH} → ${kvDim} (${kvHeads} × ${headDim})`,
         badge: 'LINEAR',
         layerIndex: L,
         component: 'decoder',
         tensors: vTs.map(tref),
-        ...resolveParamInfo(vTs, h * kvDim + kvBias),
-        in_dim: h,
+        ...resolveParamInfo(vTs, encH * kvDim + kvBias),
+        in_dim: encH,
         out_dim: kvDim,
-        shape_str: linearShapeStr(vTs, h, kvDim),
+        shape_str: linearShapeStr(vTs, encH, kvDim),
         is_expandable: false,
         default_detail_level: 2,
         description: 'Projects encoder final memory states into cross-attention values.',
@@ -337,8 +338,8 @@ function buildTextFfnNode(
   const prefix = stackOpts?.idPrefix ?? ''
   const h = stackOpts?.tower?.config?.hiddenSize ?? spec.hidden_size
   const intermediate = stackOpts?.tower?.config?.intermediateSize ?? spec.intermediate_size
-  const isGated = spec.is_gated_mlp !== false
-  const actLabel = prettyActivation(spec.activation || (isGated ? 'silu' : 'gelu'))
+  const isGated = stackOpts?.tower?.config?.ffn?.gated ?? (spec.is_gated_mlp !== false)
+  const actLabel = prettyActivation(stackOpts?.tower?.config?.ffn?.activation || spec.activation || (isGated ? 'silu' : 'gelu'))
 
   const ffnNode = runBlock2DForRole(
     'ffn',

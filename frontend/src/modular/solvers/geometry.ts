@@ -969,7 +969,8 @@ export function solveFocusLayout(
     const layoutedChildren: LayoutedNode[] = []
     let y = 148
 
-    for (const ch of children) {
+    const orderedChildren = [...children].reverse()
+    for (const ch of orderedChildren) {
       const ln = makeLayouted(ch, cx, y, 520, 56, false)
       layoutedChildren.push(ln)
       allNodes.set(ln.id, ln)
@@ -981,16 +982,16 @@ export function solveFocusLayout(
     allNodes.set(rootL.id, rootL)
 
     const internalEdges: DataflowEdge[] = []
-    for (let i = 1; i < layoutedChildren.length; i++) {
-      const prev = layoutedChildren[i - 1]
-      const cur = layoutedChildren[i]
+    for (let i = layoutedChildren.length - 1; i >= 1; i--) {
+      const prev = layoutedChildren[i]
+      const cur = layoutedChildren[i - 1]
       internalEdges.push({
         fromId: prev.id,
         toId: cur.id,
         fromX: prev.cx,
-        fromY: prev.bottomY,
+        fromY: prev.topY,
         toX: cur.cx,
-        toY: cur.topY - 2,
+        toY: cur.bottomY + 2,
       })
     }
 
@@ -1217,10 +1218,14 @@ function layoutComposableInsetContent(
     subChildren.push(expNode)
     allNodes.set(expNode.id, expNode)
 
-    const branchRightSrc = restMods[0] ?? { ...secondMod, id: `${secondMod.id}_shared`, label: 'Shared / Residual', sublabel: 'Parallel Path' }
-    const sharedL = makeLayouted(branchRightSrc, cx + halfW / 2 + 11, rowMidY, halfW, childH, false)
-    subChildren.push(sharedL)
-    allNodes.set(sharedL.id, sharedL)
+    const branchRightSrc = restMods[0]
+    const sharedL = branchRightSrc
+      ? makeLayouted(branchRightSrc, cx + halfW / 2 + 11, rowMidY, halfW, childH, false)
+      : null
+    if (sharedL) {
+      subChildren.push(sharedL)
+      allNodes.set(sharedL.id, sharedL)
+    }
 
     const botL = makeLayouted(firstMod, cx, rowBotY, Math.min(280, fullW), childH, false)
     subChildren.push(botL)
@@ -1228,10 +1233,14 @@ function layoutComposableInsetContent(
 
     subEdges.push(
       { fromId: botL.id, toId: expNode.id, fromX: botL.cx - 32, fromY: botL.topY, toX: expNode.cx, toY: expNode.bottomY + 2 },
-      { fromId: botL.id, toId: sharedL.id, fromX: botL.cx + 32, fromY: botL.topY, toX: sharedL.cx, toY: sharedL.bottomY + 2 },
       { fromId: expNode.id, toId: topL.id, fromX: expNode.cx, fromY: expNode.topY, toX: topL.cx - 24, toY: topL.bottomY + 2 },
-      { fromId: sharedL.id, toId: topL.id, fromX: sharedL.cx, fromY: sharedL.topY, toX: topL.cx + 24, toY: topL.bottomY + 2 },
     )
+    if (sharedL) {
+      subEdges.push(
+        { fromId: botL.id, toId: sharedL.id, fromX: botL.cx + 32, fromY: botL.topY, toX: sharedL.cx, toY: sharedL.bottomY + 2 },
+        { fromId: sharedL.id, toId: topL.id, fromX: sharedL.cx, fromY: sharedL.topY, toX: topL.cx + 24, toY: topL.bottomY + 2 },
+      )
+    }
 
     let iy = rowBotY + childH + 18
     if (restMods.length > 1) {
@@ -1676,6 +1685,18 @@ export function solveComposableDagLayout(
         label: e.label ? (e.label.toLowerCase().startsWith('skip') ? e.label : `skip: ${e.label}`) : 'skip',
       })
       skipIdx++
+    } else if (srcRow === dstRow) {
+      const goRight = src.cx <= dst.cx
+      spineEdges.push({
+        fromId: src.id,
+        toId: dst.id,
+        fromX: goRight ? src.rightX + 2 : src.leftX - 2,
+        fromY: src.y + src.height / 2,
+        toX: goRight ? dst.leftX - 2 : dst.rightX + 2,
+        toY: dst.y + dst.height / 2,
+        label: e.label,
+        style: e.dashed ? 'dashed' : 'solid',
+      })
     } else {
       spineEdges.push({
         fromId: src.id,
