@@ -495,6 +495,44 @@ def main() -> int:
             inspector_heading.wait_for()
             assert "Query" in inspector_heading.inner_text(), "Inspector did not select the query projection"
 
+            # 6. Mobile & tablet responsive layout invariants (Issue #102)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(300)
+            mob = page.evaluate("""() => {
+              const stage = document.querySelector('.interactive-stage')?.getBoundingClientRect();
+              const bar = document.querySelector('.diagram-workspace-toolbar')?.getBoundingClientRect();
+              const panel = document.querySelector('.contextual-inspector-panel')?.getBoundingClientRect();
+              const dock = document.querySelector('.mobile-stage-dock')?.getBoundingClientRect();
+              return {
+                overflowX: document.documentElement.scrollWidth > window.innerWidth,
+                stageH: stage ? stage.height : 0,
+                toolbarH: bar ? bar.height : 0,
+                panelTop: panel ? panel.top : 0,
+                innerH: window.innerHeight,
+                dockVisible: Boolean(dock && dock.height >= 32),
+              };
+            }""")
+            assert not mob["overflowX"], f"Mobile horizontal overflow detected: {mob}"
+            assert mob["stageH"] >= 500, f"Mobile 2D stage collapsed: {mob}"
+            assert 0 < mob["toolbarH"] <= 56, f"Mobile toolbar wrapped past single row: {mob}"
+            assert mob["panelTop"] >= mob["innerH"] - 4, f"Mobile inspector should start collapsed off-canvas: {mob}"
+            assert mob["dockVisible"], f"Mobile bottom action dock missing: {mob}"
+
+            page.locator(".mobile-dock-btn:not(.is-primary)").first.click()
+            page.wait_for_timeout(300)
+            open_top = page.evaluate("document.querySelector('.contextual-inspector-panel')?.getBoundingClientRect().top ?? 9999")
+            assert open_top < mob["innerH"] - 80, f"Mobile inspector sheet did not slide up: top={open_top}"
+            page.locator(".mobile-inspector-close").click()
+            page.wait_for_timeout(250)
+
+            page.set_viewport_size({"width": 768, "height": 1024})
+            page.wait_for_timeout(250)
+            tab = page.evaluate("""() => ({
+              overflowX: document.documentElement.scrollWidth > window.innerWidth,
+              stageH: document.querySelector('.interactive-stage')?.getBoundingClientRect().height ?? 0,
+            })""")
+            assert not tab["overflowX"] and tab["stageH"] >= 600, f"Tablet 2D layout invariant failed: {tab}"
+
             browser.close()
 
     if page_errors or console_errors:

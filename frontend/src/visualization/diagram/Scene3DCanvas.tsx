@@ -244,18 +244,31 @@ function frameGoal(eng: Engine, box: THREE.Box3, margin = 1.0, dirIn: THREE.Vect
     near = Math.max(near, c.dot(dir))
   }
   const freeW = Math.max(200, eng.width - eng.panelPx)
-  const aspect = freeW / Math.max(200, eng.height)
+  const mobileCompact = eng.width <= 760
+  const reservedTop = mobileCompact ? 64 : 0
+  const reservedBottom = mobileCompact && eng.guideWanted ? Math.round(eng.height * 0.36) : mobileCompact ? 64 : 0
+  const freeH = Math.max(180, eng.height - reservedTop - reservedBottom)
+  const aspect = freeW / freeH
   const tanV = Math.tan(THREE.MathUtils.degToRad(eng.camera.fov) / 2)
   const tanH = tanV * aspect
-  // Leave room for the floating caption above the active tensor.
-  const dist = Math.max(minDist, Math.max(hx / tanH, (hy * 1.12) / tanV) * margin + near)
+  const portraitBoost = eng.width <= 600 && eng.width < eng.height ? 1.4 : eng.height <= 500 ? 1.15 : 1.0
+  // Leave room for the floating caption above the active tensor (and right-side labels on narrow phones).
+  const dist = Math.max(minDist, Math.max(hx / tanH, (hy * 1.12) / tanV) * margin * portraitBoost + near)
   return { target: center, dir, dist }
+}
+
+function computePanelPx(eng: Engine): number {
+  if (!eng.guideWanted || eng.width <= 760) return 0
+  if (eng.height <= 500 && eng.width <= 960) return Math.min(300, Math.round(eng.width * 0.44)) + 12
+  return GUIDE_W + 16
 }
 
 function applyViewOffset(eng: Engine): void {
   const { camera, width, height, panelPx } = eng
   camera.aspect = width / Math.max(1, height)
+  const mobileSheetH = width <= 760 && eng.guideWanted ? Math.round(height * 0.34) : 0
   if (panelPx > 0) camera.setViewOffset(width, height, -panelPx / 2, 0, width, height)
+  else if (mobileSheetH > 0) camera.setViewOffset(width, height, 0, mobileSheetH / 2 - 8, width, height)
   else camera.clearViewOffset()
   camera.updateProjectionMatrix()
 }
@@ -616,6 +629,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   const [hover, setHover] = useState<HoverInfo | null>(null)
   const [depth, setDepth] = useState<AtlasOptions['depth']>('standard')
   const [guideOpen, setGuideOpen] = useState(true)
+  const [guideExpanded, setGuideExpanded] = useState(false)
   const [selectedHead, setSelectedHead] = useState<number | null>(null)
   const [kvGroupFilter, setKvGroupFilter] = useState<number | null>(null)
   const [pinnedScopePrefix, setPinnedScopePrefix] = useState<string | null>(null)
@@ -1013,7 +1027,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         eng.width = Math.max(1, Math.floor(entry.contentRect.width))
         eng.height = Math.max(1, Math.floor(entry.contentRect.height))
         renderer.setSize(eng.width, eng.height)
-        eng.panelPx = eng.guideWanted && eng.width > 760 ? GUIDE_W + 16 : 0
+        eng.panelPx = computePanelPx(eng)
         applyViewOffset(eng)
       }
     })
@@ -1530,7 +1544,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     const eng = engineRef.current
     if (!eng) return
     eng.guideWanted = mode === 'tour' && guideOpen
-    eng.panelPx = eng.guideWanted && eng.width > 760 ? GUIDE_W + 16 : 0
+    eng.panelPx = computePanelPx(eng)
     applyViewOffset(eng)
   }, [guideOpen, webglUnavailable, mode])
 
@@ -1550,7 +1564,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       old.reg.disposeAll()
     }
     eng.guideWanted = mode === 'tour' && guideOpen
-    eng.panelPx = eng.guideWanted && eng.width > 760 ? GUIDE_W + 16 : 0
+    eng.panelPx = computePanelPx(eng)
     applyViewOffset(eng)
     const modelChanged = prevSpecRef.current !== spec
     prevSpecRef.current = spec
@@ -1758,13 +1772,30 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       </div>
 
       {mode === 'tour' && activeStage && narration && guideOpen && (
-        <aside className="scene3d-stage-hud scene3d-guide" aria-label="Step-by-step explanation">
+        <aside className={`scene3d-stage-hud scene3d-guide${guideExpanded ? ' is-sheet-expanded' : ''}`} aria-label="Step-by-step explanation">
+          <button
+            type="button"
+            className="sg-sheet-handle"
+            aria-label={guideExpanded ? 'Collapse explanation sheet' : 'Expand explanation sheet'}
+            aria-expanded={guideExpanded}
+            onClick={() => setGuideExpanded(v => !v)}
+          >
+            <span className="sg-handle-bar" aria-hidden="true" />
+          </button>
           <div className="sg-top">
             <span className="sg-chapter">{narration.chapter}</span>
             <span className="sg-count">
               Step {stageIdx + 1} / {total}
             </span>
-            <button type="button" className="sg-hide" onClick={() => setGuideOpen(false)} aria-label="Hide explanation panel">
+            <button
+              type="button"
+              className="sg-hide sg-expand-btn"
+              onClick={() => setGuideExpanded(v => !v)}
+              aria-label={guideExpanded ? 'Show compact explanation' : 'Expand explanation'}
+            >
+              {guideExpanded ? 'Less' : 'More'}
+            </button>
+            <button type="button" className="sg-hide" onClick={() => { setGuideExpanded(false); setGuideOpen(false) }} aria-label="Hide explanation panel">
               Hide
             </button>
           </div>
@@ -2064,17 +2095,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         .atlas-depth button { display: flex; gap: 5px; align-items: center; padding: 6px 9px; background: transparent; color: var(--text-muted); border: 0; border-radius: 7px; cursor: pointer; font: 600 12px system-ui; }
         .atlas-depth button:hover { background: var(--bg-app); }
         .atlas-depth button[aria-pressed=true] { background: var(--accent-primary); color: var(--on-primary); }
-        @container (max-width: 820px) {
-          .atlas-depth { bottom: 58px; }
-          .atlas-nav { display: flex; position: absolute; bottom: 0; max-width: 100%; white-space: nowrap; }
-          .atlas-nav button { width: auto; }
-          .scene3d-explore-hint, .scene3d-explore-bar + .sg-legend { display: none; }
-        }
-        @container (max-width: 350px) {
-          .atlas-depth button { padding: 5px 6px; }
-          .atlas-depth svg { display: none; }
-        }
-        @container (max-width: 950px) { .scene3d-explore-hint { display: none; } }
+        .sg-sheet-handle, .sg-expand-btn { display: none; }
         .scene3d-start-tour {
           pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
           background: var(--ui-primary); color: var(--ui-on-primary); font-size: 13px; font-weight: 500; letter-spacing: 0;
@@ -2189,8 +2210,69 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           font: 500 11.5px var(--font-sans); cursor: pointer;
         }
         .shf-reset:hover { border-color: var(--ui-primary); color: var(--ui-primary-ink); }
-        @container (max-width: 720px) {
-          .scene3d-head-filter { top: 8px; right: 8px; padding: 5px 8px; gap: 5px; }
+        @container (max-width: 950px) { .scene3d-explore-hint { display: none; } }
+        @container (max-width: 820px) {
+          .scene3d-explore-bar { inset: 8px; }
+          .atlas-nav { display: flex; position: absolute; top: 0; left: 0; right: 0; bottom: auto; width: auto; max-width: 100%; max-height: none; overflow-x: auto; scrollbar-width: none; white-space: nowrap; border-radius: 10px; padding: 3px; gap: 2px; }
+          .atlas-nav::-webkit-scrollbar { display: none; }
+          .atlas-nav button { width: auto; padding: 6px 9px; font-size: 11.5px; margin-bottom: 0; flex-shrink: 0; }
+          .atlas-nav button:first-child { margin-bottom: 0; }
+          .atlas-depth { top: 44px; left: 0; bottom: auto; padding: 3px; border-radius: 9px; }
+          .atlas-depth button { padding: 5px 8px; font-size: 11px; }
+          .atlas-depth svg { width: 14px; height: 14px; }
+          .scene3d-explore-hint, .scene3d-explore-bar + .sg-legend { display: none; }
+          .scene3d-head-filter.is-explore { top: 84px; right: 8px; left: 8px; width: fit-content; max-width: calc(100% - 16px); padding: 4px 7px; gap: 6px; }
+        }
+        @container (max-width: 760px) {
+          .scene3d-head-filter.is-tour {
+            top: 8px; left: 8px; right: 8px; width: fit-content; max-width: calc(100% - 16px);
+            padding: 4px 8px; gap: 6px; z-index: 11;
+          }
+          .scene3d-head-filter.is-tour .shf-lbl { display: none; }
+          .scene3d-head-filter.is-tour .shf-select { height: 26px; font-size: 11px; padding: 0 5px; max-width: 132px; }
+          .scene3d-guide {
+            top: auto; left: 8px; right: 8px; bottom: 8px; width: auto;
+            height: min(35%, 240px); min-height: 148px; max-height: 76%;
+            border-radius: 16px; z-index: 14;
+            transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .scene3d-guide.is-sheet-expanded {
+            height: min(68%, 540px);
+          }
+          .sg-sheet-handle {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; height: 20px; border: 0; background: transparent;
+            cursor: pointer; flex-shrink: 0; padding: 0;
+          }
+          .sg-handle-bar {
+            width: 36px; height: 4px; border-radius: 999px;
+            background: var(--border-strong);
+          }
+          .sg-expand-btn { display: inline-flex; }
+          .sg-top { padding: 2px 12px 6px; gap: 6px; }
+          .sg-progress { padding: 0 12px 6px; }
+          .sg-scroll { padding: 2px 12px 12px; }
+          .sg-headline { font-size: 16px; margin-bottom: 4px; }
+          .sg-p { font-size: 12.5px; line-height: 1.45; margin-bottom: 6px; }
+          .sg-foot { display: none; }
+          .sg-show {
+            top: auto; bottom: 10px; left: 10px; max-width: calc(100% - 20px);
+            padding: 8px 14px; border-radius: 999px; z-index: 14;
+          }
+          .scene3d-caption { max-width: calc(100% - 20px); transform-origin: top left; }
+          .scene3d-caption strong { font-size: 11.5px; padding: 4px 8px; max-width: calc(100vw - 40px); }
+          .scene3d-caption code, .scene3d-readout { font-size: 10.5px; padding: 3px 6px; max-width: calc(100vw - 40px); }
+          .scene3d-tooltip { width: min(260px, calc(100% - 20px)); font-size: 11.5px; padding: 9px; }
+        }
+        @container (max-width: 420px) {
+          .atlas-depth svg { display: none; }
+          .atlas-depth button { padding: 5px 8px; }
+        }
+        @media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+          .scene3d-guide { width: min(300px, 44%); top: 6px; left: 6px; bottom: 6px; border-radius: 12px; }
+          .sg-foot { display: none; }
+          .sg-headline { font-size: 15px; }
+          .sg-p { font-size: 12px; line-height: 1.4; }
         }
         @media (max-width: 900px) { .sg-legend { display: none; } }
       `}</style>

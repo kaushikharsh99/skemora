@@ -264,3 +264,29 @@ export function GridIcon({ size = 14, ...props }: IconProps) {
     </svg>
   )
 }
+
+export function SlidersIcon({ size = 14, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <line x1="4" y1="7" x2="20" y2="7" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="17" x2="20" y2="17" />
+      <circle cx="9" cy="7" r="2" fill="var(--bg-surface, #fbfaf0)" />
+      <circle cx="15" cy="12" r="2" fill="var(--bg-surface, #fbfaf0)" />
+      <circle cx="10" cy="17" r="2" fill="var(--bg-surface, #fbfaf0)" />
+    </svg>
+  )
+}
+
+export function ListIcon({ size = 14, ...props }: IconProps) {
+  return (
+    <svg {...baseProps(size, props)}>
+      <line x1="8" y1="6" x2="20" y2="6" />
+      <line x1="8" y1="12" x2="20" y2="12" />
+      <line x1="8" y1="18" x2="20" y2="18" />
+      <line x1="4" y1="6" x2="4.01" y2="6" />
+      <line x1="4" y1="12" x2="4.01" y2="12" />
+      <line x1="4" y1="18" x2="4.01" y2="18" />
+    </svg>
+  )
+}
