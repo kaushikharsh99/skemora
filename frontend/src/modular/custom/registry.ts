@@ -7,7 +7,6 @@ import { SHOWCASE_INDEX, SHOWCASE_LOADERS, type ShowcaseIndexEntry } from './ind
 import { showcaseToCustomSpec, type CustomArchitectureSpec, type CustomShowcaseRecord } from './types'
 
 export * from './types'
-export * from './featured'
 
 const LOADED_BY_ID = new Map<string, CustomShowcaseRecord>()
 const LOADED_PROMISES = new Map<string, Promise<CustomShowcaseRecord | null>>()

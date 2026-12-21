@@ -382,7 +382,7 @@ export function appendAtlasSideBranches(
       `arr_branch_${br.id}`,
       [anchor.x + anchor.dx / 2 + 0.3, anchor.y],
       [sat.x - sat.dx / 2 - 0.3, sat.y],
-      '#be3b77',
+      '#b36b58',
       [flowId],
       0.95,
       anchor.z,

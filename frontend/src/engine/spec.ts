@@ -573,7 +573,7 @@ function estimateTextParams(
         : vocab * h
   const normWeightMultiplier = s.norm_type === 'layernorm' ? 2 : 1
   const singleNormParams = normWeightMultiplier * h
-  const normsPerBlock = s.norm_mode === 'sandwich' ? 4 : s.norm_mode === 'parallel' ? 1 : 2
+  const normsPerBlock = s.norm_mode === 'sandwich' ? 4 : s.norm_mode === 'parallel' ? (s.parallel_norms ?? 1) : 2
   const normsPerLayer = normsPerBlock * singleNormParams
   const finalNorm = singleNormParams
 
@@ -985,6 +985,9 @@ function parseTextSpec(
 
   let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? heads
   if (cfg.multi_query) kvHeads = 1
+  else if (cfg.multi_query_attention && typeof cfg.multi_query_group_num === 'number' && cfg.multi_query_group_num > 0) {
+    kvHeads = Math.round(cfg.multi_query_group_num)
+  }
   const explicitHeadDim = getVal<number>(cfg, 'head_dim', ...(fam.headDimKeys ?? []))
   if (explicitHeadDim == null && fam.encoderDecoder) {
     const { encoder_heads, decoder_heads } = fam.encoderDecoder
@@ -1113,7 +1116,7 @@ function parseTextSpec(
       const nums = raw.filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
       return nums.length > 0 ? Math.round(nums[0]) : null
     }
-    return typeof raw === 'number' && Number.isFinite(raw) ? Math.round(raw) : null
+    return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.round(raw) : null
   }
   const nExperts = resolvePositiveInt(getVal<number | number[]>(cfg, 'num_experts', 'n_routed_experts', 'num_local_experts', 'moe_num_experts'))
   if (nExperts && nExperts > 1) {
@@ -1162,7 +1165,7 @@ function parseTextSpec(
       positional = 'alibi'
     } else if (theta !== null) {
       positional = 'rope'
-    } else if ('alibi' in cfg || cfg.rotary) {
+    } else if (cfg.rotary) {
       positional = 'rope'
     } else if (modality === 'encoder_only' && ctx > 0) {
       positional = 'learned'
@@ -1171,12 +1174,14 @@ function parseTextSpec(
 
   const normType =
     fam.normTypeOverride ??
-    ('layer_norm_epsilon' in cfg ||
-    'layer_norm_eps' in cfg ||
-    String(cfg.norm_type || '').toLowerCase() === 'layernorm' ||
-    fam.normTypeDefault === 'layernorm'
-      ? 'layernorm'
-      : 'rmsnorm')
+    (String(cfg.norm_type || '').toLowerCase() === 'rmsnorm' || 'rms_norm_eps' in cfg
+      ? 'rmsnorm'
+      : 'layer_norm_epsilon' in cfg ||
+          'layer_norm_eps' in cfg ||
+          String(cfg.norm_type || '').toLowerCase() === 'layernorm' ||
+          fam.normTypeDefault === 'layernorm'
+        ? 'layernorm'
+        : 'rmsnorm')
   const parallelBlock = Boolean(fam.parallelBlock)
   const normMode: ArchSpec['norm_mode'] =
     fam.normMode ??
@@ -1196,7 +1201,7 @@ function parseTextSpec(
     (modality === 'encoder_only'
       ? /MaskedLM|LMHead|ForPreTraining/i.test(outerArch)
         ? 'masked_lm'
-        : /For(?:Sequence|Token|MultipleChoice|Question)Classification|ForQuestionAnswering/i.test(outerArch) ||
+        : /For(?:Sequence|Token|Question)Classification|ForMultipleChoice|ForQuestionAnswering/i.test(outerArch) ||
             (Boolean(cfg.id2label) && outerArch !== '?' && !outerArch.endsWith('Model'))
           ? 'classifier'
           : 'pooler'
@@ -1349,7 +1354,7 @@ function buildDomainArchSpec(
       getVal<number>(rawCfg, 'intermediate_size', 'encoder_ffn_dim', 'd_ff', 'ffn_dim') ??
         hidden * 4
     ) || hidden * 4
-  const vocabRaw = getVal<number>(rawCfg, 'vocab_size', 'num_classes', 'num_labels')
+  const vocabRaw = getVal<number>(rawCfg, 'vocab_size')
   const vocabSize = typeof vocabRaw === 'number' && vocabRaw > 0 ? vocabRaw : null
   const totalEst = Math.max(
     1,
@@ -1591,7 +1596,9 @@ function parseNativeSpec(
     DUAL_ENCODER_ARCHITECTURES.has(outerArch) ||
     ((outerMt === 'clip' || outerMt === 'siglip' || outerMt === 'siglip2') &&
       !outerArch.includes('ForConditionalGeneration') &&
-      !outerArch.includes('Chat'))
+      !outerArch.includes('Chat') &&
+      !outerArch.includes('Vision2Seq') &&
+      !('llm_config' in rawCfg))
 
   // 2. Pure Vision
   const isPureVision =
@@ -1606,7 +1613,7 @@ function parseNativeSpec(
     (hasVisionCfg && !hasTextSubCfg && rawCfg.vocab_size == null)
 
   if (isPureVision) {
-    const vcfg = hasVisionCfg ? rawCfg.vision_config : rawCfg
+    const vcfg = hasVisionCfg ? visionCfgObj! : rawCfg
     const { vision, diffNote } = parseVisionConfig(vcfg, rawCfg, true)
     const patchSize = vision.patch_size ?? 0
     const embedParams =
@@ -1699,6 +1706,7 @@ function parseNativeSpec(
       tie_word_embeddings: textRaw.tie_word_embeddings ?? effectiveRawCfg.tie_word_embeddings,
       vocab_size: textRaw.vocab_size ?? effectiveRawCfg.vocab_size,
       torch_dtype: textRaw.torch_dtype ?? effectiveRawCfg.torch_dtype,
+      dtype: textRaw.dtype ?? effectiveRawCfg.dtype,
     }
     const textModality: ModelModality = isEncoderDecoder ? 'encoder_decoder' : 'vlm'
     const textSpec = parseTextSpec(mergedTextCfg, name, outerMt, textModality)
@@ -1728,6 +1736,7 @@ function parseNativeSpec(
         tie_word_embeddings: textRaw.tie_word_embeddings ?? rawCfg.tie_word_embeddings,
         vocab_size: textRaw.vocab_size ?? rawCfg.vocab_size,
         torch_dtype: textRaw.torch_dtype ?? rawCfg.torch_dtype,
+        dtype: textRaw.dtype ?? rawCfg.dtype,
       }
     : unwrapped.isCompositeWrapper
       ? unwrapped.effectiveConfig
@@ -1966,9 +1975,10 @@ export function verifySpecAgainstTensors(
       if (l1Weight?.shape) {
         const [d0, d1] = l1Weight.shape
         const expectedIn = spec.vision?.hidden_size
-        const matchesOut = d0 === p.out_dim || d1 === p.out_dim
-        const matchesIn = !expectedIn || d0 === expectedIn || d1 === expectedIn
-        if (!matchesOut || !matchesIn) {
+        const matchesTuple =
+          (d0 === p.out_dim && (!expectedIn || d1 === expectedIn)) ||
+          (d1 === p.out_dim && (!expectedIn || d0 === expectedIn))
+        if (!matchesTuple) {
           issues.push({
             code: 'projector_out_dim',
             severity: 'mismatch',

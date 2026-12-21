@@ -45,18 +45,18 @@ async function main(): Promise<void> {
   const template = `import type { CustomShowcaseRecord } from '../types'
 
 const SHOWCASE: CustomShowcaseRecord = {
-  id: '${slug}',
-  repoIds: ['${repoId}'],
+  id: ${JSON.stringify(slug)},
+  repoIds: [${JSON.stringify(repoId)}],
   mode: 'polish',
-  family: '${scene.detection.domainFamily}',
-  subfamilyId: '${scene.detection.subfamilyId}',
-  archetypeId: '${scene.detection.archetypeId}',
-  displayName: '${scene.archSpec.name}',
-  paperOrFamily: '${scene.archSpec.architecture}',
+  family: ${JSON.stringify(scene.detection.domainFamily)},
+  subfamilyId: ${JSON.stringify(scene.detection.subfamilyId)},
+  archetypeId: ${JSON.stringify(scene.detection.archetypeId)},
+  displayName: ${JSON.stringify(scene.archSpec.name)},
+  paperOrFamily: ${JSON.stringify(scene.archSpec.architecture)},
   architectureSummary:
     'TODO: concise quantitative summary of distinctive non-weight mechanics.',
   distinctiveMechanisms: [
-    'TODO: replace with verified architectural highlight from ${repoId}',
+    ${JSON.stringify(`TODO: replace with verified architectural highlight from ${repoId}`)},
   ],
   liveExplanationFocus:
     'TODO: highlight signature forward-pass behaviors.',

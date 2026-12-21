@@ -141,7 +141,7 @@ export function buildProjectorFlowStages(detected: ProjectorDetectedSpec, ctx: B
     })
   }
 
-  if (p.kind === 'qwen_spatial_merger' || p.kind === 'pixel_unshuffle_mlp' || p.kind === 'mlp2x_gelu') {
+  if (p.kind === 'qwen_spatial_merger' || p.kind === 'pixel_unshuffle_mlp' || p.kind === 'mlp2x_gelu' || p.kind === 'pixtral_patch_merger') {
     stages.push({
       id: 'proj_mlp',
       title: 'Projector 2-Layer MLP',
@@ -192,13 +192,14 @@ export function buildVlmFusionFlowStages(detected: ProjectorDetectedSpec, ctx: B
       [`layer_${L}_attention`, 'vision_projector'],
     )
     const crossLabelsRow = tokenLabels.slice(0, 6)
-    const crossLabelsCol = Array.from({ length: crossLabelsRow.length }, (_, i) => `V${i}`)
+    const nVisCols = Math.min(6, Math.max(2, grid.mergedTokens))
+    const crossLabelsCol = Array.from({ length: nVisCols }, (_, i) => `V${i}`)
     const crossMatrix = buildAttentionMatrix({
       size: Math.max(2, crossLabelsRow.length),
       mask: 'cross_attention',
       seed: fnv1a32(`${spec.name}:cross:${crossLayerIdx}:${prompt}`),
       rowLabels: crossLabelsRow.length >= 2 ? crossLabelsRow : ['t0', 't1'],
-      colLabels: crossLabelsCol.length >= 2 ? crossLabelsCol : ['V0', 'V1'],
+      colLabels: crossLabelsCol,
     })
     return [
       {

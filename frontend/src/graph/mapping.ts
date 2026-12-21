@@ -21,7 +21,7 @@ interface PatternRule {
 }
 
 const TXT_PRE = '(?:(?:model\\.)?language_model\\.(?:model\\.)?|model\\.)?'
-const TXT_LAYER_PRE = '(?:(?:model\\.)?language_model\\.(?:model\\.)?|model\\.)layers\\.(?<layer>\\d+)\\.'
+const TXT_LAYER_PRE = '(?:(?:model\\.)?language_model\\.(?:model\\.)?|model\\.)?layers\\.(?<layer>\\d+)\\.'
 const GPT2_LAYER_PRE = '(?:transformer\\.)?h\\.(?<layer>\\d+)\\.'
 const ANY_TEXT_LAYER_PRE = '(?:(?:(?:model\\.)?language_model\\.(?:model\\.)?|model\\.)layers|(?:transformer\\.)?h)\\.(?<layer>\\d+)\\.'
 const ENC_PRE = '(?:bert|roberta|distilbert|modernbert|new|deberta)\\.'
@@ -685,7 +685,14 @@ const RULES: PatternRule[] = [
     submodule: 'Q Latent Up-Projection (q_b)',
   },
   {
-    re: new RegExp(`^${TXT_LAYER_PRE}self_attn\\.(?:q|kv)_a(?:_layernorm|_proj).*$`),
+    re: new RegExp(`^${TXT_LAYER_PRE}self_attn\\.(?:q|kv)_a_layernorm\\.(?:weight|bias)$`),
+    component: 'text',
+    module: 'attention_norm',
+    category: 'norm',
+    submodule: 'MLA Latent LayerNorm',
+  },
+  {
+    re: new RegExp(`^${TXT_LAYER_PRE}self_attn\\.(?:q|kv)_a_proj.*$`),
     component: 'text',
     module: 'attention_kv_a',
     category: 'attention',
@@ -874,7 +881,7 @@ const TXT_LAYER_FALLBACK_RE = new RegExp(
 
 export function mapTensorDetailed(name: string): MappingResult {
   // Check scales before broad expert rules can treat them as model parameters.
-  const scale = name.endsWith('.weight_scale') || name.includes('weight_scale_inv') || name.includes('.scales')
+  const scale = name.endsWith('.weight_scale') || name.includes('weight_scale_inv') || /\.scales(?:$|\.)/.test(name)
   for (const rule of scale ? [] : RULES) {
     const m = rule.re.exec(name)
     if (m) {

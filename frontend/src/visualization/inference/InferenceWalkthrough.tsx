@@ -414,13 +414,13 @@ export default function InferenceWalkthrough({
     return (
       scene?.buildDataProbe({
         prompt: localPrompt || DEFAULT_FLOW_PROMPT,
-        preset,
+        preset: 3 as DetailPreset,
         selectedLayer,
         selectedVisionLayer,
         imagePreset: localImage,
       }) ?? buildDataProbe(spec, timeline)
     )
-  }, [scene, spec, timeline, localPrompt, preset, selectedLayer, selectedVisionLayer, localImage])
+  }, [scene, spec, timeline, localPrompt, selectedLayer, selectedVisionLayer, localImage])
   const activeProbeTransition = useMemo(() => {
     if (!dataProbe || !stage) return null
     return dataProbe.transitions.find(t => t.stageId === stage.id) ?? null
@@ -498,6 +498,12 @@ export default function InferenceWalkthrough({
       className="inference-dialog is-tour"
       ref={dialog}
       onClose={onClose}
+      onCancel={event => {
+        if (showRequestModal) {
+          event.preventDefault()
+          setShowRequestModal(false)
+        }
+      }}
       onClick={event => {
         if (event.target === dialog.current) dialog.current?.close()
       }}

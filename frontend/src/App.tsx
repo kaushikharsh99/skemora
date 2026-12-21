@@ -139,7 +139,7 @@ export default function App() {
             type="button"
             className="theme-toggle"
             onClick={toggleTheme}
-            aria-label="Dark mode"
+            aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             aria-pressed={theme === 'dark'}
           >
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
@@ -158,7 +158,7 @@ export default function App() {
       {model ? (
         <Viewer model={model} onSelectModel={selectModel} onHome={() => selectModel(null)} />
       ) : view === 'gallery' ? (
-        <GalleryPage onSelect={selectModel} onHome={() => selectModel(null)} />
+        <GalleryPage onSelect={selectModel} onHome={() => selectModel(null)} cleanModelId={cleanModelId} />
       ) : view === 'theme' ? (
         <ThemePage onHome={() => selectModel(null)} />
       ) : (
@@ -253,7 +253,12 @@ function Viewer({
           <div className="quick-switcher-wrap" ref={quickSearchRef}>
             <input
               type="search"
+              role="combobox"
               aria-label="Switch model"
+              aria-expanded={showSearchDropdown && quickSug.length > 0}
+              aria-autocomplete="list"
+              aria-controls="quick-switcher-listbox"
+              aria-activedescendant={showSearchDropdown && quickIdx >= 0 && quickSug[quickIdx] ? `quick-sug-${quickIdx}` : undefined}
               placeholder="Switch model (e.g. google/vit-base-patch16-224)..."
               value={quickSearch}
               onChange={e => {
@@ -291,10 +296,11 @@ function Viewer({
               className="quick-switcher-input"
             />
             {showSearchDropdown && quickSug.length > 0 && (
-              <ul className="quick-switcher-dropdown" role="listbox" aria-label="Quick model suggestions">
+              <ul id="quick-switcher-listbox" className="quick-switcher-dropdown" role="listbox" aria-label="Quick model suggestions">
                 {quickSug.map((s, i) => (
                   <li
                     key={s.id}
+                    id={`quick-sug-${i}`}
                     role="option"
                     aria-selected={i === quickIdx}
                     className={i === quickIdx ? 'is-highlighted' : ''}

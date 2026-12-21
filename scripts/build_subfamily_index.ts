@@ -101,8 +101,7 @@ async function main(): Promise<void> {
   for (const s of allEntries) {
     const dIdx = DOMAIN_ORDER.indexOf(s.domainFamily)
     const shortId = s.id.startsWith(`${s.domainFamily}.`) ? s.id.slice(s.domainFamily.length + 1) : s.id
-    const mts = new Set((s.modelTypes ?? []).map(x => x.toLowerCase()))
-    const kws = (s.repoKeywords ?? []).filter(k => !mts.has(k.toLowerCase()) && k.toLowerCase() !== shortId.toLowerCase())
+    const kws = (s.repoKeywords ?? []).filter(k => k.toLowerCase() !== shortId.toLowerCase())
     const cols = [
       shortId,
       dIdx.toString(36),
@@ -158,7 +157,7 @@ export function decodeCompactSubfamilies(): SubfamilyCatalogEntry[] {
     const shortId = c[0]
     const modelTypes = sp(c[5])
     const extraKw = sp(c[12])
-    const repoKeywords = extraKw ? Array.from(new Set([...(modelTypes ?? []), ...extraKw])) : modelTypes
+    const repoKeywords = extraKw
     return {
       id: shortId.includes('.') ? shortId : \`\${domainFamily}.\${shortId}\`,
       domainFamily,

@@ -1398,7 +1398,7 @@ describe('TypeScript engine validation', () => {
     const c2Layout = computeDiagramLayout(c2Tree, chronos2, state)
     const c2Svg = renderSemanticDiagram(c2Layout, chronos2, state)
     expect(c2Svg).not.toContain('0k')
-    expect(c2Svg).toContain('>2<')
+    expect(c2Svg).not.toContain('Vocabulary size of')
 
     const t5WithLnEps = parseConfig({
       model_type: 't5',

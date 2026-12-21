@@ -62,6 +62,7 @@ export interface TourClockState {
   stageT0Ms: number
   pausedFrac: number
   wasPlaying: boolean
+  lastDurSec?: number
 }
 
 /**
@@ -86,8 +87,12 @@ export function stepTourClock(
     } else {
       clock.pausedFrac = Math.min(0.9999, Math.max(0, (nowMs - clock.stageT0Ms) / 1000 / durSec))
     }
+  } else if (isPlaying && clock.lastDurSec && Math.abs(clock.lastDurSec - durSec) > 1e-4) {
+    const frac = Math.min(0.9999, Math.max(0, (nowMs - clock.stageT0Ms) / 1000 / clock.lastDurSec))
+    clock.stageT0Ms = nowMs - frac * durSec * 1000
   }
   clock.wasPlaying = isPlaying
+  clock.lastDurSec = durSec
 
   const s = isPlaying
     ? Math.min(0.9999, Math.max(0, (nowMs - clock.stageT0Ms) / 1000 / durSec))
@@ -146,6 +151,7 @@ interface BlockRuntime {
   mat: THREE.ShaderMaterial | null
   basic: THREE.MeshBasicMaterial[]
   label: THREE.Mesh | null
+  labelBaseY: number
   labelMat: THREE.MeshBasicMaterial | null
   halo: THREE.Mesh | null
   dims: THREE.Group | null
@@ -342,6 +348,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
 
     let label: THREE.Mesh | null = null
     let labelMat: THREE.MeshBasicMaterial | null = null
+    let labelBaseY = 0
     if (blk.label) {
       const tagH = Math.max(0.78, blk.label.size * 1.1)
       label = createTagPlane(reg, blk.label.text, blk.render === 'tensor' ? blk.shape : '', ATLAS_COLORS[blk.role].tag, tagH)
@@ -350,12 +357,13 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
         const geoW = (label.geometry as THREE.PlaneGeometry).parameters.width
         const maxW = Math.max(blk.dx * 1.6, 9)
         if (geoW > maxW) label.scale.setScalar(maxW / geoW)
-        label.position.set(blk.x, blk.y + blk.dy / 2 + tagH * label.scale.y * 0.75, blk.z + blk.dz / 2 + 0.05)
+        labelBaseY = blk.y + blk.dy / 2 + tagH * label.scale.y * 0.75
+        label.position.set(blk.x, labelBaseY, blk.z + blk.dz / 2 + 0.05)
         labelMat = label.material as THREE.MeshBasicMaterial
         root.add(label)
       }
     }
-    blocks.set(blk.id, { blk, mesh, mat, basic, label, labelMat, halo: null, dims: null, hl: 0, dim: 0 })
+    blocks.set(blk.id, { blk, mesh, mat, basic, label, labelBaseY, labelMat, halo: null, dims: null, hl: 0, dim: 0 })
   }
 
   const handles = new Map<string, AnimatorBlockHandle>()
@@ -429,7 +437,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
 
   const streams: Content['streams'] = []
   for (const s of atlas.streams) {
-    const mat = reg.trackMat(new THREE.MeshBasicMaterial({ color: '#47bb92', transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }))
+    const mat = reg.trackMat(new THREE.MeshBasicMaterial({ color: ATLAS_COLORS.act.base, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }))
     const m = new THREE.Mesh(unitBox, mat)
     m.scale.set(s.w, s.top - s.bottom, 0.3)
     m.position.set(s.x, (s.top + s.bottom) / 2, s.z)
@@ -452,7 +460,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
   const threads: Thread[] = []
   for (let i = 0; i < 6; i++) {
     const lm = reg.trackMat(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#3b8c7a' : '#5c6a8e', transparent: true, opacity: 0.78, depthWrite: false, toneMapped: false }))
-    const dm = reg.trackMat(new THREE.MeshBasicMaterial({ color: '#f59e0b', toneMapped: false }))
+    const dm = reg.trackMat(new THREE.MeshBasicMaterial({ color: ATLAS_COLORS.agg.base, toneMapped: false }))
     const line = new THREE.Mesh(threadGeo, lm)
     const dot = new THREE.Mesh(dotGeo, dm)
     const dots = [dot]
@@ -502,7 +510,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
     root.add(new THREE.LineSegments(lg, lm))
   }
   if (tiles) {
-    const cmat = reg.trackMat(new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.0, depthWrite: false, toneMapped: false }))
+    const cmat = reg.trackMat(new THREE.MeshBasicMaterial({ color: ATLAS_COLORS.agg.base, transparent: true, opacity: 0.0, depthWrite: false, toneMapped: false }))
     tileCursor = new THREE.Mesh(unitBox, cmat)
     tileCursor.scale.set(tiles.dx / Math.max(1, tiles.cx), tiles.dy + 0.5, tiles.dz + 0.4)
     tileCursor.position.set(tiles.x, tiles.y, tiles.z)
@@ -555,7 +563,7 @@ function ensureHalo(c: Content, rt: BlockRuntime): THREE.Mesh {
   if (rt.halo) return rt.halo
   const geo = c.reg.trackGeo(new THREE.BoxGeometry(1, 1, 1))
   const mat = c.reg.trackMat(
-    new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: ATLAS_COLORS.agg.base, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, toneMapped: false }),
   )
   const m = new THREE.Mesh(geo, mat)
   m.scale.set(rt.blk.dx + 0.9, rt.blk.dy + 0.9, rt.blk.dz + 0.9)
@@ -577,10 +585,6 @@ function ensureDims(c: Content, rt: BlockRuntime): THREE.Group | null {
   if (rt.blk.dimY) {
     const gy = createDimCallout(c.reg, rt.blk, 'y', rt.blk.dimY, color)
     if (gy) g.add(gy)
-  }
-  if (rt.label) {
-    // Lift the name tag above the x-dimension bracket.
-    rt.label.position.y += rt.blk.dimX ? 1.6 : 0
   }
   g.visible = false
   c.root.add(g)
@@ -750,6 +754,9 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         : nextGroup
     const nextStart = computeHeadWindowStart(nextHead, resolvedGroup, scope)
     const nextPin = nextHead != null || resolvedGroup != null ? scope.prefix : null
+    if ((nextHead != null || resolvedGroup != null) && engineRef.current) {
+      engineRef.current.userOverrideUntil = 0
+    }
     setSelectedHead(nextHead)
     setKvGroupFilter(resolvedGroup)
     setPinnedScopePrefix(nextPin)
@@ -976,7 +983,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     }
     const onClick = (e: MouseEvent) => {
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
-      const res = pick(e.clientX, e.clientY, true)
+      const res = pick(e.clientX, e.clientY, true) ?? pick(e.clientX, e.clientY, false)
       if (!res) {
         onSelectRef.current(null)
         applyHeadSelectionRef.current(null, null, null)
@@ -1236,6 +1243,9 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
             (!isTour && L.preset >= 3 && (iso.active ? inIsoScope && matchesIso : focus.has(id) && rt.blk.z > -0.5))
           if (showDims) ensureDims(c, rt)
           if (rt.dims) rt.dims.visible = showDims
+          if (rt.label) {
+            rt.label.position.y = rt.labelBaseY + (showDims && rt.blk.dimX ? 1.6 : 0)
+          }
         }
 
         for (const th of c.threads) th.on = false
@@ -1317,7 +1327,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
                 const n = tokenCount(A.blk)
                 const pos = (Math.min(n - 1, tIdx) + 0.5) / n
                 ;(A.mat.uniforms.uBandA.value as THREE.Vector4).set(A.blk.tokenAxis === 'x' ? 0 : 1, pos, 0, 1)
-                const pa = A.blk.tokenAxis === 'x' ? frontPoint(A.blk, pos, 0.5, new THREE.Vector3()) : frontPoint(A.blk, 0.5, pos, new THREE.Vector3())
+                const pa = A.blk.tokenAxis === 'x' ? frontPoint(A.blk, pos, 0.5, tmpA) : frontPoint(A.blk, 0.5, pos, tmpA)
                 addThread(pa, tmpB, (now / 900) % 1)
               }
               if (B?.mat) {
@@ -1327,18 +1337,25 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
                     const kIdx = Math.min(nB - 1, Math.floor(featPos * nB))
                     const kPos = (kIdx + 0.5) / nB
                     ;(B.mat.uniforms.uBandB.value as THREE.Vector4).set(B.blk.tokenAxis === 'x' ? 0 : 1, kPos, 0, 1)
-                    const pb = B.blk.tokenAxis === 'x' ? frontPoint(B.blk, kPos, 0.5, new THREE.Vector3()) : frontPoint(B.blk, 0.5, kPos, new THREE.Vector3())
+                    const pb = B.blk.tokenAxis === 'x' ? frontPoint(B.blk, kPos, 0.5, tmpC) : frontPoint(B.blk, 0.5, kPos, tmpC)
                     addThread(pb, tmpB, ((now / 900) + 0.5) % 1)
                   }
                 } else if (f.kind === 'context') {
                   const featAxis: 0 | 1 = B.blk.tokenAxis === 'y' ? 0 : 1
                   ;(B.mat.uniforms.uBandB.value as THREE.Vector4).set(featAxis, featPos, 0, 1)
-                  const pb = featAxis === 0 ? frontPoint(B.blk, featPos, 0.5, new THREE.Vector3()) : frontPoint(B.blk, 0.5, featPos, new THREE.Vector3())
+                  const pb = featAxis === 0 ? frontPoint(B.blk, featPos, 0.5, tmpC) : frontPoint(B.blk, 0.5, featPos, tmpC)
                   addThread(pb, tmpB, ((now / 900) + 0.5) % 1)
                 } else if (f.kind === 'matmul') {
                   const axis: 0 | 1 = rt.blk.tokenAxis === 'y' ? 0 : 1
                   ;(B.mat.uniforms.uBandB.value as THREE.Vector4).set(axis, featPos, 0, 1)
-                  const pb = axis === 0 ? frontPoint(B.blk, featPos, 0.5, new THREE.Vector3()) : frontPoint(B.blk, 0.5, featPos, new THREE.Vector3())
+                  const pb = axis === 0 ? frontPoint(B.blk, featPos, 0.5, tmpC) : frontPoint(B.blk, 0.5, featPos, tmpC)
+                  addThread(pb, tmpB, ((now / 900) + 0.5) % 1)
+                } else if (f.kind === 'lookup' || f.kind === 'add') {
+                  const bAxis: 0 | 1 = B.blk.tokenAxis === 'y' ? 1 : 0
+                  const nB = B.blk.tokenAxis ? tokenCount(B.blk) : 1
+                  const bPos = (Math.min(nB - 1, tIdx) + 0.5) / nB
+                  ;(B.mat.uniforms.uBandB.value as THREE.Vector4).set(bAxis, bPos, 0, 1)
+                  const pb = bAxis === 0 ? frontPoint(B.blk, bPos, 0.5, tmpC) : frontPoint(B.blk, 0.5, bPos, tmpC)
                   addThread(pb, tmpB, ((now / 900) + 0.5) % 1)
                 }
               }
@@ -1470,12 +1487,14 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           sec.lineMat.opacity = 0.1 + 0.7 * zoomedOut
           for (const mm of sec.mats) mm.opacity = op
           tmpA.copy(sec.label.position).project(camera)
+          const inFront = tmpA.z > -1 && tmpA.z < 1
           const sx = tmpA.x * eng.width * 0.5
           const sy = tmpA.y * eng.height * 0.5
           const clash = placed.some(([px, py]) => Math.abs(px - sx) < 240 && Math.abs(py - sy) < 38)
           // Leave the top-right tour action clear as a section moves behind it.
-          const underAction = !isTour && sy > eng.height / 2 - 84 && sx > eng.width / 2 - 450
-          sec.label.visible = op > 0.02 && !clash && !underAction
+          const actionW = Math.min(260, Math.max(160, eng.width * 0.34))
+          const underAction = !isTour && sy > eng.height / 2 - 84 && sx > eng.width / 2 - actionW
+          sec.label.visible = inFront && op > 0.02 && !clash && !underAction
           if (sec.label.visible) placed.push([sx, sy])
           sec.label.quaternion.copy(camera.quaternion)
           sec.label.scale.setScalar((Math.min(21, Math.max(15, eng.width / 44)) * dist) / pxPerWorld)
@@ -1549,7 +1568,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   }, [guideOpen, webglUnavailable, mode])
 
   /* -------------------------------- Content (re)build -------------------------------- */
-  const prevSpecRef = useRef<ArchSpec | null>(null)
+  const prevModelKeyRef = useRef<string | null>(null)
   useEffect(() => {
     const eng = engineRef.current
     if (!eng) return
@@ -1566,8 +1585,9 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     eng.guideWanted = mode === 'tour' && guideOpen
     eng.panelPx = computePanelPx(eng)
     applyViewOffset(eng)
-    const modelChanged = prevSpecRef.current !== spec
-    prevSpecRef.current = spec
+    const modelKey = `${spec.name}:${spec.modality}:${spec.num_layers}`
+    const modelChanged = prevModelKeyRef.current !== modelKey
+    prevModelKeyRef.current = modelKey
     if (modelChanged || !old) {
       const box = new THREE.Box3()
       const tmp = new THREE.Box3()
@@ -2301,7 +2321,16 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
           </text>
           {Array.from({ length: n }, (_, j) => {
             const w = matrix.weights[i]?.[j] ?? 0
-            const masked = w <= 1e-6
+            const masked =
+              matrix.mask === 'causal'
+                ? j > i
+                : matrix.mask === 'sliding_window'
+                  ? j > i || i - j >= 3
+                  : matrix.mask === 'windowed'
+                    ? Math.floor(i / 3) !== Math.floor(j / 3)
+                    : matrix.mask === 'prefix_bidirectional'
+                      ? i >= 2 && j > i
+                      : false
             const t = Math.sqrt(w / max)
             return (
               <rect

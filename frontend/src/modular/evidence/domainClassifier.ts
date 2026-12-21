@@ -157,11 +157,17 @@ export function inferQuantization(cfg: Record<string, any>): QuantizationInfo | 
   const qc = cfg?.quantization_config
   if (!qc || typeof qc !== 'object') return null
   const rawMethod = String(qc.quant_method ?? qc.quantization_method ?? qc.format ?? '').toLowerCase()
+  const isFp8 =
+    rawMethod.includes('fp8') ||
+    rawMethod.includes('e4m3') ||
+    rawMethod.includes('e5m2') ||
+    qc.fmt === 'e4m3' ||
+    qc.fmt === 'e5m2'
   let method = rawMethod || 'quantized'
-  if (qc.load_in_4bit || qc.bnb_4bit_quant_type) method = 'bitsandbytes_4bit'
-  else if (qc.load_in_8bit) method = 'bitsandbytes_8bit'
+  if (qc.load_in_8bit) method = 'bitsandbytes_8bit'
+  else if (qc.load_in_4bit || qc.bnb_4bit_quant_type) method = 'bitsandbytes_4bit'
   else if (rawMethod.includes('mxfp4')) method = 'mxfp4'
-  else if (rawMethod.includes('fp8') || qc.fmt === 'e4m3') method = 'fp8'
+  else if (isFp8) method = 'fp8'
   else if (rawMethod.includes('awq')) method = 'awq'
   else if (rawMethod.includes('gptq')) method = 'gptq'
   else if (rawMethod.includes('compressed-tensors') || rawMethod.includes('compressed_tensors')) method = 'compressed_tensors'
@@ -169,11 +175,13 @@ export function inferQuantization(cfg: Record<string, any>): QuantizationInfo | 
   const bits =
     typeof qc.bits === 'number'
       ? qc.bits
-      : qc.load_in_4bit || rawMethod.includes('4')
-        ? 4
-        : qc.load_in_8bit || rawMethod.includes('8')
-          ? 8
-          : null
+      : qc.load_in_8bit || isFp8
+        ? 8
+        : qc.load_in_4bit || rawMethod.includes('4')
+          ? 4
+          : rawMethod.includes('8')
+            ? 8
+            : null
   const groupSize = typeof qc.group_size === 'number' ? qc.group_size : null
   return { method, bits, groupSize }
 }
@@ -308,7 +316,15 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
   } => {
     const famMeta = getDomainFamilyMeta(opts.entry?.domainFamily ?? opts.family)
     const entry = opts.entry
-    const isStructural = Boolean(opts.forceStructural) || (!entry && hasStructuralTensors && !rawCfg?.hidden_size)
+    const hasAnyHidden = Boolean(
+      rawCfg?.hidden_size ||
+        rawCfg?.d_model ||
+        rawCfg?.n_embd ||
+        (rawCfg?.text_config &&
+          typeof rawCfg.text_config === 'object' &&
+          (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd)),
+    )
+    const isStructural = Boolean(opts.forceStructural) || (!entry && hasStructuralTensors && !hasAnyHidden)
     const inspectionMode: DomainClassification['inspectionMode'] =
       isStructural
         ? 'structural_checkpoint_tree'
@@ -540,7 +556,16 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
           family: modEntry.domainFamily,
           confidence: 'manifest',
           evidence: [`curated showcase (${showcaseHit.id}) matched ${modEntry.id}`],
-          forceStructural: hasStructuralTensors && !rawCfg?.hidden_size,
+          forceStructural:
+            hasStructuralTensors &&
+            !(
+              rawCfg?.hidden_size ||
+              rawCfg?.d_model ||
+              rawCfg?.n_embd ||
+              (rawCfg?.text_config &&
+                typeof rawCfg.text_config === 'object' &&
+                (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd))
+            ),
         })
       }
     }
@@ -634,7 +659,16 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
           family: kwHit.entry.domainFamily,
           confidence: 'heuristic',
           evidence: [`repo keyword '${kwHit.kw}' + library=${libName} matched ${kwHit.entry.id}`],
-          forceStructural: hasStructuralTensors && !rawCfg?.hidden_size,
+          forceStructural:
+            hasStructuralTensors &&
+            !(
+              rawCfg?.hidden_size ||
+              rawCfg?.d_model ||
+              rawCfg?.n_embd ||
+              (rawCfg?.text_config &&
+                typeof rawCfg.text_config === 'object' &&
+                (rawCfg.text_config.hidden_size || rawCfg.text_config.d_model || rawCfg.text_config.n_embd))
+            ),
         })
       }
     }

@@ -19,7 +19,7 @@ export const AUDIO_FRONTEND_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_audio_in', 'flow_frontend']
+    return []
   },
 }
 
@@ -34,6 +34,6 @@ export const AUDIO_CODEC_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_rvq', 'flow_vocoder']
+    return []
   },
 }

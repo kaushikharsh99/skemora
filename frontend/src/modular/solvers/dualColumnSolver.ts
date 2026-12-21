@@ -881,7 +881,7 @@ function solveEncoderDecoderDualColumn(
   const decLayers = ed?.decoder_layers ?? spec.num_layers
 
   const callouts: DiagramLayout['callouts'] = []
-  if (!hasMagnified && spec.vocab_size && headLn) {
+  if (!hasMagnified && spec.vocab_size && headLn && spec.modality !== 'encoder_only' && !ed?.chronos) {
     callouts.push({
       x: decCx + 190,
       y: 132,

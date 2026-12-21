@@ -133,6 +133,16 @@ export function buildMlp2D(detected: MlpDetectedSpec, ctx: Block2DContext): Sema
 
   if (fusedGateUpTs.length > 0 && gateTs.length === 0) {
     const mlpTs = [...fusedGateUpTs, ...downTs]
+    const fusedGateBias = detected.mlpBias ? 2 * intermediate : 0
+    const fusedDownBias = detected.mlpBias ? h : 0
+    const gatedName =
+      actLabel === 'SiLU'
+        ? 'SwiGLU'
+        : actLabel.startsWith('GELU')
+          ? 'GeGLU'
+          : actLabel === 'ReLU²'
+            ? 'ReLU²GLU'
+            : `${actLabel} GLU`
     const ffnChildren: SemanticNode[] = [
       {
         id: `${idPrefix}_gate_up_fused`,
@@ -143,7 +153,7 @@ export function buildMlp2D(detected: MlpDetectedSpec, ctx: Block2DContext): Sema
         layerIndex: L,
         component: 'text',
         tensors: fusedGateUpTs.map(tref),
-        ...resolveParamInfo(fusedGateUpTs, 2 * h * intermediate),
+        ...resolveParamInfo(fusedGateUpTs, 2 * h * intermediate + fusedGateBias),
         in_dim: h,
         out_dim: 2 * intermediate,
         shape_str: linearShapeStr(fusedGateUpTs, h, 2 * intermediate, false),
@@ -175,7 +185,7 @@ export function buildMlp2D(detected: MlpDetectedSpec, ctx: Block2DContext): Sema
         layerIndex: L,
         component: 'text',
         tensors: downTs.map(tref),
-        ...resolveParamInfo(downTs, intermediate * h),
+        ...resolveParamInfo(downTs, intermediate * h + fusedDownBias),
         in_dim: intermediate,
         out_dim: h,
         shape_str: linearShapeStr(downTs, intermediate, h, false),
@@ -191,16 +201,16 @@ export function buildMlp2D(detected: MlpDetectedSpec, ctx: Block2DContext): Sema
       id: `${idPrefix}_ffn`,
       kind: 'ffn',
       label: 'Feed forward',
-      sublabel: `Fused SwiGLU: ${h} → ${intermediate} → ${h}`,
+      sublabel: `Fused ${gatedName}: ${h} → ${intermediate} → ${h}`,
       badge: 'FFN',
       layerIndex: L,
       component: 'text',
       tensors: mlpTs.map(tref),
-      ...resolveParamInfo(mlpTs, 3 * h * intermediate),
+      ...resolveParamInfo(mlpTs, 3 * h * intermediate + fusedGateBias + fusedDownBias),
       is_expandable: true,
       default_detail_level: 1,
       children: ffnChildren,
-      description: 'Fused gated feed-forward network (gate_up_proj → SwiGLU → down_proj).',
+      description: `Fused gated feed-forward network (gate_up_proj → ${gatedName} → down_proj).`,
       evidence: fusedGateUpTs[0]?.name || `model.layers.${L}.mlp`,
     }
   }

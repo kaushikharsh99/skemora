@@ -18,7 +18,7 @@ export const GRAPH_MP_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_graph_mp']
+    return []
   },
 }
 
@@ -33,7 +33,7 @@ export const SPATIAL_3D_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_spatial_3d']
+    return []
   },
 }
 
@@ -50,7 +50,7 @@ export const BIO_STRUCTURE_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_sci_operator']
+    return []
   },
 }
 
@@ -62,7 +62,7 @@ export const TIME_SERIES_PRIMITIVE: ComponentPrimitive = {
     return spec?.domainClassification?.domainFamily === 'time_series'
   },
   atlasFlowIds() {
-    return ['flow_ts_forecast']
+    return []
   },
 }
 
@@ -75,7 +75,7 @@ export const TABULAR_TREE_PRIMITIVE: ComponentPrimitive = {
     return f === 'tabular' || f === 'classical_ml'
   },
   atlasFlowIds() {
-    return ['flow_tabular']
+    return []
   },
 }
 
@@ -88,6 +88,6 @@ export const WORLD_DYNAMICS_PRIMITIVE: ComponentPrimitive = {
     return f === 'world_models' || f === 'robotics_control'
   },
   atlasFlowIds() {
-    return ['flow_world_rollout']
+    return []
   },
 }

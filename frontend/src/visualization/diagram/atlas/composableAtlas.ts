@@ -297,7 +297,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
         roleForNode(node.opKind) === 'vision'
           ? '#5c6a8e'
           : roleForNode(node.opKind) === 'adapter'
-            ? '#a22e66'
+            ? '#b36b58'
             : accentColorForDomain(ir.domainFamily)
       b.section(stageId, node.label, `${node.badge} · ${node.shapeStr}`, blkIds, secColor)
       maxRowDrop = Math.max(maxRowDrop, localDrop)

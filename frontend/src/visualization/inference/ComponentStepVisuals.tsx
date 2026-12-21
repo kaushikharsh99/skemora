@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react'
 
 const C = {
   weight: '#3d6338',
-  weightDark: '#264222',
+  weightDark: 'var(--tensor-weight-ink, #244020)',
   act: '#3b8c7a',
-  actDark: '#1f5e50',
+  actDark: 'var(--tensor-act-ink, #175245)',
   agg: '#cf973c',
-  aggDark: '#8f6118',
+  aggDark: 'var(--tensor-agg-ink, #70490f)',
   vision: '#5c6a8e',
-  visionDark: '#3b4766',
+  visionDark: 'var(--tensor-vision-ink, #323e5c)',
   adapter: '#b36b58',
-  adapterDark: '#804435',
+  adapterDark: 'var(--tensor-adapter-ink, #6e382b)',
   ink: 'var(--text-main, #1b2415)',
+  onAmber: '#1b2415',
   muted: 'var(--text-subtle, #636d57)',
   hot: '#d9923b',
   empty: 'var(--bg-surface-subtle, #e9e6d3)',
@@ -203,7 +204,7 @@ export function UnetSkipVisual({ title, shape, playing = true, speed = 1 }: {
   playing?: boolean
   speed?: number
 }) {
-  const t = useSvgTick(Math.max(140, Math.round(380 / Math.max(0.25, speed))), 8, playing)
+  const t = useSvgTick(Math.max(140, Math.round(380 / Math.max(0.25, speed))), 6, playing)
   const step = t % 6
   const levels = [
     { label: 'Scale 1 (H/8)', w: 66, downY: 56, upY: 56 },
@@ -686,6 +687,11 @@ export function TreeEnsembleVisual({ title, shape, playing = true, speed = 1 }: 
 }) {
   const t = useSvgTick(Math.max(150, Math.round(520 / Math.max(0.25, speed))), 4, playing)
   const rightPath = t % 2 === 1
+  const leafDeltas = [0.21, -0.08, 0.44]
+  const activeLeafIdx = rightPath ? 2 : t === 0 ? 0 : 1
+  const baseScore = 0.42
+  const runningScore = leafDeltas.slice(0, Math.min(leafDeltas.length, t + 1)).reduce((sum, d) => sum + d, baseScore)
+  const barW = Math.max(12, Math.min(120, Math.round(runningScore * 120)))
   return (
     <svg viewBox="0 0 640 300" className="tsv-svg" role="img" aria-label={title}>
       <text x={320} y={24} textAnchor="middle" fontSize={12.5} fontWeight={800} fill={C.ink}>
@@ -694,32 +700,33 @@ export function TreeEnsembleVisual({ title, shape, playing = true, speed = 1 }: 
       {/* Root */}
       <line x1={230} y1={72} x2={150} y2={132} stroke={!rightPath ? C.hot : C.muted} strokeWidth={!rightPath ? 2.6 : 1.4} />
       <line x1={230} y1={72} x2={310} y2={132} stroke={rightPath ? C.hot : C.muted} strokeWidth={rightPath ? 2.6 : 1.4} />
-      <rect x={165} y={48} width={130} height={32} rx={8} fill={C.weightDark} stroke={C.hot} strokeWidth={2} />
+      <rect x={165} y={48} width={130} height={32} rx={8} fill={C.weight} stroke={C.hot} strokeWidth={2} />
       <text x={230} y={68} textAnchor="middle" fontSize={11} fontWeight={800} fill="#ffffff">x[age] &lt;= 42.5</text>
 
       {/* Left/Right mid nodes */}
       <line x1={150} y1={148} x2={105} y2={206} stroke={!rightPath && t === 0 ? C.hot : C.muted} strokeWidth={!rightPath && t === 0 ? 2.5 : 1.2} />
       <line x1={150} y1={148} x2={195} y2={206} stroke={!rightPath && t === 2 ? C.hot : C.muted} strokeWidth={!rightPath && t === 2 ? 2.5 : 1.2} />
+      <line x1={310} y1={150} x2={310} y2={196} stroke={rightPath ? C.hot : C.muted} strokeWidth={rightPath ? 2.5 : 1.2} />
       <rect x={95} y={120} width={110} height={30} rx={7} fill={!rightPath ? C.agg : C.empty} stroke={!rightPath ? C.hot : C.muted} strokeWidth={1.5} />
-      <text x={150} y={139} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.ink}>x[inc] &lt;= 60k</text>
+      <text x={150} y={139} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={!rightPath ? C.onAmber : C.ink}>x[inc] &lt;= 60k</text>
 
       <rect x={255} y={120} width={110} height={30} rx={7} fill={rightPath ? C.agg : C.empty} stroke={rightPath ? C.hot : C.muted} strokeWidth={1.5} />
-      <text x={310} y={139} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.ink}>x[score] &gt; 0.7</text>
+      <text x={310} y={139} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={rightPath ? C.onAmber : C.ink}>x[score] &gt; 0.7</text>
 
       {[105, 195, 310].map((lx, idx) => (
         <g key={lx}>
-          <rect x={lx - 32} y={196} width={64} height={28} rx={6} fill={idx === (rightPath ? 2 : t === 0 ? 0 : 1) ? C.act : C.empty} stroke={C.actDark} strokeWidth={1.2} />
-          <text x={lx} y={214} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.ink}>{`leaf ${idx === 0 ? '+0.21' : idx === 1 ? '-0.08' : '+0.44'}`}</text>
+          <rect x={lx - 32} y={196} width={64} height={28} rx={6} fill={idx === activeLeafIdx ? C.act : C.empty} stroke={C.actDark} strokeWidth={1.2} />
+          <text x={lx} y={214} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={idx === activeLeafIdx ? '#fbfaf0' : C.ink}>{`leaf ${leafDeltas[idx] >= 0 ? `+${leafDeltas[idx].toFixed(2)}` : leafDeltas[idx].toFixed(2)}`}</text>
         </g>
       ))}
 
       {/* Sum card on right */}
       <rect x={420} y={66} width={176} height={154} rx={10} fill="var(--bg-app, #f3f1e2)" stroke={C.actDark} strokeWidth={1.4} />
       <text x={508} y={92} textAnchor="middle" fontSize={11.5} fontWeight={800} fill={C.ink}>{`Ensemble Tree #${t + 1}`}</text>
-      <text x={508} y={120} textAnchor="middle" fontSize={10.5} fill={C.muted}>sum = Sum eta * leaf_k</text>
+      <text x={508} y={120} textAnchor="middle" fontSize={10.5} fill={C.muted}>sum = base + Sum leaf_k</text>
       <rect x={448} y={138} width={120} height={16} rx={8} fill={C.empty} />
-      <rect x={448} y={138} width={30 + t * 26} height={16} rx={8} fill={C.act} />
-      <text x={508} y={184} textAnchor="middle" fontSize={11} fontWeight={800} fill={C.actDark}>{`Score = ${(0.42 + t * 0.14).toFixed(2)}`}</text>
+      <rect x={448} y={138} width={barW} height={16} rx={8} fill={C.act} />
+      <text x={508} y={184} textAnchor="middle" fontSize={11} fontWeight={800} fill={C.actDark}>{`Score = ${runningScore.toFixed(2)}`}</text>
       <text x={320} y={272} textAnchor="middle" fontSize={11} fill={C.muted} fontFamily="ui-monospace, Menlo, monospace">{shape.slice(0, 48)}</text>
     </svg>
   )
