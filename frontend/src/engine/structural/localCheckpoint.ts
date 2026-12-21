@@ -79,8 +79,9 @@ function buildLocalTensors(header: Record<string, any>, shardName: string): Tens
   for (const [name, meta] of Object.entries<any>(header)) {
     if (name === '__metadata__' || !meta || !Array.isArray(meta.shape)) continue
     const shape = meta.shape.map((d: any) => Number(d))
+    if (!shape.every((d: number) => Number.isSafeInteger(d) && d >= 0)) continue
     const dtype = String(meta.dtype || 'BF16').toUpperCase()
-    const numel = shape.reduce((a: number, b: number) => a * (b > 0 ? b : 1), 1)
+    const numel = shape.reduce((a: number, b: number) => a * b, 1)
     const bpe = DTYPE_BYTES[dtype] ?? 2
     out.push({
       name,

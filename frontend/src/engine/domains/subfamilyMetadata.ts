@@ -29,7 +29,7 @@ export interface SubfamilyCommonTraits {
 
 const MECHANISM_HINTS: Array<[RegExp, string]> = [
   [/mla|latent attention/i, 'Multi-Head Latent Attention (low-rank KV compression)'],
-  [/moe|mixture[-_ ]of[-_ ]experts|sparse/i, 'Sparse Top-K Mixture-of-Experts routing'],
+  [/moe|mixture[-_ ]of[-_ ]experts|sparse[-_ ]expert/i, 'Sparse Top-K Mixture-of-Experts routing'],
   [/linear|deltanet|gla|rwkv|xlstm/i, 'Sub-quadratic linear recurrence / gated state updates'],
   [/mamba|ssm|state[-_ ]space/i, 'Selective State-Space Sequence Mixer (O(N) scan)'],
   [/flow|rectified/i, 'Rectified-Flow / Continuous Flow-Matching ODE denoising'],
@@ -40,8 +40,8 @@ const MECHANISM_HINTS: Array<[RegExp, string]> = [
   [/pairformer|triangle|alphafold|boltz/i, '1D sequence + 2D pairwise triangle multiplicative updates'],
   [/fourier|fno|spectral|mesh/i, 'Spectral FFT / irregular mesh neural operator'],
   [/pfn|tabular|tree|boost/i, 'Feature-column permutation-invariant or additive split learning'],
-  [/two[-_ ]tower|cross|rank/i, 'Multi-tower ANN candidate retrieval & cross-feature ranking'],
-  [/vla|action|policy|chunk/i, 'Multimodal perception conditioned continuous action chunking'],
+  [/two[-_ ]tower|cross[-_ ]feature|ranker|rerank/i, 'Multi-tower ANN candidate retrieval & cross-feature ranking'],
+  [/vla|action[-_ ]chunk|action[-_ ]policy/i, 'Multimodal perception conditioned continuous action chunking'],
   [/conformer|transducer|ctc|whisper/i, 'Convolutional-augmented acoustic encoder + alignment decoding'],
 ]
 

@@ -431,18 +431,18 @@ function compileComposableSubfamilyGraph(params: {
 
   const towers = Array.from(towerMap.values())
   const unmappedTensors = tensors.filter(t => !claimedNames.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
 
   return {
     modelId,
     archetypeId,
     solverId: effectiveSolver,
     modality: spec.modality,
-    hasVision: false,
+    hasVision: Boolean(towerMap.has('vision') || spec.modality === 'vision' || spec.modality === 'vlm'),
     hasProjector: Boolean(towerMap.has('projector')),
     hasEncoder: Boolean(towerMap.has('encoder')),
     hasDecoder: Boolean(towerMap.has('decoder')),
-    isEncoderDecoder: false,
+    isEncoderDecoder: spec.modality === 'encoder_decoder' || (towerMap.has('encoder') && towerMap.has('decoder')),
     isStructural: false,
     towers,
     nodes,
@@ -578,7 +578,7 @@ function compileStructuralBlockGraph(params: {
   }
 
   const unmappedTensors = tensors.filter(t => !claimed.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
 
   return {
     modelId,
@@ -1400,7 +1400,7 @@ export function compileBlockGraph(
   }
 
   const unmappedTensors = tensors.filter(t => !claimed.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
   const hasVision = towers.some(t => t.role === 'vision')
   const hasProjector = towers.some(t => t.role === 'projector')
   const hasEncoder = towers.some(t => t.role === 'encoder')
