@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from contextlib import contextmanager
@@ -119,22 +121,40 @@ def preview_server(port: int = 4179):
     if not dist_index.exists():
         raise RuntimeError("frontend/dist is missing. Run `npm --prefix frontend run build` first.")
 
+    log_file = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
     proc = subprocess.Popen(
         ["npm", "--prefix", str(ROOT / "frontend"), "run", "preview", "--", "--port", str(port), "--strictPort"],
-        stdout=subprocess.PIPE,
+        stdout=log_file,
         stderr=subprocess.STDOUT,
         text=True,
+        start_new_session=True,
     )
     url = f"http://127.0.0.1:{port}/"
     try:
-        wait_for_server(url)
+        try:
+            wait_for_server(url)
+        except Exception:
+            log_file.seek(0)
+            output = log_file.read()[-2000:]
+            if output:
+                print(f"Preview server output:\n{output}", file=sys.stderr)
+            raise
         yield url
     finally:
-        proc.terminate()
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except ProcessLookupError:
+            pass
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
-            proc.kill()
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait(timeout=2)
+        finally:
+            log_file.close()
 
 
 def main() -> int:
@@ -177,9 +197,37 @@ def main() -> int:
                         _, blob = st_payloads[model_id]
                         rng = route.request.headers.get("range", "")
                         if rng.startswith("bytes="):
-                            part = rng[6:].split("-", 1)
-                            start = int(part[0]) if part[0] else 0
-                            end = int(part[1]) if part[1] else len(blob) - 1
+                            spec_str = rng[6:].strip()
+                            if "," in spec_str or "-" not in spec_str:
+                                route.fulfill(
+                                    status=416,
+                                    headers={"Content-Range": f"bytes */{len(blob)}"},
+                                    content_type="text/plain",
+                                    body="Unsupported Range header",
+                                )
+                                return
+                            start_s, end_s = spec_str.split("-", 1)
+                            try:
+                                if not start_s and end_s:
+                                    suffix_len = int(end_s)
+                                    if suffix_len <= 0:
+                                        raise ValueError("empty suffix")
+                                    start = max(0, len(blob) - suffix_len)
+                                    end = len(blob) - 1
+                                else:
+                                    start = int(start_s) if start_s else 0
+                                    end = int(end_s) if end_s else len(blob) - 1
+                                if start < 0 or start >= len(blob) or end < start:
+                                    raise ValueError("out of bounds")
+                                end = min(end, len(blob) - 1)
+                            except ValueError:
+                                route.fulfill(
+                                    status=416,
+                                    headers={"Content-Range": f"bytes */{len(blob)}"},
+                                    content_type="text/plain",
+                                    body="Range Not Satisfiable",
+                                )
+                                return
                             chunk = blob[start : end + 1]
                             route.fulfill(
                                 status=206,
@@ -191,11 +239,8 @@ def main() -> int:
                             route.fulfill(status=200, content_type="application/octet-stream", body=blob)
                         return
                 if url.endswith("/config.json"):
-                    route.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps(loaded_fixtures["Qwen/Qwen3-0.6B"]),
-                    )
+                    page_errors.append(f"Unexpected unmocked /config.json request: {url}")
+                    route.fulfill(status=404, content_type="text/plain", body=f"Unexpected config fixture request: {url}")
                     return
                 if "safetensors" in url:
                     route.fulfill(status=404, content_type="text/plain", body="Not present in offline fixture")
@@ -207,10 +252,8 @@ def main() -> int:
 
             def on_console(msg):
                 txt = msg.text
-                if (
-                    "status of 404" in txt
-                    and ("huggingface.co" in getattr(msg, "location", {}).get("url", "") or "Failed to load resource" in txt)
-                ):
+                loc_url = getattr(msg, "location", {}).get("url", "")
+                if "status of 404" in txt and loc_url.startswith("https://huggingface.co/"):
                     return
                 if msg.type == "error" or "THREE.WebGLProgram" in txt or "Shader Error" in txt:
                     console_errors.append(txt)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 cd "$(dirname "$0")"
-pip install -q fastapi uvicorn httpx cairosvg huggingface_hub pydantic
+trap 'kill 0' EXIT INT TERM
+pip install -q -e ./backend
 npm --prefix frontend install
-PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 &
 npm --prefix frontend run dev -- --host 0.0.0.0 --port 5173
