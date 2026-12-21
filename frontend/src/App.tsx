@@ -1,19 +1,22 @@
 import { useEffect, useState, useRef } from 'react'
 import { useTheme } from './theme'
 import DiagramView from './visualization/diagram/DiagramView'
+import HomePage from './components/HomePage'
+import GalleryPage from './components/GalleryPage'
+import ThemePage from './components/ThemePage'
 import { searchModels } from './shared/api/api'
-import { registerLocalCheckpointFiles } from './engine/structural/localCheckpoint'
 import { EXAMPLES, type CuratedExample } from './data/curatedModels'
 export { EXAMPLES, type CuratedExample }
 import {
   ArrowLeftIcon,
   BrandLogoIcon,
-  CheckIcon,
   CloseIcon,
   ExternalLinkIcon,
+  GridIcon,
+  SearchIcon,
 } from './shared/ui/Icons'
 
-import type { CuratedExample as _KeepUnusedRef } from './data/curatedModels'
+import { GALLERY_MODELS } from './data/galleryModels'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -37,43 +40,47 @@ function isFullHfUrl(raw: string): boolean {
   return /^https?:\/\//i.test(s) || /^huggingface\.co\//i.test(s)
 }
 
+type AppView = 'home' | 'gallery' | 'theme'
+
+function parseRouteFromLocation(): { model: string | null; view: AppView } {
+  const params = new URLSearchParams(window.location.search)
+  const m = params.get('model')
+  if (m) return { model: m, view: 'home' }
+  const v = params.get('view')
+  if (v === 'gallery') return { model: null, view: 'gallery' }
+  if (v === 'theme') return { model: null, view: 'theme' }
+  const path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
+  if (path === 'gallery') return { model: null, view: 'gallery' }
+  if (path === 'theme') return { model: null, view: 'theme' }
+  if (path && path.includes('/') && !path.includes('.')) {
+    return { model: path, view: 'home' }
+  }
+  return { model: null, view: 'home' }
+}
+
 export default function App() {
   const { theme, toggleTheme } = useTheme()
-  const [model, setModel] = useState<string | null>(() => {
-    const params = new URLSearchParams(window.location.search)
-    const m = params.get('model')
-    if (m) return m
-    const path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
-    if (path && path.includes('/') && !path.includes('.')) {
-      return path
-    }
-    return null
-  })
+  const [route, setRoute] = useState<{ model: string | null; view: AppView }>(parseRouteFromLocation)
+  const { model, view } = route
 
   useEffect(() => {
-    const onPop = () => {
-      const params = new URLSearchParams(window.location.search)
-      const m = params.get('model')
-      if (m) {
-        setModel(m)
-        return
-      }
-      const path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
-      if (path && path.includes('/') && !path.includes('.')) {
-        setModel(path)
-        return
-      }
-      setModel(null)
-    }
+    const onPop = () => setRoute(parseRouteFromLocation())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const selectModel = (id: string | null) => {
-    setModel(id)
+  const selectModel = (id: string | null, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3 }) => {
+    setRoute({ model: id, view: 'home' })
     const url = new URL(window.location.href)
+    if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
     if (id) {
       url.searchParams.set('model', id)
+      // A different model starts at Standard spacing: never restore the previous model's spacing from the URL.
+      if (id !== model) url.searchParams.delete('spacing')
+      if (opts?.view) url.searchParams.set('view', opts.view)
+      else url.searchParams.delete('view')
+      if (opts?.preset) url.searchParams.set('preset', String(opts.preset))
+      else url.searchParams.delete('preset')
     } else {
       url.searchParams.delete('model')
       url.searchParams.delete('view')
@@ -88,6 +95,18 @@ export default function App() {
       url.searchParams.delete('collapsed')
     }
     window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    if (!id) window.scrollTo({ top: 0, behavior: 'auto' })
+  }
+
+  const openView = (nextView: 'gallery' | 'theme') => {
+    setRoute({ model: null, view: nextView })
+    const url = new URL(window.location.href)
+    if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
+    url.searchParams.delete('model')
+    url.searchParams.delete('preset')
+    url.searchParams.set('view', nextView)
+    window.history.pushState(null, '', `${url.pathname}${url.search}`)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
   return (
@@ -103,26 +122,31 @@ export default function App() {
             }}
           >
             <span className="brand-mark" aria-hidden="true">
-              <BrandLogoIcon size={19} />
+              <BrandLogoIcon size={22} />
             </span>
             <span className="brand-name">Skemora</span>
           </a>
         </div>
 
         <nav className="nav-links">
-          <button type="button" className="theme-toggle" onClick={toggleTheme}
-            aria-label="Dark mode" aria-pressed={theme === 'dark'}>
+          <button
+            type="button"
+            className={`nav-link-btn nav-gallery-pill${!model && view === 'gallery' ? ' is-active' : ''}`}
+            onClick={() => openView('gallery')}
+          >
+            <GridIcon size={13} />
+            <span>Gallery</span>
+            <span className="nav-gallery-count">{GALLERY_MODELS.length}</span>
+          </button>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label="Dark mode"
+            aria-pressed={theme === 'dark'}
+          >
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </button>
-          <a
-            href="#"
-            onClick={e => {
-              e.preventDefault()
-              selectModel(null)
-            }}
-          >
-            Explore
-          </a>
           <a
             href="https://github.com/kaushikharsh99/skemora"
             target="_blank"
@@ -136,279 +160,20 @@ export default function App() {
 
       {model ? (
         <Viewer model={model} onSelectModel={selectModel} onHome={() => selectModel(null)} />
+      ) : view === 'gallery' ? (
+        <GalleryPage onSelect={selectModel} onHome={() => selectModel(null)} />
+      ) : view === 'theme' ? (
+        <ThemePage onHome={() => selectModel(null)} />
       ) : (
-        <Home onSelect={selectModel} />
+        <HomePage
+          onSelect={selectModel}
+          onOpenGallery={() => openView('gallery')}
+          onOpenTheme={() => openView('theme')}
+          cleanModelId={cleanModelId}
+          isFullHfUrl={isFullHfUrl}
+        />
       )}
-
-      <footer className="app-footer">
-        <span>Skemora — Interactive LLM, Vision &amp; VLM Architecture Explorer.</span>
-        <span>100% Client-side serverless execution · SafeTensors-verified shapes.</span>
-      </footer>
     </div>
-  )
-}
-
-function Home({ onSelect }: { onSelect: (id: string) => void }) {
-  const [q, setQ] = useState('')
-  const [sug, setSug] = useState<any[]>([])
-  const [idx, setIdx] = useState(-1)
-  const [err, setErr] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [showSug, setShowSug] = useState(false)
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'llm' | 'vision' | 'vlm'>('all')
-  const searchFormRef = useRef<HTMLFormElement>(null)
-  const localFileRef = useRef<HTMLInputElement>(null)
-
-  const handleLocalFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return
-    setErr('')
-    try {
-      const localId = await registerLocalCheckpointFiles(files)
-      onSelect(localId)
-    } catch (e: any) {
-      setErr(e?.message || 'Could not inspect local SafeTensors file.')
-    }
-  }
-
-  useEffect(() => {
-    const trimmed = q.trim()
-    if (!trimmed || isFullHfUrl(trimmed)) {
-      setSug([])
-      setShowSug(false)
-      return
-    }
-    const c = new AbortController()
-    setLoading(true)
-    const t = setTimeout(() => {
-      searchModels(trimmed, c.signal)
-        .then(res => {
-          setSug(res)
-          setShowSug(res.length > 0)
-        })
-        .catch(() => {})
-        .finally(() => setLoading(false))
-    }, 280)
-    return () => {
-      clearTimeout(t)
-      c.abort()
-      setLoading(false)
-    }
-  }, [q])
-
-  useEffect(() => {
-    const onDocDown = (e: MouseEvent) => {
-      if (searchFormRef.current && !searchFormRef.current.contains(e.target as Node)) {
-        setShowSug(false)
-      }
-    }
-    document.addEventListener('mousedown', onDocDown)
-    return () => document.removeEventListener('mousedown', onDocDown)
-  }, [])
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const chosen = idx >= 0 && sug[idx] ? sug[idx].id : q.trim()
-    const cleaned = cleanModelId(chosen)
-    if (!cleaned) {
-      setErr('Enter a valid Hugging Face repository ID (org/name) or full Hugging Face URL.')
-      return
-    }
-    setShowSug(false)
-    onSelect(cleaned)
-  }
-
-  const visibleExamples =
-    categoryFilter === 'all' ? EXAMPLES : EXAMPLES.filter(x => x.category === categoryFilter)
-
-  return (
-    <main className="home-page">
-      <section className="hero">
-        <div className="eyebrow-badge">LLM · VISION · VLM ARCHITECTURE EXPLORER</div>
-        <h1>Interactive Neural Network Architecture Diagrams</h1>
-        <p className="hero-copy">
-          Explore LLM, Vision Encoder, and Multimodal VLM architectures with progressive disclosure. Seamlessly navigate from macro publication overviews down to Q/K/V projections, bidirectional vision blocks, spatial mergers, and SafeTensors-verified shapes.
-        </p>
-
-        <form className="search" ref={searchFormRef} onSubmit={submit} role="search">
-          <div className="search-input-wrap">
-            <input
-              aria-label="Model search"
-              placeholder="Paste Hugging Face URL or enter model ID (org/model)…"
-              value={q}
-              onChange={e => {
-                setQ(e.target.value)
-                setIdx(-1)
-                setErr('')
-              }}
-              onFocus={() => {
-                if (sug.length > 0) setShowSug(true)
-              }}
-              onKeyDown={e => {
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault()
-                  if (sug.length > 0) {
-                    setShowSug(true)
-                    setIdx(Math.min(idx + 1, sug.length - 1))
-                  }
-                }
-                if (e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  setIdx(Math.max(idx - 1, -1))
-                }
-                if (e.key === 'Escape') {
-                  setShowSug(false)
-                  setIdx(-1)
-                }
-              }}
-            />
-            {q && (
-              <button
-                type="button"
-                className="clear-input-btn"
-                onClick={() => {
-                  setQ('')
-                  setSug([])
-                  setShowSug(false)
-                }}
-                aria-label="Clear search input"
-              >
-                <CloseIcon size={14} />
-              </button>
-            )}
-          </div>
-          <button type="submit" className="search-submit-btn">
-            {loading ? 'Searching…' : 'Explore'}
-          </button>
-
-          {showSug && sug.length > 0 && (
-            <ul className="sug" role="listbox" aria-label="Model suggestions">
-              {sug.map((s, i) => (
-                <li
-                  key={s.id}
-                  role="option"
-                  aria-selected={i === idx}
-                  className={i === idx ? 'sel' : ''}
-                  onMouseDown={() => onSelect(s.id)}
-                >
-                  <div className="sug-title">
-                    <b>{s.id}</b>
-                    {s.downloads && <span className="sug-downloads">↓ {s.downloads.toLocaleString()}</span>}
-                  </div>
-                  <div className="sug-meta">
-                    <small>{s.author || ''} · {s.pipeline_tag || 'model'}</small>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
-
-        <div className="local-upload-row">
-          <span>Zero weight download for HF repos, or</span>
-          <input
-            ref={localFileRef}
-            type="file"
-            accept=".safetensors,.json"
-            multiple
-            hidden
-            onChange={e => {
-              void handleLocalFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            className="local-upload-btn"
-            onClick={() => localFileRef.current?.click()}
-          >
-            Inspect local .safetensors
-          </button>
-        </div>
-
-        {err && <p className="err" role="alert">{err}</p>}
-
-        <div className="chips-container">
-          <div className="chips-header-row">
-            <span className="chips-label">Curated architectures:</span>
-            <div className="preset-filter-tabs" role="tablist" aria-label="Filter curated models by modality">
-              {([
-                ['all', 'All'],
-                ['llm', 'LLMs'],
-                ['vision', 'Pure Vision'],
-                ['vlm', 'Vision-Language (VLMs)'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={categoryFilter === key}
-                  className={`preset-filter-tab ${categoryFilter === key ? 'is-active' : ''}`}
-                  onClick={() => setCategoryFilter(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="chips">
-            {visibleExamples.map(x => (
-              <button
-                key={x.id}
-                type="button"
-                className={`example-chip chip-cat-${x.category}`}
-                onClick={() => onSelect(x.id)}
-              >
-                <span className={`chip-modality-pill is-${x.category}`}>{x.tag}</span>
-                <span className="chip-tag">{x.label}</span>
-                <code>{x.id}</code>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="engine-showcase-cards">
-        <article className="feature-card card-diagram">
-          <div className="card-badge">3 DETAIL MODES</div>
-          <h3>Overview · Modules · Deep</h3>
-          <p>
-            Switch seamlessly across 2D diagrams, 3D tensor volumes, and Guided Tours—from clean publication spines to module projections and atomic math operations.
-          </p>
-          <ul className="feature-list">
-            <li><CheckIcon className="feature-check-icon" /> Synchronized across 2D, 3D &amp; Model Tour</li>
-            <li><CheckIcon className="feature-check-icon" /> SafeTensors-verified [out, in] shapes &amp; dtypes</li>
-            <li><CheckIcon className="feature-check-icon" /> Exact causal, sliding, bidirectional &amp; cross-attn masks</li>
-          </ul>
-        </article>
-
-        <article className="feature-card card-graph">
-          <div className="card-badge">MULTIMODAL &amp; MOE</div>
-          <h3>LLMs, Vision &amp; VLMs</h3>
-          <p>
-            Inspect Vision encoders, bidirectional text encoders, token-fusion or cross-attention VLMs, MLA, MoE routing, and SafeTensors hierarchies.
-          </p>
-          <ul className="feature-list">
-            <li><CheckIcon className="feature-check-icon" /> Dual Vision + Text layer selectors for VLMs</li>
-            <li><CheckIcon className="feature-check-icon" /> Focus Mode isolation for any subsystem</li>
-            <li><CheckIcon className="feature-check-icon" /> Full-tree search including collapsed &amp; MoE nodes</li>
-          </ul>
-        </article>
-
-        <article className="feature-card card-serverless">
-          <div className="card-badge">PUBLICATION EXPORT</div>
-          <h3>2D/3D Vector Export &amp; Compare</h3>
-          <p>
-            Export crisp SVG or high-DPI PNG directly from your active workspace or publication presets, and compare LLM + Vision specs side-by-side.
-          </p>
-          <ul className="feature-list">
-            <li><CheckIcon className="feature-check-icon" /> Preset 1–3 + Current 2D/3D Workspace exports</li>
-            <li><CheckIcon className="feature-check-icon" /> SafeTensors confidence &amp; mismatch checks</li>
-            <li><CheckIcon className="feature-check-icon" /> 100% Client-side serverless execution</li>
-          </ul>
-        </article>
-      </section>
-    </main>
   )
 }
 
@@ -422,9 +187,10 @@ function Viewer({
   onHome: () => void
 }) {
   const [quickSearch, setQuickSearch] = useState('')
-  const [quickSug, setQuickSug] = useState<any[]>([])
+  const [quickSug, setQuickSug] = useState<Array<{ id: string; author?: string; pipeline_tag?: string }>>([])
   const [quickIdx, setQuickIdx] = useState(-1)
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
+  const [mobileSwitcherOpen, setMobileSwitcherOpen] = useState(false)
   const quickSearchRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -464,12 +230,12 @@ function Viewer({
     setQuickSearch('')
     setQuickIdx(-1)
     setShowSearchDropdown(false)
+    setMobileSwitcherOpen(false)
   }
 
   return (
     <main className="viewer-layout">
-      {/* Viewer Sub-Header */}
-      <div className="viewer-top-bar">
+      <div className={`viewer-top-bar${mobileSwitcherOpen ? ' is-mobile-switcher-open' : ''}`}>
         <div className="viewer-model-meta">
           <button type="button" className="btn-back-home" onClick={onHome} title="Return to home">
             <ArrowLeftIcon size={13} /> Models
@@ -477,13 +243,21 @@ function Viewer({
           <div className="viewer-model-title-wrap">
             <span className="viewer-model-id" title={model}>{model}</span>
           </div>
+          <button
+            type="button"
+            className="mobile-switch-model-btn"
+            aria-label={mobileSwitcherOpen ? 'Close model switcher' : 'Switch model'}
+            aria-expanded={mobileSwitcherOpen}
+            onClick={() => setMobileSwitcherOpen(v => !v)}
+          >
+            {mobileSwitcherOpen ? <CloseIcon size={14} /> : <SearchIcon size={14} />}
+          </button>
 
-          {/* Quick Model Switcher */}
           <div className="quick-switcher-wrap" ref={quickSearchRef}>
             <input
               type="search"
               aria-label="Switch model"
-              placeholder="Switch model (e.g. google/vit-base-patch16-224)…"
+              placeholder="Switch model (e.g. google/vit-base-patch16-224)..."
               value={quickSearch}
               onChange={e => {
                 setQuickSearch(e.target.value)
@@ -539,7 +313,6 @@ function Viewer({
         </div>
       </div>
 
-      {/* Unified Interactive Diagram Viewport */}
       <div className="viewer-content">
         <DiagramView key={model} model={model} />
       </div>

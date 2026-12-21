@@ -743,7 +743,7 @@ export function compileBlockGraph(
         towerId: visTowerId,
         role: 'embed',
         label: 'Patch Embedding',
-        sublabel: `${spec.vision.patch_size ?? 16}x${spec.vision.patch_size ?? 16}`,
+        sublabel: `${spec.vision.patch_size ?? 16}x${spec.vision.patch_width ?? spec.vision.patch_size ?? 16}`,
         primitiveId: 'prim.vision_tower',
         ports: { in: ['pixels'], out: ['x'] },
         atlasFlowIds: ['patch_embed', 'cls_pos_embed', 'vision_pre_norm'],

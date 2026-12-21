@@ -12,10 +12,8 @@ import {
   type ImagePreset,
 } from '../../engine/semantic/flowSimulation'
 import { fmtNum, fmtParams } from '../../shared/model-metadata/types'
-import { CloseIcon, PauseIcon, PlayIcon, ResetIcon, StepBackIcon, StepForwardIcon } from '../../shared/ui/Icons'
+import { CloseIcon, ListIcon, PauseIcon, PlayIcon, ResetIcon, SlidersIcon, StepBackIcon, StepForwardIcon } from '../../shared/ui/Icons'
 import CustomModelRequestModal from '../diagram/CustomModelRequestModal'
-import { FamilyRepresentation } from '../diagram/FamilyRepresentation'
-import { SubfamilyRepresentation } from '../diagram/SubfamilyRepresentation'
 import { narrateStage, type StageNarration } from '../diagram/scene3dNarration'
 import type { CompiledModelScene } from '../../modular'
 import {
@@ -57,36 +55,59 @@ const SPEEDS = [0.5, 1, 2] as const
  * Shared chapter navigation (same backbone for both views)
  * ---------------------------------------------------------------------------------------------- */
 
-function ChapterNav({ chapters, index, onSelect }: { chapters: TourChapter[]; index: number; onSelect: (i: number) => void }) {
+function ChapterNav({
+  chapters,
+  index,
+  total,
+  open,
+  onClose,
+  onSelect,
+}: {
+  chapters: TourChapter[]
+  index: number
+  total: number
+  open: boolean
+  onClose: () => void
+  onSelect: (i: number) => void
+}) {
   const activeRef = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
     const el = activeRef.current
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [index])
+  }, [index, open])
   return (
-    <nav className="tour3d-chapters" aria-label="Forward pass steps">
-      {chapters.map(ch => (
-        <div key={`${ch.title}-${ch.items[0]?.index}`} className="tour3d-chapter">
-          <div className="tour3d-chapter-title">{ch.title}</div>
-          {ch.items.map(item => (
-            <button
-              type="button"
-              key={item.index}
-              ref={item.index === index ? activeRef : undefined}
-              aria-current={item.index === index ? 'step' : undefined}
-              className={item.index < index ? 'is-done' : undefined}
-              onClick={() => onSelect(item.index)}
-            >
-              <span>{item.index + 1}</span>
-              <div>
-                <strong>{item.headline}</strong>
-                <small>{item.stage.title}</small>
-              </div>
-            </button>
-          ))}
+    <>
+      {open && <div className="tour-drawer-backdrop" onClick={onClose} aria-hidden="true" />}
+      <nav className={`tour3d-chapters${open ? ' is-drawer-open' : ''}`} aria-label="Forward pass steps">
+        <div className="tour-drawer-head">
+          <strong>Steps · {index + 1} / {total}</strong>
+          <button type="button" className="tour-close tour-drawer-close" onClick={onClose} aria-label="Close steps list">
+            <CloseIcon size={14} />
+          </button>
         </div>
-      ))}
-    </nav>
+        {chapters.map(ch => (
+          <div key={`${ch.title}-${ch.items[0]?.index}`} className="tour3d-chapter">
+            <div className="tour3d-chapter-title">{ch.title}</div>
+            {ch.items.map(item => (
+              <button
+                type="button"
+                key={item.index}
+                ref={item.index === index ? activeRef : undefined}
+                aria-current={item.index === index ? 'step' : undefined}
+                className={item.index < index ? 'is-done' : undefined}
+                onClick={() => onSelect(item.index)}
+              >
+                <span>{item.index + 1}</span>
+                <div>
+                  <strong>{item.headline}</strong>
+                  <small>{item.stage.title}</small>
+                </div>
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </>
   )
 }
 
@@ -230,16 +251,6 @@ function StepCard({
             <p key={i}>{para}</p>
           ))}
           {narration.analogy && <div className="sc-analogy">{narration.analogy}</div>}
-          {spec.domainClassification && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8, marginTop: 8 }}>
-              <FamilyRepresentation family={spec.domainClassification.domainFamily} compact />
-              <SubfamilyRepresentation
-                subfamilyId={spec.domainClassification.subfamilyId}
-                classification={spec.domainClassification}
-                compact
-              />
-            </div>
-          )}
         </div>
       </div>
       <div className="sc-facts">
@@ -330,6 +341,8 @@ export default function InferenceWalkthrough({
   const [localPrompt, setLocalPrompt] = useState(prompt ?? DEFAULT_FLOW_PROMPT)
   const [localImage, setLocalImage] = useState<ImagePreset>(imagePreset ?? 'native')
   const [showRequestModal, setShowRequestModal] = useState(false)
+  const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false)
+  const [mobileOptsOpen, setMobileOptsOpen] = useState(false)
 
   useEffect(() => {
     if (prompt != null) setLocalPrompt(prompt)
@@ -509,7 +522,7 @@ export default function InferenceWalkthrough({
       <div className="inference-top-zone">
         <header className="inference-header">
           <div className="tour-title">
-            <h2 id="inference-title">{spec ? `Architecture Tour · ${spec.name}` : 'Architecture Tour'}</h2>
+            <h2 id="inference-title">{spec ? (<><span className="tour-title-prefix">Architecture Tour · </span>{spec.name}</>) : 'Architecture Tour'}</h2>
             <p>
               {spec
                 ? `${spec.customArch ? spec.customArch.displayName : spec.subfamilyGraph && spec.domainClassification ? spec.domainClassification.domainLabel : spec.modality === 'encoder_only' ? 'ENCODER-ONLY' : spec.modality === 'encoder_decoder' ? 'ENCODER-DECODER' : spec.modality.toUpperCase()} · ${fmtParams(spec.total_params)} params · ${spec.modality === 'structural' ? `${spec.structural?.componentNames.length ?? 1} components` : spec.encoder_decoder ? `${spec.encoder_decoder.encoder_layers}+${spec.encoder_decoder.decoder_layers} layers · H=${spec.hidden_size}` : `${spec.num_layers} layers · H=${spec.hidden_size}`} · ${total} steps`
@@ -557,9 +570,18 @@ export default function InferenceWalkthrough({
         </header>
 
         {total > 0 && (
-          <div className="inference-nav-bar tour-transport" role="region" aria-label="Tour playback">
+          <div className={`inference-nav-bar tour-transport${mobileOptsOpen ? ' is-opts-open' : ''}`} role="region" aria-label="Tour playback">
             <div className="tour-transport-buttons">
-              <button type="button" className="tour-icon-btn" aria-label="Restart tour" title="Restart" onClick={() => { setPlaying(false); goTo(0) }}>
+              <button
+                type="button"
+                className="tour-icon-btn tour-steps-toggle"
+                aria-label="Browse steps"
+                aria-expanded={stepsDrawerOpen}
+                onClick={() => { setMobileOptsOpen(false); setStepsDrawerOpen(v => !v) }}
+              >
+                <ListIcon size={14} />
+              </button>
+              <button type="button" className="tour-icon-btn tour-restart-btn" aria-label="Restart tour" title="Restart" onClick={() => { setPlaying(false); goTo(0) }}>
                 <ResetIcon size={13} />
               </button>
               <button type="button" className="tour-icon-btn" aria-label="Previous step" title="Previous (Left arrow)" disabled={current === 0} onClick={() => step(-1)}>
@@ -578,6 +600,15 @@ export default function InferenceWalkthrough({
               </button>
               <button type="button" className="tour-icon-btn" aria-label="Next step" title="Next (Right arrow)" disabled={current >= total - 1} onClick={() => step(1)}>
                 <StepForwardIcon size={13} />
+              </button>
+              <button
+                type="button"
+                className="tour-icon-btn tour-opts-toggle"
+                aria-label="Tour options"
+                aria-expanded={mobileOptsOpen}
+                onClick={() => { setStepsDrawerOpen(false); setMobileOptsOpen(v => !v) }}
+              >
+                <SlidersIcon size={14} />
               </button>
             </div>
 
@@ -628,6 +659,15 @@ export default function InferenceWalkthrough({
                   </button>
                 ))}
               </div>
+              {spec && (
+                <button
+                  type="button"
+                  className="btn-report-error tour-mobile-report-btn"
+                  onClick={() => { setMobileOptsOpen(false); setShowRequestModal(true) }}
+                >
+                  Report Error
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -639,8 +679,12 @@ export default function InferenceWalkthrough({
             <ChapterNav
               chapters={chapters}
               index={current}
+              total={total}
+              open={stepsDrawerOpen}
+              onClose={() => setStepsDrawerOpen(false)}
               onSelect={i => {
                 setPlaying(false)
+                setStepsDrawerOpen(false)
                 goTo(i)
               }}
             />

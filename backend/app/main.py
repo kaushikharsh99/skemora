@@ -260,6 +260,17 @@ def graph(model: str = Query(...), layer: int | None = Query(None, ge=0, le=1000
     validate(model)
     g = _graph_cached(model)
     if layer is not None:
+        spec = load_spec_cached(model)
+        depth = (
+            spec.vision.num_layers
+            if spec.modality == "vision" and getattr(spec, "vision", None)
+            else spec.num_layers
+        )
+        if depth <= 0 or layer >= depth:
+            raise HTTPException(
+                422,
+                f"Layer {layer} out of range for model with {depth} layers (valid: 0..{max(depth - 1, 0)})",
+            )
         full = _graph_cached(model, rep_layer=layer)
         block = [n for n in full.nodes if n.level == 2]
         edges = [e for e in full.edges if e.src in {n.id for n in block} | {"blocks", "vision_blocks"} or e.dst in {n.id for n in block}]

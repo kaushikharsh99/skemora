@@ -13,6 +13,9 @@ import { fetchArchSpec, fetchModelInventory, clearApiCache, HuggingFaceApiError,
 import { annotate } from './graph/mapping'
 import type { TensorInfo } from './graph/types'
 import qwen4Config from '../../tests/fixtures/qwen4_config.json'
+import { buildVisionPatches } from './engine/semantic/flowSimulation'
+import vitConfig from '../../backend/tests/fixtures/vit_base.json'
+import mllamaConfig from '../../backend/tests/fixtures/llama3_2_11b_vision.json'
 import qwen3VlMoeConfig from '../../backend/tests/fixtures/qwen3_vl_moe.json'
 
 // Sample Qwen fixture
@@ -89,7 +92,7 @@ describe('TypeScript engine validation', () => {
     const spec = parseConfig(qwenFixture, 'qwen-test')
     const svg = renderModel(spec)
     expect(svg).toContain('<svg')
-    expect(svg).toContain('skemora-ff664f') // coral accent
+    expect(svg).toContain('skemora-b36b58') // terracotta accent
     expect(svg).toContain('FeedForward')
   })
 
@@ -367,6 +370,27 @@ describe('TypeScript engine validation', () => {
     expect(vgNodes.find(n => n.id === 'vision_layer_0_softmax_bidir')?.label).toContain('Bidirectional')
   })
 
+  it('counts each scheduled Mllama cross-attention block once', () => {
+    const config = mllamaConfig.text_config
+    const withLayers = (layers: number[]) => parseConfig({
+      ...mllamaConfig,
+      text_config: { ...config, cross_attention_layers: layers },
+    })
+    const baseline = withLayers([])
+    // Q and O, grouped K and V, two head norms and two gates.
+    const perLayer = 2 * 4096 * 4096 + 2 * 4096 * 1024 + 2 * 128 + 2
+    for (const schedule of [[3], config.cross_attention_layers]) {
+      const spec = withLayers(schedule)
+      expect(spec.total_params - baseline.total_params).toBe(schedule.length * perLayer)
+      expect(spec.active_params - baseline.active_params).toBe(schedule.length * perLayer)
+    }
+    // Compare text and fusion separately from vision and projector estimates.
+    const full = parseConfig(mllamaConfig)
+    const visionParams = full.vision!.estimated_params + full.projector!.estimated_params
+    expect(full.total_params - visionParams).toBe(10_110_703_632)
+    expect(full.active_params - visionParams).toBe(10_110_703_632)
+  })
+
   it('parses all VLM families (Qwen2.5-VL, LLaVA, Gemma 3, Llama-3.2-Vision, Pixtral, InternVL)', () => {
     const qwenVL = parseConfig({
       architectures: ['Qwen2_5_VLForConditionalGeneration'],
@@ -501,7 +525,28 @@ describe('TypeScript engine validation', () => {
     expect(res.issues[0].code).toBe('patch_embed_shape')
   })
 
+  it('uses both rectangular patch axes for ViT tokens and projection parameters', () => {
+    const square = parseConfig(vitConfig, 'square')
+    const rect = parseConfig({ ...vitConfig, patch_size: [16, 8] }, 'rect')
+    expect(square.vision?.num_patches).toBe(196)
+    expect(rect.vision?.num_patches).toBe(392)
+    expect(rect.vision?.num_vision_tokens).toBe(393)
+    expect(buildVisionPatches(rect)).toMatchObject({ rows: 14, cols: 28, numPatches: 392 })
+    const stem = flattenTree(buildSemanticTree(rect, [], 0, 0)).find(n => n.kind === 'patch_embed')
+    expect(stem?.shape_str).toBe('[768 × 3 × 16 × 8]')
+    expect(stem?.sublabel).toContain('16×8')
+    const delta = (196 - 3 * 16 * 8) * 768 // extra positions minus removed kernel weights
+    expect(rect.embed_params - square.embed_params).toBe(delta)
+    expect(rect.total_params - square.total_params).toBe(delta)
+    const wide = parseConfig({ ...vitConfig, image_size: [225, 240], patch_size: [16, 8] }, 'wide')
+    expect(wide.vision?.num_patches).toBe(14 * 30)
+  })
+
   it.each([
+    { name: 'rectangular Conv2d', patch: [16, 8], shape: [768, 3, 16, 8], temporal: null, channels: 3, status: 'verified' },
+    { name: 'transposed Conv2d', patch: [16, 8], shape: [768, 3, 8, 16], temporal: null, channels: 3, status: 'mismatch', diagnosticChannels: '3' },
+    { name: 'rectangular Conv3d', patch: [16, 8], shape: [768, 3, 2, 16, 8], temporal: 2, channels: 3, status: 'verified' },
+    { name: 'rectangular linear', patch: [16, 8], shape: [768, 3 * 16 * 8], temporal: null, channels: 3, status: 'verified' },
     { name: 'Conv2d with one channel', shape: [768, 1, 16, 16], temporal: null, channels: 3, status: 'mismatch', diagnosticChannels: '3' },
     { name: 'Conv2d with three channels', shape: [768, 3, 16, 16], temporal: null, channels: 3, status: 'verified' },
     { name: 'Conv3d with one channel', shape: [768, 1, 2, 16, 16], temporal: 2, channels: 3, status: 'mismatch', diagnosticChannels: '3' },
@@ -510,7 +555,7 @@ describe('TypeScript engine validation', () => {
     { name: 'flattened linear projection', shape: [768, 3 * 16 * 16], temporal: null, channels: 3, status: 'verified' },
     { name: 'flattened width mismatch without configured channels', shape: [768, 16 * 16], temporal: null, channels: null, status: 'mismatch', diagnosticChannels: '3' },
     { name: 'Conv2d spatial mismatch without configured channels', shape: [768, 1, 14, 14], temporal: null, channels: null, status: 'mismatch', diagnosticChannels: 'unknown' },
-  ])('checks the patch projection shape for $name', ({ shape, temporal, channels, status, diagnosticChannels }) => {
+  ])('checks the patch projection shape for $name', ({ shape, temporal, channels, status, diagnosticChannels, patch }) => {
     const vision = parseConfig({
       architectures: ['ViTModel'],
       model_type: 'vit',
@@ -518,7 +563,7 @@ describe('TypeScript engine validation', () => {
       num_hidden_layers: 12,
       num_attention_heads: 12,
       image_size: 224,
-      patch_size: 16,
+      patch_size: patch ?? 16,
       ...(temporal === null ? {} : { temporal_patch_size: temporal }),
       ...(channels === null ? {} : { num_channels: channels }),
     }, 'vision-patch-check')
@@ -1175,6 +1220,27 @@ describe('TypeScript engine validation', () => {
     expect(distil.modality).toBe('encoder_only')
     expect(distil.intermediate_size).toBe(2304)
     expect(distil.kv_cache_per_token_bytes).toBe(0)
+  })
+
+  it('estimates BART attention with separate encoder and decoder head widths', () => {
+    const config = {
+      model_type: 'bart', architectures: ['BartForConditionalGeneration'], is_encoder_decoder: true,
+      d_model: 512, encoder_layers: 3, decoder_layers: 6, decoder_attention_heads: 4,
+      encoder_ffn_dim: 2048, decoder_ffn_dim: 2048, vocab_size: 5000,
+    }
+    const parse = (encoder_attention_heads: number, overrides = {}) =>
+      parseConfig({ ...config, encoder_attention_heads, ...overrides }, 'bart-test')
+    const estimate = (heads: number, overrides = {}) => parse(heads, overrides).total_params
+    expect(parse(8, { num_attention_heads: 8 }).kv_cache_per_token_bytes).toBe(6 * 2 * 512 * 2)
+    expect(() => parse(0)).toThrow(/head counts/)
+    expect(() => parse(8, { decoder_attention_heads: 0 })).toThrow(/head counts/)
+    expect(estimate(8)).toBe(estimate(4))
+    expect(estimate(4)).toBe(estimate(4, { head_dim: 128 }))
+    // Four extra heads per projection in each of the three encoder layers.
+    const extra = 3 * 4 * 512 * 4 * 64
+    for (const explicit of [{ d_kv: 64 }, { head_dim: 64 }]) {
+      expect(estimate(8, explicit) - estimate(4, explicit)).toBe(extra)
+    }
   })
 
   it('Batch C: renders encoder_decoder (T5, Chronos-Bolt, Florence-2) & Chronos-2 across tree, 2D SVG, 3D Atlas, and Flow', async () => {

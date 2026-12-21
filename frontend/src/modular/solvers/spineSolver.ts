@@ -197,7 +197,7 @@ function solvePureVisionSpine(
   const callouts: DiagramLayout['callouts'] = []
   const patchLn = lowerSpineNodes.find(n => n.kind === 'patch_embed')
   if (patchLn) {
-    const pStr = v.patch_size ? `${v.patch_size}×${v.patch_size}` : 'conv'
+    const pStr = v.patch_size ? `${v.patch_size}×${v.patch_width ?? v.patch_size}` : 'conv'
     const tokLine = v.num_vision_tokens != null ? `${v.num_vision_tokens} tokens` : 'dynamic tokens'
     callouts.push({
       x: 18,

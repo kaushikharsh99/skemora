@@ -63,9 +63,9 @@ export function extractMetaFromSafeTensorsHeader(
   const out: Record<string, TensorShapeMeta> = {}
   for (const [k, v] of Object.entries(headerObj)) {
     if (k === '__metadata__' || !v || typeof v !== 'object') continue
-    const shape = Array.isArray(v.shape) ? v.shape.map((d: unknown) => Number(d)) : []
+    const validShape = Array.isArray(v.shape) && v.shape.every((d: unknown) => typeof d === 'number' && Number.isSafeInteger(d) && d >= 0)
     const dtype = typeof v.dtype === 'string' ? v.dtype : 'unknown'
-    out[k] = { shape, dtype }
+    out[k] = validShape ? { shape: v.shape, dtype } : { shape: [], dtype, invalidShape: true }
   }
   return out
 }
@@ -195,10 +195,11 @@ async function resolveCompositeSubConfigs(
 function inferConfidenceLevel(
   shardsInspected: number,
   totalShards: number,
-  withShape: number
+  withShape: number,
+  totalTensors: number
 ): MetadataCoverage['confidence'] {
   if (totalShards <= 0 || shardsInspected <= 0) return 'config'
-  if (shardsInspected >= totalShards && withShape > 0) return 'verified'
+  if (shardsInspected >= totalShards && withShape === totalTensors) return 'verified'
   if (withShape > 0) return 'partial'
   return 'inferred'
 }
@@ -233,7 +234,7 @@ function buildInventoryFromEvidence(
   const rawTensors: TensorInfo[] = keys.map(name => {
     const meta = tensorMeta[name]
     const shard = weightMap[name] ?? 'model.safetensors'
-    const hasShape = Boolean(meta?.shape && meta.shape.length > 0)
+    const hasShape = Array.isArray(meta?.shape) && !meta.invalidShape
     if (hasShape) withShape++
     let numel: number | null = null
     if (hasShape && meta) {
@@ -243,7 +244,7 @@ function buildInventoryFromEvidence(
     const bytes = numel != null && dtype ? numel * (DTYPE_BYTES[dtype.toUpperCase()] ?? 2) : null
     return {
       name,
-      shape: meta?.shape ?? null,
+      shape: hasShape ? meta.shape : null,
       dtype,
       numel,
       bytes,
@@ -261,20 +262,23 @@ function buildInventoryFromEvidence(
   const inspected = Math.min(totalShards, Math.max(probedShards.length, withShape > 0 ? 1 : 0))
   const uninspected = Math.max(0, totalShards - inspected)
 
+  const inspectedShards = new Set(probedShards)
+  const missing = rawTensors.find(t => !t.is_verified_shape && inspectedShards.has(t.shard))
+  const summary = source === 'index_json' && uninspected > 0
+    ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
+    : `${keys.length} SafeTensors keys (${withShape} shapes verified)`
+
   return {
     available: true,
     tensors: annotated,
-    note:
-      source === 'index_json' && uninspected > 0
-        ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
-        : `${keys.length} SafeTensors keys (${withShape} shapes verified)`,
+    note: missing ? `${summary}. Missing or invalid shape for ${missing.name} in ${missing.shard}` : summary,
     coverage: {
       totalNamedTensors: keys.length,
       tensorsWithVerifiedShapes: withShape,
       tensorsWithoutShapeMetadata: Math.max(0, keys.length - withShape),
       shardsInspected: inspected,
       shardsNotInspected: uninspected,
-      confidence: inferConfidenceLevel(inspected, totalShards, withShape),
+      confidence: inferConfidenceLevel(inspected, totalShards, withShape, keys.length),
       modelRevision,
     },
   }
@@ -379,6 +383,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
 
   let safeTensorsSource: SafeTensorsSourceKind = 'none'
   let weightMap: Record<string, string> = {}
+  const componentByShard: Record<string, string> = {}
   let tensorMeta: Record<string, TensorShapeMeta> = {}
   const probedShards: string[] = []
   let totalSizeBytes: number | undefined
@@ -396,7 +401,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
       shards.map(async shard => {
         try {
           const meta = await fetchShardHeaderMeta(`${baseResolve}/${shard}`, fetchFn, signal)
-          Object.assign(tensorMeta, meta)
+          for (const [name, value] of Object.entries(meta)) {
+            if (weightMap[name] === shard) tensorMeta[name] = value
+          }
           probedShards.push(shard)
         } catch (err) {
           if (err instanceof EvidenceHttpError && (err.status === 401 || err.status === 403)) throw err
@@ -461,12 +468,16 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
         if (subIdx?.weight_map) {
           for (const [k, shard] of Object.entries(subIdx.weight_map as Record<string, string>)) {
             weightMap[`${comp}.${k}`] = `${comp}/${shard}`
+            componentByShard[`${comp}/${shard}`] = comp
           }
           const firstShard = Object.values(subIdx.weight_map as Record<string, string>)[0]
           if (firstShard) {
             try {
               const rawMeta = await fetchShardHeaderMeta(`${baseResolve}/${comp}/${firstShard}`, fetchFn, signal)
-              for (const [tk, tv] of Object.entries(rawMeta)) tensorMeta[`${comp}.${tk}`] = tv
+              for (const [tk, tv] of Object.entries(rawMeta)) {
+                const key = `${comp}.${tk}`
+                if (weightMap[key] === `${comp}/${firstShard}`) tensorMeta[key] = tv
+              }
               probedShards.push(`${comp}/${firstShard}`)
             } catch { /* stay keys-only */ }
           }
@@ -511,8 +522,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
   let adapterConfig: Record<string, any> | null = null
   let repoMeta: ModelEvidence['repoMeta'] = null
   if (!rawConfig || (!modelIndex && safeTensorsSource === 'none')) {
+    const metaUrl = `https://huggingface.co/api/models/${repoId}`
     const [metaRes, adapterRes] = await Promise.all([
-      tryFetchJson(`https://huggingface.co/api/models/${repoId}`, fetchFn, signal),
+      tryFetchJson(rev === 'main' ? metaUrl : `${metaUrl}/revision/${encodeURIComponent(rev)}`, fetchFn, signal),
       !rawConfig ? tryFetchJson(`${baseRaw}/adapter_config.json`, fetchFn, signal) : Promise.resolve({ status: 404, json: null }),
     ])
     if (adapterRes.json && typeof adapterRes.json === 'object') adapterConfig = adapterRes.json
@@ -582,10 +594,11 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
 
   const schedule = parseBlockSchedule(weightMap, tensorMeta, safeTensorsSource)
   const algebra = computeShapeAlgebra({ rawConfig, subConfigs, schedule, tensorMeta })
-  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource)
+  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource, rev)
 
   return {
     repoId,
+    revision: rev,
     rawConfig,
     subConfigs,
     modelIndex,
@@ -595,6 +608,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     safeTensorsSource,
     weightMap,
     tensorMeta,
+    ...(Object.keys(componentByShard).length ? { componentByShard } : {}),
     ...(totalSizeBytes ? { totalSizeBytes } : {}),
     probedShards,
     inventory,
@@ -691,11 +705,19 @@ export async function probeLayerShardIntoEvidence(
   if (!targetShard) return evidence
 
   const fetchFn = options.fetchFn ?? fetch
-  const rev = options.revision ?? 'main'
+  // Changing the revision requires loading its weight map first.
+  const pinned = evidence.revision ?? evidence.inventory.coverage?.modelRevision
+  if (pinned != null && options.revision != null && options.revision !== pinned) return evidence
+  const rev = pinned ?? options.revision ?? 'main'
   const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${targetShard}`
   try {
     const newMeta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
-    const nextMeta = { ...evidence.tensorMeta, ...newMeta }
+    const nextMeta = { ...evidence.tensorMeta }
+    const component = evidence.componentByShard?.[targetShard]
+    for (const [key, value] of Object.entries(newMeta)) {
+      const name = component ? `${component}.${key}` : key
+      if (evidence.weightMap[name] === targetShard) nextMeta[name] = value
+    }
     const nextProbed = [...evidence.probedShards, targetShard]
     const nextSchedule = parseBlockSchedule(evidence.weightMap, nextMeta, evidence.safeTensorsSource)
     const nextAlgebra = computeShapeAlgebra({
@@ -708,7 +730,8 @@ export async function probeLayerShardIntoEvidence(
       evidence.weightMap,
       nextMeta,
       nextProbed,
-      evidence.safeTensorsSource
+      evidence.safeTensorsSource,
+      rev
     )
     return {
       ...evidence,

@@ -16,7 +16,7 @@ const GEMMA3_4B_IT_SHOWCASE: CustomShowcaseRecord = {
     '4-norm sandwich block (`pre_attn`, `post_attn`, `pre_ffn`, `post_ffn`) + bidirectional image-prefix attention',
     '5:1 local (1024-token sliding) to global (128K context) attention cadence',
   ],
-  accentColor: '#059669',
+  accentColor: '#3d6338',
   liveExplanationFocus:
     'Highlights SigLIP 4x4 pooling down to 256 tokens and Gemma-3 sandwich norms across local/global blocks.',
 }

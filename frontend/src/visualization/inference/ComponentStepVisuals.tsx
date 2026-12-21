@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 
 const C = {
-  weight: '#7d8fe0',
-  weightDark: '#4a5cc4',
-  act: '#5dc39d',
-  actDark: '#2c9571',
-  agg: '#ecb86a',
-  aggDark: '#cf9038',
-  vision: '#9d78df',
-  visionDark: '#7a55c2',
-  adapter: '#e36ea3',
-  adapterDark: '#be3b77',
-  ink: 'var(--text-main, #0f172a)',
-  muted: 'var(--text-subtle, #64748b)',
-  hot: '#f59e0b',
-  empty: 'var(--bg-surface-subtle, #eef2f6)',
+  weight: '#3d6338',
+  weightDark: '#264222',
+  act: '#3b8c7a',
+  actDark: '#1f5e50',
+  agg: '#cf973c',
+  aggDark: '#8f6118',
+  vision: '#5c6a8e',
+  visionDark: '#3b4766',
+  adapter: '#b36b58',
+  adapterDark: '#804435',
+  ink: 'var(--text-main, #1b2415)',
+  muted: 'var(--text-subtle, #636d57)',
+  hot: '#d9923b',
+  empty: 'var(--bg-surface-subtle, #e9e6d3)',
 }
 
 function useSvgTick(intervalMs: number, period: number, active = true): number {
@@ -72,7 +72,7 @@ export function VaeReparamVisual({ shape, isDecode = false, playing = true, spee
 
       {/* Gaussian Bell & eps */}
       <g>
-        <rect x={232} y={76} width={156} height={110} rx={12} fill="var(--bg-app, #f8fafc)" stroke={C.visionDark} strokeWidth={1.4} />
+        <rect x={232} y={76} width={156} height={110} rx={12} fill="var(--bg-app, #f3f1e2)" stroke={C.visionDark} strokeWidth={1.4} />
         <path d="M 248 164 Q 278 162 294 114 Q 310 72 326 114 Q 342 162 372 164" fill="none" stroke={C.vision} strokeWidth={2.5} />
         <circle cx={310 + Math.sin(epsAngle) * 28} cy={126 + Math.abs(Math.cos(epsAngle)) * 24} r={5.5} fill={C.hot} />
         <text x={310} y={100} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.ink}>eps ~ N(0, I)</text>
@@ -294,7 +294,7 @@ export function DenoisingLoopVisual({ title, shape, playing = true, speed = 1 }:
       </text>
 
       {/* Sinusoidal wave box */}
-      <rect x={44} y={56} width={220} height={86} rx={9} fill="var(--bg-app, #f8fafc)" stroke={C.weightDark} strokeWidth={1.3} />
+      <rect x={44} y={56} width={220} height={86} rx={9} fill="var(--bg-app, #f3f1e2)" stroke={C.weightDark} strokeWidth={1.3} />
       <text x={154} y={76} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>
         {`Step t = ${stepNum}/20 · sigma = ${sigma}`}
       </text>
@@ -306,7 +306,7 @@ export function DenoisingLoopVisual({ title, shape, playing = true, speed = 1 }:
       />
 
       {/* CFG guidance meter */}
-      <rect x={44} y={162} width={220} height={58} rx={9} fill="var(--bg-app, #f8fafc)" stroke={C.adapterDark} strokeWidth={1.3} />
+      <rect x={44} y={162} width={220} height={58} rx={9} fill="var(--bg-app, #f3f1e2)" stroke={C.adapterDark} strokeWidth={1.3} />
       <text x={154} y={182} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={C.adapterDark}>
         CFG Guidance: eps_uncond + w*(eps_cond - eps_uncond)
       </text>
@@ -536,7 +536,7 @@ export function WaveformSpecVisual({ title, shape, playing = true, speed = 1 }: 
         Audio Waveform &amp; Time-Frequency Mel Spectrogram
       </text>
       {/* Waveform */}
-      <rect x={44} y={64} width={220} height={150} rx={10} fill="var(--bg-app, #f8fafc)" stroke={C.weightDark} strokeWidth={1.2} />
+      <rect x={44} y={64} width={220} height={150} rx={10} fill="var(--bg-app, #f3f1e2)" stroke={C.weightDark} strokeWidth={1.2} />
       <text x={154} y={84} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>1D Pressure Waveform</text>
       {Array.from({ length: 18 }, (_, i) => {
         const amp = 10 + 46 * Math.abs(Math.sin((i + t) * 0.65))
@@ -714,7 +714,7 @@ export function TreeEnsembleVisual({ title, shape, playing = true, speed = 1 }: 
       ))}
 
       {/* Sum card on right */}
-      <rect x={420} y={66} width={176} height={154} rx={10} fill="var(--bg-app, #f8fafc)" stroke={C.actDark} strokeWidth={1.4} />
+      <rect x={420} y={66} width={176} height={154} rx={10} fill="var(--bg-app, #f3f1e2)" stroke={C.actDark} strokeWidth={1.4} />
       <text x={508} y={92} textAnchor="middle" fontSize={11.5} fontWeight={800} fill={C.ink}>{`Ensemble Tree #${t + 1}`}</text>
       <text x={508} y={120} textAnchor="middle" fontSize={10.5} fill={C.muted}>sum = Sum eta * leaf_k</text>
       <rect x={448} y={138} width={120} height={16} rx={8} fill={C.empty} />

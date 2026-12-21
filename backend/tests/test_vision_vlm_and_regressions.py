@@ -20,6 +20,17 @@ def _load(name: str) -> dict:
 # --- 1. Pure Vision Encoders ---
 
 
+def test_rectangular_vit_patches():
+    cfg = _load("vit_base.json")
+    square = parse_config(cfg, name="square")
+    rect = parse_config({**cfg, "patch_size": [16, 8]}, name="rect")
+    assert rect.vision.num_patches == 392
+    assert rect.vision.num_vision_tokens == 393
+    assert rect.embed_params == 768 * 3 * 16 * 8
+    assert "16×8" in render_model(rect)
+    assert rect.vision.estimated_params - square.vision.estimated_params == (196 - 3 * 16 * 8) * 768
+
+
 def test_pure_vision_fixtures_and_invariants():
     # ViT-Base
     vit = parse_config(_load("vit_base.json"), name="vit-base")
@@ -167,7 +178,12 @@ def test_vlm_fixtures_and_math():
     mllama_no_cross_cfg = _load("llama3_2_11b_vision.json")
     mllama_no_cross_cfg["text_config"]["cross_attention_layers"] = []
     mllama_no_cross = parse_config(mllama_no_cross_cfg, name="mllama-no-cross")
-    assert mllama.total_params > mllama_no_cross.total_params
+    per_cross_layer = 2 * 4096 * 4096 + 2 * 4096 * 1024 + 2 * 128 + 2
+    vision_params = mllama.vision.estimated_params + mllama.projector.estimated_params
+    assert mllama.total_params - vision_params == 10_110_703_632
+    assert mllama.active_params - vision_params == 10_110_703_632
+    assert mllama.total_params - mllama_no_cross.total_params == 8 * per_cross_layer
+    assert mllama.active_params - mllama_no_cross.active_params == 8 * per_cross_layer
 
     # InternVL2.5-8B (uses llm_config!)
     internvl = parse_config(_load("internvl2_5_8b.json"), name="internvl2.5-8b")

@@ -96,7 +96,7 @@ vec3 studioLight(vec3 pigment, vec3 n) {
   vec3 reflected = reflect(-view, n);
   float strip = smoothstep(0.84, 0.99, reflected.y);
   float fresnel = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 4.0);
-  return diffuse + vec3(0.80, 0.91, 1.0) * (0.31 * gloss * direct + 0.42 * strip + 0.09 * fresnel + 0.20 * pow(max(n.y, 0.0), 6.0));
+  return diffuse + vec3(0.95, 0.94, 0.88) * (0.31 * gloss * direct + 0.42 * strip + 0.09 * fresnel + 0.20 * pow(max(n.y, 0.0), 6.0));
 }
 `
 
@@ -121,7 +121,7 @@ export function studioBackdrop(reg: ResourceRegistry, blocks: AtlasBlock[], dark
   canvas.width = Math.ceil(width * scale)
   canvas.height = Math.ceil(height * scale)
   ctx.scale(scale, scale)
-  ctx.fillStyle = dark ? '#010617' : '#193459'
+  ctx.fillStyle = dark ? '#080c07' : '#1b2415'
   ctx.filter = `blur(${7 * scale}px)`
   // Overlapping projections should read as a single shadow, even for hundreds of layers.
   ctx.beginPath()

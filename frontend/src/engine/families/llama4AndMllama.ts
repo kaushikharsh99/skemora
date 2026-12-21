@@ -15,7 +15,6 @@ export const llama4AndMllamaFamily: ArchFamilyPlugin = {
     const ropeLayers = Array.isArray(cfg.no_rope_layers)
       ? cfg.no_rope_layers.map((v: any) => Boolean(v))
       : undefined
-    const crossCount = Array.isArray(cfg.cross_attention_layers) ? cfg.cross_attention_layers.length : 0
 
     return {
       isGatedMlp: true,
@@ -31,12 +30,12 @@ export const llama4AndMllamaFamily: ArchFamilyPlugin = {
             ),
           }
         : {}),
-      ...(crossCount > 0 ? { extraAttnSublayers: crossCount } : {}),
     }
   },
   buildFusion(rawCfg) {
     const mt = String(rawCfg.model_type || '').toLowerCase()
     if (mt === 'mllama') {
+      // The VLM estimator counts these scheduled layers once during fusion.
       const textCfg = rawCfg.text_config ?? rawCfg
       return {
         strategy: 'cross_attention',

@@ -241,7 +241,8 @@ class VisionSpec(BaseModel):
     mlp_type: str = "mlp"  # mlp | swiglu
     activation: str = "gelu"
     patch_embed_kind: str = "conv2d"  # conv2d | conv3d | linear
-    patch_size: int | None = None
+    patch_size: int | None = None  # Height for rectangular patches.
+    patch_width: int | None = None
     temporal_patch_size: int | None = None
     image_size: int | list[int] | None = None
     num_channels: int = 3
@@ -503,7 +504,7 @@ def _estimate_vision_params(v: VisionSpec) -> int:
     d = v.hidden_size
     p = v.patch_size or 0
     tp = v.temporal_patch_size or 1
-    patch_embed = d * v.num_channels * tp * p * p if p else 0
+    patch_embed = d * v.num_channels * tp * p * (v.patch_width or p) if p else 0
     if v.patch_embed_kind == "conv2d" and p and v.model_type != "pixtral":
         patch_embed += d  # conv2d bias
 
@@ -633,6 +634,11 @@ def _parse_vision_spec(raw_cfg: dict, outer_mt: str, outer_arch: str, is_vlm: bo
         diff_defaults_applied = True
     if not isinstance(patch_size, int):
         patch_size = int(patch_size) if isinstance(patch_size, float) else None
+    patch_width = None
+    if isinstance(raw_patch_size, list) and len(raw_patch_size) > 1:
+        width = raw_patch_size[1]
+        if isinstance(width, int) and width > 0 and width != patch_size:
+            patch_width = width
     temporal_patch_size = vcfg.get("temporal_patch_size")
     patch_embed_kind = "conv3d" if temporal_patch_size is not None else "conv2d"
 
@@ -782,6 +788,7 @@ def _parse_vision_spec(raw_cfg: dict, outer_mt: str, outer_arch: str, is_vlm: bo
         activation=act,
         patch_embed_kind=patch_embed_kind,
         patch_size=patch_size,
+        patch_width=patch_width,
         temporal_patch_size=temporal_patch_size,
         image_size=image_size,
         num_channels=num_channels,
@@ -1039,7 +1046,8 @@ def _parse_text_spec(
     kv_heads = _get(cfg, "num_key_value_heads", "num_kv_heads", "n_kv_heads", default=heads)
     if cfg.get("multi_query"):
         kv_heads = 1
-    head_dim = _get(cfg, "head_dim", "d_kv", default=hidden // heads)
+    explicit_head_dim = _get(cfg, "head_dim", "d_kv")
+    head_dim = explicit_head_dim if explicit_head_dim is not None else hidden // heads
     vocab = _get(cfg, "vocab_size", "padded_vocab_size")
     if vocab is None:
         vocab = _get(outer_cfg, "vocab_size", "padded_vocab_size")
@@ -1347,7 +1355,11 @@ def _parse_text_spec(
     )
     extra_attn = 1 if outer_arch == "Chronos2Model" else 0
     try:
-        _estimate_params(spec, extra_attn_sublayers=extra_attn)
+        _estimate_params(
+            spec,
+            extra_attn_sublayers=extra_attn,
+            explicit_head_dim=spec.attention.head_dim if explicit_head_dim is not None else None,
+        )
     except (TypeError, ZeroDivisionError):  # exotic config beyond the estimator; render anyway
         spec.total_params = spec.active_params = 0
     return spec
@@ -1489,7 +1501,8 @@ def _parse_native_spec(cfg: dict, effective_cfg: dict, outer_mt: str, outer_arch
         is_contrastive = _is_dual_encoder_contrastive(cfg, outer_arch, outer_mt)
         vision, vision_diff_note = _parse_vision_spec(cfg, outer_mt, outer_arch, is_vlm=False, name=name)
         patch_embed_est = (
-            vision.hidden_size * vision.num_channels * (vision.temporal_patch_size or 1) * ((vision.patch_size or 0) ** 2)
+            vision.hidden_size * vision.num_channels * (vision.temporal_patch_size or 1)
+            * (vision.patch_size or 0) * (vision.patch_width or vision.patch_size or 0)
         )
         notes = [
             "Dual-encoder contrastive model; showing Vision Encoder" if is_contrastive else None,
@@ -1635,7 +1648,7 @@ def _is_moe_layer(m: MoE, layer_idx: int) -> bool:
     return not (m.decoder_sparse_step > 1 and (layer_idx + 1) % m.decoder_sparse_step != 0)
 
 
-def _estimate_params(s: ArchSpec, extra_attn_sublayers: int = 0) -> None:
+def _estimate_params(s: ArchSpec, extra_attn_sublayers: int = 0, explicit_head_dim: int | None = None) -> None:
     h = s.hidden_size
     vocab = s.vocab_size or 0
     embed = vocab * h + (s.context_length * h if s.positional == "learned" else 0)
@@ -1655,16 +1668,18 @@ def _estimate_params(s: ArchSpec, extra_attn_sublayers: int = 0) -> None:
 
     if s.modality == ModelModality.ENCODER_DECODER.value and s.encoder_decoder is not None:
         ed = s.encoder_decoder
-        dh = s.attention.head_dim
         enc_h, dec_h = ed.encoder_hidden_size, ed.decoder_hidden_size
-        enc_attn = enc_h * (ed.encoder_heads * dh) + 2 * enc_h * (ed.encoder_kv_heads * dh) + (ed.encoder_heads * dh) * enc_h
-        dec_attn = dec_h * (ed.decoder_heads * dh) + 2 * dec_h * (ed.decoder_kv_heads * dh) + (ed.decoder_heads * dh) * dec_h
+        enc_dim = explicit_head_dim if explicit_head_dim is not None else enc_h // ed.encoder_heads
+        dec_dim = explicit_head_dim if explicit_head_dim is not None else dec_h // ed.decoder_heads
+        # Q and output use all heads, while K and V use the KV heads.
+        enc_attn = 2 * enc_h * (ed.encoder_heads + ed.encoder_kv_heads) * enc_dim
+        dec_attn = 2 * dec_h * (ed.decoder_heads + ed.decoder_kv_heads) * dec_dim
         enc_block = enc_attn + norms_per_block * norm_mult * enc_h + _ffn_params(s, ed.encoder_intermediate_size)
         dec_block = 2 * dec_attn + 3 * norm_mult * dec_h + _ffn_params(s, ed.decoder_intermediate_size)
         total = embed + head + ed.encoder_layers * enc_block + ed.decoder_layers * dec_block + norm_mult * enc_h + norm_mult * dec_h
         s.embed_params = embed
         s.total_params = s.active_params = total
-        s.kv_cache_per_token_bytes = 2 * ed.decoder_layers * 2 * ed.decoder_kv_heads * dh
+        s.kv_cache_per_token_bytes = 2 * ed.decoder_layers * 2 * ed.decoder_kv_heads * dec_dim
         return
 
     full = _attn_params(s) * (1 + extra_attn_sublayers) + (h * s.attention.num_heads * s.attention.head_dim if s.delta else 0)

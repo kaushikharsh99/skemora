@@ -260,7 +260,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
             `arr_${modId}`,
             [prevSub.x + prevSub.dx / 2, prevSub.y],
             [modBlk.x - modBlk.dx / 2, modBlk.y],
-            '#64748b',
+            '#636d57',
             [stageId],
             0.8
           )
@@ -295,7 +295,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
 
       const secColor =
         roleForNode(node.opKind) === 'vision'
-          ? '#6337b3'
+          ? '#5c6a8e'
           : roleForNode(node.opKind) === 'adapter'
             ? '#a22e66'
             : accentColorForDomain(ir.domainFamily)
@@ -316,7 +316,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
       `edge_${e.from}_${e.to}`,
       [src.x, src.y - src.dy / 2 - 0.3],
       [dst.x, dst.y + dst.dy / 2 + 0.3],
-      e.dashed ? '#94a3b8' : '#1e293b',
+      e.dashed ? '#848b78' : '#1b2415',
       [`flow_${e.to}`],
       1.1
     )

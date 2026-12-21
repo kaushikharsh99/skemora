@@ -16,7 +16,7 @@ const CHATTTS_SHOWCASE: CustomShowcaseRecord = {
     '4-codebook Discrete VAE (DVAE) compresses 24 kHz mel/audio frames cleanly for autoregressive generation',
     'Vocos ConvNeXt backbone + iSTFT head synthesizes 24 kHz waveform without transposed-conv checkerboard artifacts',
   ],
-  accentColor: '#db2777',
+  accentColor: '#b36b58',
   stageOverrides: {
     ftts_cond: {
       label: 'Prosody & Dialogue Control Conditioning',

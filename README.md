@@ -1,70 +1,129 @@
-<h1 align="center">Skemora</h1>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/logo-light.svg">
+    <img alt="Skemora" src="docs/media/logo-light.svg" width="232">
+  </picture>
+  <p>Explore neural network architectures in 2D and 3D, then follow a forward pass one step at a time.</p>
+  <p>
+    <a href="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml"><img src="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-334155?style=flat" alt="Apache License 2.0"></a>
+    <a href="https://skemora.vercel.app/"><img src="https://img.shields.io/badge/Execution-100%25_Client--Side-0f766e?style=flat" alt="100% client-side execution"></a>
+    <a href="#verification-badges"><img src="https://img.shields.io/badge/Shapes-SafeTensors_Verified-334155?style=flat" alt="SafeTensors verified shapes"></a>
+    <a href="docs/DETAILED_SUBFAMILY_CHECKLIST.md"><img src="https://img.shields.io/badge/Coverage-18_Families_%C2%B7_268_Subfamilies-334155?style=flat" alt="18 families and 268 subfamilies"></a>
+  </p>
+  <p>
+    <a href="https://skemora.vercel.app/"><strong>Open Skemora</strong></a> ·
+    <a href="docs/media/demo.mp4">Watch Demo Video</a> ·
+    <a href="#run-locally">Run Locally</a> ·
+    <a href="#documentation">Documentation</a> ·
+    <a href="CONTRIBUTING.md">Contributing</a>
+  </p>
+</div>
 
-<p align="center">
-  Explore neural network architectures in 2D and 3D, then follow a forward pass one step at a time.
-</p>
+---
 
-<p align="center">
-  <a href="https://skemora.vercel.app/"><strong>Open Skemora</strong></a> ·
-  <a href="docs/media/demo.mp4">Watch the demo</a> ·
-  <a href="#run-locally">Run locally</a> ·
-  <a href="#documentation">Documentation</a>
-</p>
+Skemora turns Hugging Face model configurations and SafeTensors headers into interactive 2D architecture diagrams, a WebGL2 3D tensor atlas, and step-by-step forward-pass walkthroughs. Trace residual rails, inspect exact projection dimensions, or compare two models side by side without downloading weights or running a Python server.
 
-<p align="center">
-  <a href="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml"><img src="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-334155" alt="Apache License 2.0"></a>
-</p>
+Everything runs directly in your browser. Start from a public Hugging Face repo ID or drop in local `.safetensors` files for private header-only inspection.
 
-Skemora builds interactive diagrams from Hugging Face model configurations and SafeTensors metadata. Use it to trace a residual connection, inspect the dimensions of an attention head, or compare how two models process the same kind of input.
+## Core Capabilities
 
-The studio runs in your browser. You can start with a public model or inspect a local checkpoint without setting up a Python server.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Interactive 2D Diagrams</strong><br>
+      Switch between <em>Overview</em>, <em>Modules</em>, and <em>Deep</em> presets across residual rails, MoE routing insets, multimodal projectors, diffusion U-Nets/DiTs, and hybrid SSM blocks. Export crisp SVG or PNG diagrams for slides and docs.
+    </td>
+    <td width="50%" valign="top">
+      <strong>WebGL2 3D Tensor Atlas</strong><br>
+      Inspect true relative tensor shapes and weight/activation volumes in an interactive Three.js WebGL2 viewport with orbit/pan/zoom controls, depth spacing modes, and per-stage camera framing. Shared 3D links preserve the selected tensor spacing; older links open with Standard spacing.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Live Forward-Pass Walkthrough</strong><br>
+      Step through simulated computation with synchronized 3D shader sweeps, data-probe shape pills, interactive step visuals, attention highlights, and plain-English narration driven by parsed dimensions.
+    </td>
+    <td width="50%" valign="top">
+      <strong>Private Local Inspection</strong><br>
+      Select local <code>.safetensors</code> shards plus <code>config.json</code> or <code>model_index.json</code> right in your browser. Headers are read in memory via file slicing—zero weights leave your machine.
+    </td>
+  </tr>
+</table>
 
-| 2D architecture diagram | 3D tensor atlas |
-| :---: | :---: |
-| [![Qwen4 diagram showing the repeated transformer block and its connections](docs/media/showcase-2d.jpg)](docs/media/showcase-2d.jpg) | [![Qwen4 tensor atlas showing the relative sizes and positions of model components](docs/media/showcase-3d.jpg)](docs/media/showcase-3d.jpg) |
+## Architecture Showcase
 
-## Explore a model
+<table>
+  <tr>
+    <th width="50%" align="center">2D Architecture Diagram (Qwen3 0.6B)</th>
+    <th width="50%" align="center">3D Tensor Atlas (Qwen3 0.6B)</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/showcase-2d.jpg">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-2d-dark.jpg">
+          <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-2d.jpg">
+          <img alt="Qwen3 0.6B 2D architecture diagram showing residual rails, attention, and verified dimensions" src="docs/media/showcase-2d.jpg" width="100%">
+        </picture>
+      </a>
+    </td>
+    <td align="center">
+      <a href="docs/media/showcase-3d.jpg">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-3d-dark.jpg">
+          <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-3d.jpg">
+          <img alt="Qwen3 0.6B 3D WebGL2 tensor atlas showing proportional attention, MLP, and residual blocks" src="docs/media/showcase-3d.jpg" width="100%">
+        </picture>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="docs/media/showcase-tour.jpg">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-tour-dark.jpg">
+          <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-tour.jpg">
+          <img alt="Live Explanation walkthrough for Qwen3 0.6B Step 9 showing causal mask and softmax in 3D" src="docs/media/showcase-tour.jpg" width="100%">
+        </picture>
+      </a>
+      <sub><em>Live Explanation Walkthrough (Qwen3 0.6B · Step 9: Causal Mask + Softmax) — <a href="docs/media/demo.mp4">Watch Demo Video</a></em></sub>
+    </td>
+  </tr>
+</table>
 
-Choose a starting point below, or paste a public Hugging Face model ID or URL into the [studio](https://skemora.vercel.app/).
+## Explore a Model
 
-| Open an example | What to look for |
+Pick an example below, or paste any public Hugging Face model ID or URL into [skemora.vercel.app](https://skemora.vercel.app/).
+
+| Example | Domain | What to inspect | Action |
+| --- | --- | --- | --- |
+| `Qwen/Qwen3-0.6B` | Language | Search for `q_proj` and compare query, key, and value projection dimensions in Deep view. | [Open&nbsp;Studio](https://skemora.vercel.app/?model=Qwen%2FQwen3-0.6B&preset=3) |
+| `google/vit-base-patch16-224` | Vision | Follow a 224×224 image through 16×16 patchification into 196 patch tokens in 3D. | [Open&nbsp;Studio](https://skemora.vercel.app/?model=google%2Fvit-base-patch16-224&view=3d&preset=2) |
+| `Qwen/Qwen2.5-VL-7B-Instruct` | Multimodal | Switch between **Vision**, **Projector**, and **Text** to trace visual token fusion. | [Open&nbsp;Studio](https://skemora.vercel.app/?model=Qwen%2FQwen2.5-VL-7B-Instruct&preset=2) |
+
+Start with **Overview** for macro topology, switch to **Modules** to inspect a single block, or use **Deep** to check tensor shapes, masks, and norms. **Compare** places compatible models side by side. The 3D view requires WebGL2; walkthrough animations illustrate the forward pass using simulated activations rather than executing model weights.
+
+> [!NOTE]
+> **Inspect a local checkpoint:** Choose **Inspect local .safetensors** on the home page and select your checkpoint shards together with `config.json` or `model_index.json`. The browser parses headers locally in memory—reloading the tab clears them, and shared URLs never upload local files.
+
+## Verification Badges
+
+For remote models, Skemora fetches configuration files and issues HTTP `Range` requests to read SafeTensors headers without downloading full weight files.
+
+| Badge | Meaning |
 | --- | --- |
-| [Qwen3 0.6B · Language](https://skemora.vercel.app/?model=Qwen%2FQwen3-0.6B&preset=3) | Search for `q_proj` and compare the query projection with the key and value projections. |
-| [ViT-Base · Vision](https://skemora.vercel.app/?model=google%2Fvit-base-patch16-224&view=3d&preset=2) | Follow a 224 × 224 image through the patch embedding. Each 16 × 16 patch becomes one of 196 patch tokens. |
-| [Qwen2.5-VL · Vision and language](https://skemora.vercel.app/?model=Qwen%2FQwen2.5-VL-7B-Instruct&preset=2) | Switch between **Vision**, **Projector**, and **Text** to see how visual features enter the language model. |
+| **SafeTensors Verified** | Tensor metadata was read from SafeTensors headers and passed consistency checks. |
+| **Partial Shards** | Only a subset of shards was inspected; treat verified parameter counts as a subtotal. |
+| **Config Estimate** | Dimensions and parameter counts were derived from configuration files alone. |
+| **Mismatch Warning** | A tensor shape disagrees with the configuration; inspect the flagged tensor directly. |
 
-Start with **Overview** to see the whole model. Switch to **Modules** to inspect a block, or **Deep** to examine tensor shapes, attention masks, and normalization. The 3D view requires WebGL2.
+Coverage spans **18 domain families and 268 subfamilies** verified by automated checks. See [Supported Architectures](docs/SUPPORTED_ARCHITECTURES.md) for current gaps and the [Subfamily Checklist](docs/DETAILED_SUBFAMILY_CHECKLIST.md) for domain-by-domain status.
 
-- **Watch Live Explanation** walks through the computation. Switch between the 3D walkthrough and step cards without losing your place.
-- **Compare** shows compatible architectures side by side, including layer counts, hidden dimensions, and attention settings.
-- **Share view link** preserves the selected tensor spacing in 3D. Older links open with **Standard** spacing.
-- **Export** saves a diagram as SVG for editing or PNG for a slide or document.
+## Run Locally
 
-The walkthrough simulates the forward pass. Its animations and example attention scores illustrate how the architecture works. They do not measure activations from a running checkpoint.
-
-### Inspect a local checkpoint
-
-Choose **Inspect local .safetensors** on the home page. Select the checkpoint files together with `config.json` or `model_index.json` when available. For a sharded checkpoint, select every shard. The browser reads the file headers locally.
-
-Local imports stay in memory only—reloading the same tab clears them, so you will need to select the files again. A shared link cannot transfer those files to another browser. Use an exported diagram to share the result.
-
-### Read the verification badges
-
-For remote models, the browser requests configuration files and uses HTTP range requests to inspect SafeTensors headers. The inspector distinguishes information read from the checkpoint from estimates derived from the configuration.
-
-| Badge | How to interpret it |
-| --- | --- |
-| **SafeTensors Verified** | The studio found tensor metadata and its checks passed. The badge does not certify every architectural detail or the weight values. |
-| **Partial Shards** | Only part of the checkpoint was inspected. Treat the verified parameter count as a subtotal. |
-| **Config Estimate** | The studio used the model configuration to estimate dimensions or parameter counts. |
-| **Mismatch Warning** | A tensor shape conflicts with the configuration. Check the reported tensor before relying on the diagram. |
-
-The catalog covers **18 model families and 268 subfamilies**. Detail varies by architecture and available metadata. See the [support matrix](docs/SUPPORTED_ARCHITECTURES.md) for known gaps and the [subfamily checklist](docs/DETAILED_SUBFAMILY_CHECKLIST.md) for coverage by domain.
-
-## Run locally
-
-Install **Node.js 20 or later** and **npm**, then run the following commands.
+Install **Node.js 20+** and **npm**, then run:
 
 ```bash
 git clone https://github.com/kaushikharsh99/skemora.git
@@ -73,12 +132,12 @@ npm --prefix frontend ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) or the address printed by Vite. To build the static site, run `npm run build`. Vite writes the result to `frontend/dist/`.
+Open [localhost:5173](http://localhost:5173) (or the URL printed by Vite). Run `npm run build` to emit the static bundle to `frontend/dist/`.
 
 <details>
-<summary><strong>Optional FastAPI server</strong></summary>
+<summary><strong>Optional FastAPI server (Python API)</strong></summary>
 
-Use the Python API for programmatic access to architecture data, tensor inventories, graphs, and diagram exports. From the repository root, use Python 3.11 or later. The commands below use a macOS or Linux shell.
+Use the Python backend (Python 3.11+) for programmatic access to parsed specs, tensor inventories, graphs, and SVG/PNG exports:
 
 ```bash
 python3 -m venv .venv
@@ -87,7 +146,7 @@ python -m pip install -e "./backend[dev]"
 python -m uvicorn app.main:app --app-dir backend --port 8000
 ```
 
-Browse the [API reference](http://localhost:8000/docs) or check [server health](http://localhost:8000/api/v1/health). PNG export requires the Cairo system libraries. See the [contributor guide](CONTRIBUTING.md) for prerequisites and Windows setup.
+Browse [localhost:8000/docs](http://localhost:8000/docs) or [health](http://localhost:8000/api/v1/health). PNG export requires Cairo system libraries. See [CONTRIBUTING.md](CONTRIBUTING.md) for Windows setup.
 
 </details>
 
@@ -98,23 +157,23 @@ Browse the [API reference](http://localhost:8000/docs) or check [server health](
 docker compose up --build
 ```
 
-Open the [studio on port 8080](http://localhost:8080) and the [API on port 8000](http://localhost:8000/docs).
+Open the studio at [localhost:8080](http://localhost:8080) and the API at [localhost:8000/docs](http://localhost:8000/docs).
 
 </details>
 
-## Development checks
+## Development Checks
 
-Run these commands from the repository root. The backend and combined checks use the Python environment described above.
+Run from the repository root (`npm run check` and `npm run check:all` use the Python environment above):
 
-| Command | What it checks |
+| Command | Checks |
 | --- | --- |
-| `npm run typecheck` | TypeScript types |
-| `npm test` | Frontend unit and integration tests |
-| `npm run test:backend` | Backend tests excluding cases marked as live |
-| `npm run check` | Repository hygiene, types, tests, production build, bundle size, Python compilation, Ruff when installed, and the subfamily checklist |
-| `npm run check:all` | All of the above plus the Chromium WebGL2 smoke test |
+| `npm run typecheck` | TypeScript strict compilation (`tsc -b`) |
+| `npm test` | Frontend unit and modular engine tests (Vitest) |
+| `npm run test:backend` | Offline backend tests (Pytest, excluding `live`) |
+| `npm run check` | Hygiene, types, tests, build, bundle budget, Python compile, Ruff, and 268-subfamily check |
+| `npm run check:all` | Everything above plus the headless Chromium WebGL2 smoke test |
 
-For the full suite, install the browser test dependencies in the active Python environment (on Linux, `--with-deps` installs required Chromium system libraries and may require administrator rights).
+For `npm run check:all`, install Playwright and Chromium first:
 
 ```bash
 python -m pip install ruff playwright
@@ -124,19 +183,23 @@ npm run check:all
 
 ## Documentation
 
-| Topic | Guides |
+| Area | Guides |
 | --- | --- |
-| Model support | [Supported architectures](docs/SUPPORTED_ARCHITECTURES.md) · [Model checklist](docs/MODEL_SUPPORT_CHECKLIST.md) · [Taxonomy and roadmap](docs/ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md) |
-| Architecture engine | [Configuration and tensor mapping](docs/ARCHITECTURE.md) · [Vision and multimodal models](docs/VISION_AND_VLM.md) |
-| Visualization | [2D diagram layout](docs/DIAGRAMS_2D.md) · [3D rendering and walkthroughs](docs/DIAGRAMS_3D_AND_TOUR.md) |
-| Extending the catalog | [Add an architecture](docs/ADDING_ARCHITECTURES.md) · [Add a curated model](docs/ADDING_CURATED_MODELS.md) |
+| Model support | [Supported Architectures](docs/SUPPORTED_ARCHITECTURES.md) · [Model Checklist](docs/MODEL_SUPPORT_CHECKLIST.md) · [Subfamily Checklist](docs/DETAILED_SUBFAMILY_CHECKLIST.md) · [Taxonomy & Roadmap](docs/ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md) |
+| Architecture engine | [Engine Architecture](docs/ARCHITECTURE.md) · [Migration Notes](docs/ARCHITECTURE_MIGRATION.md) · [Vision & VLM](docs/VISION_AND_VLM.md) |
+| Visualization | [Design System & Theme](docs/DESIGN_SYSTEM.md) · [2D Diagram Layout](docs/DIAGRAMS_2D.md) · [3D Tensor Atlas & Tour](docs/DIAGRAMS_3D_AND_TOUR.md) |
+| Extending Skemora | [Add an Architecture or Block](docs/ADDING_ARCHITECTURES.md) · [Add a Curated Showcase](docs/ADDING_CURATED_MODELS.md) |
 
 ## Contributing
 
-Browse [good first issues](https://github.com/kaushikharsh99/skemora/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [search existing reports](https://github.com/kaushikharsh99/skemora/issues) before starting work. The [contributor guide](CONTRIBUTING.md) covers setup and review. The [repository map](AGENTS.md) points to the files and tests for each subsystem.
+We follow an **issue-first** workflow: [search existing issues](https://github.com/kaushikharsh99/skemora/issues) or open a new one, and **ask to be assigned** before starting work. Browse [good first issues](https://github.com/kaushikharsh99/skemora/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) for starter tasks.
 
-To report an incorrect diagram, include the model ID, view, detail preset, layer, and verification badge. A screenshot and the expected tensor shape help maintainers reproduce the discrepancy.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, architecture boundaries, PR review, and preview labels.
+- Use [AGENTS.md](AGENTS.md) as the subsystem and test file map.
+- Review [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
 
-## License and attribution
+To report an incorrect diagram, click **Report Error** inside the studio (or open an issue with the model ID, view, preset, layer, verification badge, screenshot, and expected tensor shape).
 
-Skemora is licensed under [Apache 2.0](LICENSE). Parts of the Python engine adapt [llmviz by Hesham Haroon](https://github.com/h9-tec/llmviz). See [NOTICE](NOTICE) for attribution and modification details.
+## License
+
+Skemora is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party notices and license details.

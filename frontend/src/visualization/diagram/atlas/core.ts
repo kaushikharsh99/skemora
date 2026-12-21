@@ -23,15 +23,15 @@ export interface RoleStyle {
 }
 
 export const ATLAS_COLORS: Record<AtlasRole, RoleStyle> = {
-  weight: { base: '#527bee', dark: '#2646a4', pos: '#e3e8ff', neg: '#1c2566', tag: '#3346ad', label: 'Weights (learned)' },
-  act: { base: '#23bf98', dark: '#067660', pos: '#e2fbef', neg: '#0b3a2a', tag: '#17714f', label: 'Activations (per token)' },
-  agg: { base: '#ffb447', dark: '#bf6a13', pos: '#fff3da', neg: '#5f3305', tag: '#9a5a0b', label: 'Norm / Softmax' },
-  vision: { base: '#9d78df', dark: '#7a55c2', pos: '#f1eaff', neg: '#2b0f5c', tag: '#6337b3', label: 'Vision input' },
-  adapter: { base: '#e36ea3', dark: '#c24a84', pos: '#ffe6f2', neg: '#540b30', tag: '#a22e66', label: 'Projector' },
-  io: { base: '#a3b0c2', dark: '#748297', pos: '#f8fafc', neg: '#1e293b', tag: '#334155', label: 'Tokens / IO' },
+  weight: { base: '#3d6338', dark: '#264222', pos: '#e4ede1', neg: '#192b16', tag: '#284724', label: 'Weights (learned)' },
+  act: { base: '#3b8c7a', dark: '#1f5e50', pos: '#e0f0ec', neg: '#10332b', tag: '#1d5b4d', label: 'Activations (per token)' },
+  agg: { base: '#cf973c', dark: '#8f6118', pos: '#f6edd9', neg: '#4d3309', tag: '#7e5413', label: 'Norm / Softmax' },
+  vision: { base: '#5c6a8e', dark: '#3b4766', pos: '#e5e9f2', neg: '#1f2638', tag: '#3a4665', label: 'Vision input' },
+  adapter: { base: '#b36b58', dark: '#804435', pos: '#f4e6e2', neg: '#472219', tag: '#7a3f31', label: 'Projector' },
+  io: { base: '#939686', dark: '#636658', pos: '#f0efe7', neg: '#24261f', tag: '#474a3e', label: 'Tokens / IO' },
 }
 
-export const STUDIO_BG = '#f5f7fb'
+export const STUDIO_BG = '#f3f1e2'
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -307,7 +307,7 @@ export class AtlasBuilder {
   sectionDefs: Array<{ id: string; title: string; subtitle: string; ids: string[]; color: string }> = []
   private seed = 1
 
-  section(id: string, title: string, subtitle: string, ids: string[], color = '#334155'): void {
+  section(id: string, title: string, subtitle: string, ids: string[], color = '#485042'): void {
     if (ids.length) this.sectionDefs.push({ id, title, subtitle, ids, color })
   }
 
@@ -385,7 +385,7 @@ export class AtlasBuilder {
   }
 
   text(t: Omit<AtlasText, 'weight' | 'align' | 'color'> & Partial<Pick<AtlasText, 'weight' | 'align' | 'color'>>): void {
-    this.texts.push({ weight: 600, align: 'left', color: '#334155', ...t })
+    this.texts.push({ weight: 600, align: 'left', color: '#485042', ...t })
   }
 
   stream(id: string, top: number, bottom: number, w: number, stages: string[], x = 0): void {
@@ -406,9 +406,9 @@ export function labelSizeFor(w: number, h: number): number {
   return Math.max(0.62, Math.min(1.35, Math.min(w, h) * 0.13 + 0.5))
 }
 
-export const ACT_COLOR = '#2f9e78'
-export const WEIGHT_COLOR = '#5568d6'
-export const AGG_COLOR = '#d0912f'
+export const ACT_COLOR = '#3b8c7a'
+export const WEIGHT_COLOR = '#3d6338'
+export const AGG_COLOR = '#cf973c'
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -425,9 +425,9 @@ export interface ColumnState {
 }
 
 export function sectionHeader(b: AtlasBuilder, id: string, title: string, subtitle: string | null, x: number, y: number, stages: string[]): void {
-  b.text({ id: `${id}_h`, text: title, x, y, z: 0.5, size: 1.9, weight: 750, color: '#1e293b', stages })
+  b.text({ id: `${id}_h`, text: title, x, y, z: 0.5, size: 1.9, weight: 750, color: '#1b2415', stages })
   if (subtitle) {
-    b.text({ id: `${id}_s`, text: subtitle, x, y: y - 2.0, z: 0.5, size: 1.05, weight: 500, color: '#64748b', stages })
+    b.text({ id: `${id}_s`, text: subtitle, x, y: y - 2.0, z: 0.5, size: 1.05, weight: 500, color: '#636d57', stages })
   }
 }
 

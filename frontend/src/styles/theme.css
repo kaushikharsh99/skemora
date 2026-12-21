@@ -1,0 +1,258 @@
+/* =========================================================================
+   Skemora Universal Design System — Archival Paper & Moss Field
+   Guided by heydamir/unslop (CC BY 4.0) + warm-horizon depth poster palette.
+   Studio 2D/3D canvas keeps exact ATLAS_COLORS semantics (atlas/core.ts).
+   ========================================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Typography — Bricolage Grotesque display, IBM Plex Sans UI, IBM Plex Mono meta */
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Light Surfaces — Warm Archival Paper & Moss Horizon */
+  --bg-app: #f3f1e2;
+  --bg-surface: #fbfaf0;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-subtle: #e9e6d3;
+  --bg-grid-dot: #d0ccb3;
+  --bg-glass: rgba(243, 241, 226, 0.9);
+
+  /* Poster Field Tokens (hero meadow & CRT light) */
+  --field-sky: #f2f0d4;
+  --field-crest: #6b8034;
+  --field-mid: #3f551e;
+  --field-deep: #1d2d11;
+  --field-shadow: #111c0a;
+  --field-ink: #f3f1d8;
+  --field-ink-muted: rgba(243, 241, 216, 0.72);
+  --field-crt: #f6f2cd;
+
+  /* Quiet Atmospheric Chamber */
+  --bg-chamber: #131c0e;
+  --bg-chamber-surface: #182312;
+  --bg-chamber-elevated: #202e19;
+  --bg-chamber-dot: #2b3c22;
+  --border-chamber: rgba(243, 241, 216, 0.1);
+  --border-chamber-strong: rgba(243, 241, 216, 0.2);
+  --text-chamber-main: #f3f1d8;
+  --text-chamber-muted: #c2c4ab;
+  --text-chamber-subtle: #8f9478;
+
+  /* Hairline Borders (6-10% ink opacity) */
+  --border-subtle: rgba(27, 36, 21, 0.1);
+  --border-strong: rgba(27, 36, 21, 0.2);
+
+  /* Three Text Roles — Primary, Secondary, Muted */
+  --text-main: #1b2415;
+  --text-muted: #4a5340;
+  --text-subtle: #636d57;
+
+  /* Single Chrome Accent — Deep Moss Green (9.6:1 contrast with cream text) */
+  --ui-primary: #2d4a1d;
+  --ui-primary-hover: #3a5c26;
+  --ui-primary-soft: #e4e8d4;
+  --ui-primary-border: rgba(45, 74, 29, 0.26);
+  --ui-primary-ink: #233b16;
+  --ui-on-primary: #f5f3e2;
+  --ui-primary-lip: #1d3212;
+
+  /* Legacy alias support mapped quietly into the moss/tensor system */
+  --toy-gold: #cf973c;
+  --toy-gold-deep: #8f6118;
+  --toy-coral: #b36b58;
+  --toy-coral-deep: #804435;
+  --toy-mint: #3b8c7a;
+  --toy-mint-deep: #1f5e50;
+  --toy-violet: #5c6a8e;
+  --toy-violet-deep: #3b4766;
+  --toy-cobalt: #3d6338;
+  --toy-cobalt-deep: #264222;
+  --toy-tangerine: #cf973c;
+  --toy-tangerine-deep: #8f6118;
+
+  --accent-primary: var(--ui-primary);
+  --accent-primary-hover: var(--ui-primary-hover);
+  --accent-primary-subtle: var(--ui-primary-soft);
+  --on-primary: var(--ui-on-primary);
+  --brand: var(--ui-primary);
+  --brand-accent: #2d4a1d;
+  --brand-strong: var(--ui-primary-ink);
+  --brand-soft: var(--ui-primary-soft);
+
+  /* 6 Semantic Tensor Role Tokens (1:1 with atlas/core.ts — botanical mineral palette) */
+  --tensor-weight: #3d6338;
+  --tensor-weight-deep: #264222;
+  --tensor-weight-tint: #e4ede1;
+  --tensor-weight-ink: #244020;
+
+  --tensor-act: #3b8c7a;
+  --tensor-act-deep: #1f5e50;
+  --tensor-act-tint: #e0f0ec;
+  --tensor-act-ink: #175245;
+
+  --tensor-agg: #cf973c;
+  --tensor-agg-deep: #8f6118;
+  --tensor-agg-tint: #f6edd9;
+  --tensor-agg-ink: #70490f;
+
+  --tensor-vision: #5c6a8e;
+  --tensor-vision-deep: #3b4766;
+  --tensor-vision-tint: #e5e9f2;
+  --tensor-vision-ink: #323e5c;
+
+  --tensor-adapter: #b36b58;
+  --tensor-adapter-deep: #804435;
+  --tensor-adapter-tint: #f4e6e2;
+  --tensor-adapter-ink: #6e382b;
+
+  --tensor-io: #939686;
+  --tensor-io-deep: #636658;
+  --tensor-io-tint: #ecebe2;
+  --tensor-io-ink: #3d4035;
+
+  --accent-coral: #a35a12;
+  --accent-purple: #5c6a8e;
+  --accent-green: #0a6b56;
+  --accent-amber: #a35a12;
+
+  /* Nested Radius Scale (unslop: controls 8-10, cards 12-16, panels 16-20) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Quiet Neutral Elevation (zero colored glows or heavy extruded lips) */
+  --shadow-sm: 0 1px 2px rgba(20, 26, 16, 0.05);
+  --shadow-md: 0 4px 12px rgba(20, 26, 16, 0.06);
+  --shadow-lg: 0 12px 32px rgba(20, 26, 16, 0.08);
+  --shadow-block: 0 1px 2px rgba(20, 26, 16, 0.05);
+  --shadow-frame: 0 16px 48px rgba(17, 28, 10, 0.14), 0 0 0 1px var(--border-subtle);
+  --shadow-chamber-block: 0 10px 28px rgba(0, 0, 0, 0.4);
+
+  /* Single Easing Curve (unslop) */
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+  --dur-slow: 420ms;
+
+  /* 4px Spacing Rhythm */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Dark Surfaces — Quiet Olive-Graphite Dusk */
+  --bg-app: #10140f;
+  --bg-surface: #151b13;
+  --bg-surface-elevated: #1b2218;
+  --bg-surface-subtle: #222a1f;
+  --bg-grid-dot: #2b3427;
+  --bg-glass: rgba(16, 20, 15, 0.9);
+
+  /* Poster Field Tokens (dusk meadow) */
+  --field-sky: #1a2216;
+  --field-crest: #3e521e;
+  --field-mid: #273714;
+  --field-deep: #121c0b;
+  --field-shadow: #0a1006;
+  --field-ink: #f1efdc;
+  --field-ink-muted: rgba(241, 239, 220, 0.72);
+  --field-crt: #f2edc4;
+
+  --bg-chamber: #0c100b;
+  --bg-chamber-surface: #131811;
+  --bg-chamber-elevated: #1a2017;
+  --bg-chamber-dot: #252d21;
+  --border-chamber: rgba(241, 239, 220, 0.08);
+  --border-chamber-strong: rgba(241, 239, 220, 0.16);
+
+  /* Hairline Borders (8% cream ink) */
+  --border-subtle: rgba(241, 239, 220, 0.08);
+  --border-strong: rgba(241, 239, 220, 0.16);
+
+  /* Three Text Roles */
+  --text-main: #f1efdc;
+  --text-muted: #b0b19d;
+  --text-subtle: #898a78;
+
+  /* Primary Button — Off-white warm cream on dark with deep olive ink (11.2:1 contrast) */
+  --ui-primary: #d8dab9;
+  --ui-primary-hover: #e7e9cc;
+  --ui-primary-soft: rgba(186, 201, 140, 0.12);
+  --ui-primary-border: rgba(186, 201, 140, 0.28);
+  --ui-primary-ink: #cdd8a7;
+  --ui-on-primary: #141b10;
+  --ui-primary-lip: #141b10;
+
+  --accent-primary: var(--ui-primary);
+  --accent-primary-hover: var(--ui-primary-hover);
+  --accent-primary-subtle: var(--ui-primary-soft);
+  --on-primary: var(--ui-on-primary);
+  --brand: var(--ui-primary);
+  --brand-accent: #cdd8a7;
+  --brand-strong: var(--ui-primary-ink);
+  --brand-soft: var(--ui-primary-soft);
+
+  /* Dark-Mode Tensor Role Tints (quiet, muted chrome matching botanical mineral palette) */
+  --tensor-weight-tint: rgba(61, 99, 56, 0.22);
+  --tensor-weight-ink: #b3d4ad;
+
+  --tensor-act-tint: rgba(59, 140, 122, 0.2);
+  --tensor-act-ink: #9bd6c8;
+
+  --tensor-agg-tint: rgba(207, 151, 60, 0.2);
+  --tensor-agg-ink: #ebd09d;
+
+  --tensor-vision-tint: rgba(92, 106, 142, 0.24);
+  --tensor-vision-ink: #b8c4e0;
+
+  --tensor-adapter-tint: rgba(179, 107, 88, 0.22);
+  --tensor-adapter-ink: #e5b7ab;
+
+  --tensor-io-tint: rgba(147, 150, 134, 0.16);
+  --tensor-io-ink: #cfd1c5;
+
+  --accent-coral: #cf973c;
+  --accent-purple: #9aa7c9;
+  --accent-green: #69b89e;
+  --accent-amber: #cf973c;
+
+  /* Dark Depth — Surface Steps + Hairlines Only */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --shadow-block: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --shadow-frame: 0 24px 64px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--border-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-primary-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

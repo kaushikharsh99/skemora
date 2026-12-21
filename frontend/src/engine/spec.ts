@@ -206,7 +206,9 @@ export interface VisionSpec {
   mlp_type: 'mlp' | 'swiglu'
   activation: string
   patch_embed_kind: VisionPatchEmbedKind
+  /** Height for rectangular patches. Square patches omit patch_width. */
   patch_size: number | null
+  patch_width?: number | null
   temporal_patch_size: number | null
   image_size: number | [number, number] | null
   num_channels: number
@@ -551,7 +553,8 @@ function estimateTextParams(
   dtypeBytes: number,
   dtypeName: string | null,
   dtypeAssumed: boolean,
-  extraAttnSublayers = 0
+  extraAttnSublayers = 0,
+  explicitHeadDim: number | null = null
 ): void {
   const h = s.hidden_size
   const vocab = s.vocab_size || 0
@@ -578,14 +581,11 @@ function estimateTextParams(
     const ed = s.encoder_decoder
     const encH = ed.encoder_hidden_size
     const decH = ed.decoder_hidden_size
-    const encAttn =
-      encH * (ed.encoder_heads * s.attention.head_dim) +
-      2 * encH * (ed.encoder_kv_heads * s.attention.head_dim) +
-      (ed.encoder_heads * s.attention.head_dim) * encH
-    const decAttn =
-      decH * (ed.decoder_heads * s.attention.head_dim) +
-      2 * decH * (ed.decoder_kv_heads * s.attention.head_dim) +
-      (ed.decoder_heads * s.attention.head_dim) * decH
+    const encDim = explicitHeadDim ?? Math.floor(encH / ed.encoder_heads)
+    const decDim = explicitHeadDim ?? Math.floor(decH / ed.decoder_heads)
+    // Q and output use all heads, while K and V use the KV heads.
+    const encAttn = 2 * encH * (ed.encoder_heads + ed.encoder_kv_heads) * encDim
+    const decAttn = 2 * decH * (ed.decoder_heads + ed.decoder_kv_heads) * decDim
     const encBlock = encAttn + normsPerBlock * normWeightMultiplier * encH + ffnParams(s, ed.encoder_intermediate_size)
     // Decoder has self-attn + cross-attn + 3 norms + FFN
     const decBlock = 2 * decAttn + 3 * normWeightMultiplier * decH + ffnParams(s, ed.decoder_intermediate_size)
@@ -652,6 +652,7 @@ function estimateVisionParams(v: VisionSpec): number {
   const I = v.intermediate_size
   const L = v.num_layers + v.num_global_layers
   const P = v.patch_size ?? 0
+  const W = v.patch_width ?? P
   const C = v.num_channels
   const normMult = v.norm_type === 'layernorm' ? 2 : 1
 
@@ -659,9 +660,9 @@ function estimateVisionParams(v: VisionSpec): number {
   if (P > 0) {
     if (v.patch_embed_kind === 'conv3d') {
       const Tp = v.temporal_patch_size ?? 2
-      patchEmbed = D * C * Tp * P * P
+      patchEmbed = D * C * Tp * P * W
     } else {
-      patchEmbed = D * C * P * P + (v.model_type === 'vit' || v.model_type.startsWith('siglip') || v.model_type.startsWith('dinov2') ? D : 0)
+      patchEmbed = D * C * P * W + (v.model_type === 'vit' || v.model_type.startsWith('siglip') || v.model_type.startsWith('dinov2') ? D : 0)
     }
   }
 
@@ -780,6 +781,8 @@ function parseVisionConfig(
     (Array.isArray(rawPatchSize)
       ? (typeof rawPatchSize[0] === 'number' ? rawPatchSize[0] : null)
       : rawPatchSize) ?? famOv.patchSize ?? null
+  const patchWidth = Array.isArray(rawPatchSize) && typeof rawPatchSize[1] === 'number' && rawPatchSize[1] > 0
+    ? rawPatchSize[1] : patchSize
   const temporalPatchSize = getVal<number>(vcfg, 'temporal_patch_size') ?? famOv.temporalPatchSize ?? null
   const patchEmbedKind: VisionPatchEmbedKind =
     temporalPatchSize !== null ? 'conv3d' : 'conv2d'
@@ -794,12 +797,9 @@ function parseVisionConfig(
   const numChannels = configuredChannels ?? 3
 
   let numPatches: number | null = null
-  if (imageSize !== null && patchSize !== null && patchSize > 0) {
-    if (typeof imageSize === 'number') {
-      numPatches = Math.floor(imageSize / patchSize) * Math.floor(imageSize / patchSize)
-    } else {
-      numPatches = Math.floor(imageSize[0] / patchSize) * Math.floor(imageSize[1] / patchSize)
-    }
+  if (imageSize !== null && patchSize !== null && patchSize > 0 && patchWidth !== null) {
+    const [height, width] = typeof imageSize === 'number' ? [imageSize, imageSize] : imageSize
+    numPatches = Math.floor(height / patchSize) * Math.floor(width / patchWidth)
   } else if (typeof vcfg.num_patches === 'number' && vcfg.num_patches > 0) {
     numPatches = vcfg.num_patches
   }
@@ -857,6 +857,7 @@ function parseVisionConfig(
     activation,
     patch_embed_kind: patchEmbedKind,
     patch_size: patchSize,
+    ...(patchWidth !== patchSize ? { patch_width: patchWidth } : {}),
     temporal_patch_size: temporalPatchSize,
     image_size: imageSize,
     num_channels: numChannels,
@@ -978,11 +979,20 @@ function parseTextSpec(
   if (hidden === null || layers === null) {
     throw new UnsupportedConfigError(`config for '${name}' has no recognizable hidden-size/layer fields (model_type='${modelType}')`)
   }
-  const heads = getVal<number>(cfg, 'num_attention_heads', 'n_head', 'num_heads', 'n_heads') ?? fam.heads ?? Math.max(Math.floor(hidden / 128), 1)
+  const heads = fam.encoderDecoder?.decoder_heads ??
+    getVal<number>(cfg, 'num_attention_heads', 'n_head', 'num_heads', 'n_heads') ??
+    fam.heads ?? Math.max(Math.floor(hidden / 128), 1)
 
   let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? heads
   if (cfg.multi_query) kvHeads = 1
-  const headDim = getVal<number>(cfg, 'head_dim', ...(fam.headDimKeys ?? [])) ?? Math.floor(hidden / heads)
+  const explicitHeadDim = getVal<number>(cfg, 'head_dim', ...(fam.headDimKeys ?? []))
+  if (explicitHeadDim == null && fam.encoderDecoder) {
+    const { encoder_heads, decoder_heads } = fam.encoderDecoder
+    if (!(encoder_heads > 0 && decoder_heads > 0)) {
+      throw new RangeError('Encoder and decoder head counts must be positive to infer head widths')
+    }
+  }
+  const headDim = explicitHeadDim ?? Math.floor(hidden / heads)
   const vocab = getVal<number>(cfg, 'vocab_size', 'padded_vocab_size')
   const chronosCtx =
     typeof cfg.chronos_config?.context_length === 'number' && cfg.chronos_config.context_length > 0
@@ -1269,7 +1279,7 @@ function parseTextSpec(
   }
 
   try {
-    estimateTextParams(spec, dtypeBytes, dtypeName, dtypeAssumed, fam.extraAttnSublayers ?? 0)
+    estimateTextParams(spec, dtypeBytes, dtypeName, dtypeAssumed, fam.extraAttnSublayers ?? 0, explicitHeadDim)
   } catch {
     spec.total_params = 0
     spec.active_params = 0
@@ -1601,7 +1611,7 @@ function parseNativeSpec(
     const patchSize = vision.patch_size ?? 0
     const embedParams =
       (patchSize > 0
-        ? vision.hidden_size * vision.num_channels * (vision.temporal_patch_size ?? 1) * patchSize * patchSize
+        ? vision.hidden_size * vision.num_channels * (vision.temporal_patch_size ?? 1) * patchSize * (vision.patch_width ?? patchSize)
         : 0) +
       (vision.has_cls_token ? vision.hidden_size : 0) +
       vision.num_register_tokens * vision.hidden_size +
@@ -1763,7 +1773,9 @@ export function verifySpecAgainstTensors(
   }
 
   const verifiedTotal = hasVerifiedTensor ? verifiedParams : null
-  const completeCheckpoint = coverage ? coverage.shardsNotInspected === 0 : true
+  const completeCheckpoint = coverage
+    ? coverage.shardsNotInspected === 0 && coverage.tensorsWithoutShapeMetadata === 0
+    : true
 
   if (spec.modality === 'structural') {
     spec.verified_params = verifiedTotal
@@ -1842,10 +1854,12 @@ export function verifySpecAgainstTensors(
     )
     if (patchEmbed && patchEmbed.shape) {
       const s = patchEmbed.shape
+      const patchWidth = v.patch_width ?? v.patch_size
+      const patchLabel = v.patch_width != null ? `${v.patch_size}×${patchWidth}` : v.patch_size
       const expectedChannels = v.num_channels_assumed ? null : v.num_channels
       const channelsMatch = expectedChannels === null || s[1] === expectedChannels
       if (v.patch_embed_kind === 'conv2d' || v.patch_embed_kind === 'linear') {
-        const flatDim = v.patch_size !== null ? v.num_channels * v.patch_size * v.patch_size : null
+        const flatDim = v.patch_size !== null && patchWidth !== null ? v.num_channels * v.patch_size * patchWidth : null
         const isLinearMatch =
           s.length === 2 &&
           s[0] === v.hidden_size &&
@@ -1858,7 +1872,7 @@ export function verifySpecAgainstTensors(
             s.length === 4 &&
             s[0] === v.hidden_size &&
             channelsMatch &&
-            (v.patch_size === null || (s[2] === v.patch_size && s[3] === v.patch_size))
+            (v.patch_size === null || (s[2] === v.patch_size && s[3] === patchWidth))
           if (!ok) {
             // The flattened width check uses the fallback channel count when necessary.
             const diagnosticChannels = s.length === 2 && flatDim !== null ? v.num_channels : expectedChannels
@@ -1866,7 +1880,7 @@ export function verifySpecAgainstTensors(
               code: 'patch_embed_shape',
               severity: 'mismatch',
               tensorName: patchEmbed.name,
-              message: `Vision patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${diagnosticChannels ?? 'unknown'}, P=${v.patch_size}]`,
+              message: `Vision patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${diagnosticChannels ?? 'unknown'}, P=${patchLabel}]`,
             })
           }
         }
@@ -1876,13 +1890,13 @@ export function verifySpecAgainstTensors(
           s[0] === v.hidden_size &&
           channelsMatch &&
           (v.temporal_patch_size === null || s[2] === v.temporal_patch_size) &&
-          (v.patch_size === null || (s[3] === v.patch_size && s[4] === v.patch_size))
+          (v.patch_size === null || (s[3] === v.patch_size && s[4] === patchWidth))
         if (!ok) {
           issues.push({
             code: 'patch_embed_shape',
             severity: 'mismatch',
             tensorName: patchEmbed.name,
-            message: `Vision Conv3d patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${expectedChannels ?? 'unknown'}, T_p=${v.temporal_patch_size}, P=${v.patch_size}]`,
+            message: `Vision Conv3d patch_embed shape [${s.join(', ')}] does not match config [D_v=${v.hidden_size}, C=${expectedChannels ?? 'unknown'}, T_p=${v.temporal_patch_size}, P=${patchLabel}]`,
           })
         }
       }
