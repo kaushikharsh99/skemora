@@ -165,7 +165,9 @@ function convertTrie(node: TrieNode): StructuralModuleNode {
   const { shapeSummary, dtype } = summarizeDominantShape(node.tensors)
 
   return {
-    id: node.path ? `st_${node.path.replace(/[^A-Za-z0-9_]/g, '_')}` : 'st_root',
+    id: node.path
+      ? `st_${node.path.replace(/\./g, '__').replace(/-/g, '_d_').replace(/[^A-Za-z0-9_]/g, '_')}`
+      : 'st_root',
     name: node.name,
     path: node.path,
     opKind,

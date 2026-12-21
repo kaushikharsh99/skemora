@@ -204,7 +204,7 @@ export function UnetSkipVisual({ title, shape, playing = true, speed = 1 }: {
   playing?: boolean
   speed?: number
 }) {
-  const t = useSvgTick(Math.max(140, Math.round(380 / Math.max(0.25, speed))), 8, playing)
+  const t = useSvgTick(Math.max(140, Math.round(380 / Math.max(0.25, speed))), 6, playing)
   const step = t % 6
   const levels = [
     { label: 'Scale 1 (H/8)', w: 66, downY: 56, upY: 56 },

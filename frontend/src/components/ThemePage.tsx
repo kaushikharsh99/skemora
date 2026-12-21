@@ -109,11 +109,17 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
   const [motionTick, setMotionTick] = useState(0)
 
   const copyToken = (key: string, text: string) => {
-    void navigator.clipboard?.writeText(text).catch(() => {})
-    setCopiedKey(key)
-    window.setTimeout(() => {
-      setCopiedKey(prev => (prev === key ? null : prev))
-    }, 1200)
+    const clipboard = navigator.clipboard
+    if (!clipboard?.writeText) return
+    void clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedKey(key)
+        window.setTimeout(() => {
+          setCopiedKey(prev => (prev === key ? null : prev))
+        }, 1200)
+      })
+      .catch(() => {})
   }
 
   return (

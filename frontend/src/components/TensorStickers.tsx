@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export type StickerId =
   | 'mascot_attn_head'
@@ -94,7 +94,14 @@ export interface StickerProps {
  */
 export function TensorSticker({ id, rotate = -4, className = '' }: StickerProps) {
   const [popped, setPopped] = useState(false)
+  const timerRef = useRef<number | null>(null)
   const meta = STICKER_META[id]
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current != null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
 
   return (
     <button
@@ -103,7 +110,11 @@ export function TensorSticker({ id, rotate = -4, className = '' }: StickerProps)
       style={{ '--stk-rot': `${rotate}deg` } as React.CSSProperties}
       onClick={() => {
         setPopped(true)
-        window.setTimeout(() => setPopped(false), 1800)
+        if (timerRef.current != null) window.clearTimeout(timerRef.current)
+        timerRef.current = window.setTimeout(() => {
+          setPopped(false)
+          timerRef.current = null
+        }, 1800)
       }}
       aria-label={`${meta.title}: ${meta.quip}`}
       title={`${meta.title} — ${meta.quip}`}
