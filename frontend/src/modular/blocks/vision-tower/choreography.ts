@@ -680,7 +680,7 @@ export function narrateVisionTowerStage(
   const Hv = detected.hiddenSize
   const vh = detected.numHeads
   const grid = ctx.grid
-  const Np = grid ? grid.numPatches + (grid.hasCls ? 1 : 0) + (grid.numRegisters || 0) : v.num_patches ?? 0
+  const Np = grid ? grid.numPatches : v.num_patches ?? 0
   const vLayerChapter = `Vision layer ${ctx.visionLayer} of ${v.num_layers ?? '?'}`
 
   switch (stage.id) {
@@ -749,7 +749,7 @@ export function narrateVisionTowerStage(
           { role: 'act', text: 'Green Q, K, V vectors and attention outputs.' },
           { role: 'agg', text: 'Amber softmax matrices: who looks at whom.' },
         ],
-        analogy: 'Like each word asking a question to the earlier words and blending the answers it gets back.',
+        analogy: 'Like each image patch asking every other patch what it sees and blending the answers it gets back.',
       }
     case 'vision_qkv_proj': {
       const kv = v.attention?.num_kv_heads ?? vh
@@ -809,7 +809,7 @@ export function narrateVisionTowerStage(
         headline: 'Blend the values',
         body: [
           'Each token builds its output as a weighted average of the value vectors of the tokens it attends to, using its row of the softmax matrix as the weights.',
-          `This is how information from an earlier word such as ${longestToken(ctx.tokens)} can flow into the last position, the one that must predict the next word.`,
+          `This is how context from other patches such as ${longestToken(ctx.tokens)} flows into every spatial patch representation across the image.`,
         ],
         legend: [
           { role: 'agg', text: 'Highlighted softmax row = weights for the current token.' },
@@ -884,13 +884,15 @@ export function narrateVisionTowerStage(
           { role: 'act', text: 'Green MLP output next to the residual stream.' },
         ],
       }
-    case 'vision_global_encoder':
+    case 'vision_global_encoder': {
+      const nGlobal = v.num_global_layers || v.num_layers
       return {
         chapter: 'Vision encoder',
         headline: 'The remaining vision layers',
-        body: [`The same block repeats ${fmt(v.num_layers)} times. The thin slabs in the tower are the other layers, each with its own weights.`],
+        body: [`The same block repeats ${fmt(nGlobal)} times. The thin slabs in the tower are the other layers, each with its own weights.`],
         legend: [{ role: 'weight', text: 'Stacked slabs: one per layer.' }],
       }
+    }
     case 'vision_post_norm':
       return {
         chapter: 'Vision output',

@@ -290,10 +290,24 @@ function drawTower(g: SVG, s: ArchSpec, xOff = 0, title = true): [number, { ffnP
 }
 
 function insetFfn(g: SVG, s: ArchSpec, y0: number): number {
-  const gated = s.activation === 'silu' || s.activation === 'swiglu' || s.activation.includes('tanh')
-  const actMap: Record<string, string> = { silu: 'SiLU', gelu_pytorch_tanh: 'GELU', gelu_new: 'GELU', gelu: 'GELU' }
-  const act = actMap[s.activation] || s.activation
-  const kind = s.activation === 'silu' ? 'SwiGLU' : (gated ? 'GeGLU' : act)
+  const actLow = s.activation.toLowerCase()
+  const gated =
+    Boolean(s.is_gated_mlp) ||
+    actLow === 'silu' ||
+    actLow === 'swiglu' ||
+    actLow === 'geglu' ||
+    actLow === 'reglu' ||
+    actLow.includes('tanh')
+  const actMap: Record<string, string> = { silu: 'SiLU', swiglu: 'SiLU', geglu: 'GELU', gelu_pytorch_tanh: 'GELU', gelu_new: 'GELU', gelu: 'GELU', reglu: 'ReLU' }
+  const act = actMap[actLow] || s.activation
+  const kind =
+    actLow === 'silu' || actLow === 'swiglu'
+      ? 'SwiGLU'
+      : actLow === 'reglu'
+        ? 'ReGLU'
+        : gated
+          ? 'GeGLU'
+          : act
   const x = INSET_X, w = INSET_W, h = 330
   g.text(x + w / 2, y0 - 18, `FeedForward (${kind}) module`, 27, '', 'middle', 700)
   g.rect(x, y0, w, h, 34, 'inset')
@@ -400,11 +414,14 @@ function kvTable(g: SVG, s: ArchSpec, y0: number): number {
   const x = INSET_X + 44
   g.richText(x, y0, [['KV cache at ', ''], [ctxStr(s.context_length), 'accent'], [' context', '']], 23)
   const perTok = s.kv_cache_per_token_bytes
-  const full = perTok * s.context_length
+  const dt = String(s.kv_cache_dtype || '').toUpperCase()
+  const activeBytes = dt.includes('32') ? 4 : dt.includes('8') ? 1 : 2
+  const perTokFp16 = (perTok / activeBytes) * 2
+  const fullFp16 = perTokFp16 * s.context_length
   const rows: [string, string][] = [
     ['per token', perTok >= 1024 ? `${(perTok / 1024).toFixed(1)} KB` : `${perTok} B`],
-    ['fp16 / bf16', `${(full / 2 ** 30).toFixed(1)} GB`],
-    ['fp8', `${(full / 2 / 2 ** 30).toFixed(1)} GB`],
+    ['fp16 / bf16', `${(fullFp16 / 2 ** 30).toFixed(1)} GB`],
+    ['fp8', `${(fullFp16 / 2 / 2 ** 30).toFixed(1)} GB`],
   ]
   let y = y0 + 38
   for (const [label, val] of rows) {

@@ -290,7 +290,7 @@ export function buildAttentionFlowStages(detected: AttentionDetectedSpec, ctx: B
       targetNodeIds: resolveIds([scoresId, softmaxId], [attnNodeId]),
       edgeFlowFromIds: resolveIds([ropeId, qkNormId, ...qkvTargets], [attnNodeId]),
       edgeFlowToIds: resolveIds([ctxId, attnNodeId]),
-      tensorShape: `[1, ${qHeads}, ${S}, ${S}]`,
+      tensorShape: isCrossLayer ? `[1, ${qHeads}, ${S}, N_vis]` : `[1, ${qHeads}, ${S}, ${S}]`,
       attentionMatrix: ctx.attentionMatrix,
       minPreset: 3,
     },

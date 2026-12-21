@@ -54,10 +54,12 @@ function resolveProbeIdentity(spec: ArchSpec, stages: FlowStage[]): { modality: 
   if (isDiffusion) {
     const f = spec.vae_downsample_factor && spec.vae_downsample_factor > 0 ? spec.vae_downsample_factor : 8
     const lat = Math.max(32, Math.round(1024 / f))
+    const isDit = Boolean(spec.subfamilyGraph?.nodes.some(n => n.componentKind === 'dit_block')) || /flux|sd3|dit/i.test(spec.name)
+    const latentCh = isDit ? 16 : 4
     return {
       modality: 'diffusion',
       sampleLabel: `Noisy latent z_t + prompt ("a sunlit mountain peak")`,
-      initialShape: stages[0]?.tensorShape || `[1, 16, ${lat}, ${lat}]`,
+      initialShape: `[1, ${latentCh}, ${lat}, ${lat}]`,
     }
   }
   if (family === 'audio') {
@@ -93,7 +95,7 @@ function resolveProbeIdentity(spec: ArchSpec, stages: FlowStage[]): { modality: 
   return {
     modality: 'text',
     sampleLabel: '"Paris"',
-    initialShape: stages[0]?.tensorShape || '[1, S]',
+    initialShape: '[1, S] token IDs',
   }
 }
 
@@ -106,7 +108,7 @@ function classifyNoveltyForStage(
   const idLower = stage.id.toLowerCase()
 
   if (idLower.startsWith('branch_')) {
-    const br = spec.side_branches?.find(b => `branch_${b.id}` === idLower)
+    const br = spec.side_branches?.find(b => `branch_${b.id.toLowerCase()}` === idLower)
     return {
       noveltyScore: 3,
       isSignatureInnovation: true,

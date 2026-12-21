@@ -7,13 +7,10 @@ export const audio3dPlugin: BlockPlugin3D = {
   ownedFlowIds: ['flow_audio_in', 'flow_frontend', 'flow_rvq', 'flow_vocoder'],
   matchesComposableNode: (node, spec) => {
     const family = spec.subfamilyGraph?.domainFamily
-    const totalNodes = spec.subfamilyGraph?.nodes.length ?? 0
-    const isMidStage =
-      totalNodes > 0 && spec.subfamilyGraph?.nodes[Math.floor(totalNodes / 2)]?.id === node.id
-    return (
-      family === 'audio' &&
-      (node.opKind === 'sampler' || node.opKind === 'renderer' || isMidStage)
-    )
+    if (family !== 'audio') return false
+    if (node.componentKind === 'rvq_codebook') return true
+    const text = `${node.id} ${node.label} ${node.badge} ${node.summary} ${spec.subfamilyGraph?.subfamilyId ?? ''}`.toLowerCase()
+    return /\b(?:rvq|codebook|quantiz\w*|encodec|mimi|dac|snac|soundstream)\b/.test(text) && node.opKind !== 'io'
   },
   buildComposableMotif3D: ctx =>
     appendComposableSatellite3D(ctx, [

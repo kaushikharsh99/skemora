@@ -13,7 +13,7 @@ export interface AudioDetectedSpec {
 export function inferAudioComponentKind(
   node: Pick<ConcreteTopologyNode, 'id' | 'label' | 'badge' | 'summary' | 'componentKind' | 'opKind'>,
   domainFamily?: DomainFamilyId,
-  subfamilyId = '',
+  _subfamilyId = '',
 ): AudioBlueprintKind | null {
   if (
     node.componentKind === 'audio_frontend' ||
@@ -22,15 +22,15 @@ export function inferAudioComponentKind(
   ) {
     return node.componentKind
   }
-  const text = `${node.id} ${node.label} ${node.badge} ${node.summary} ${subfamilyId}`.toLowerCase()
-  if (/rvq|codebook|quantiz|vector quant|fsq/.test(text)) return 'rvq_codebook'
-  if (/vocoder|hifigan|bigvgan|vocos|istft|waveform synth/.test(text)) return 'vocoder_synth'
+  const text = `${node.id} ${node.label} ${node.badge} ${node.summary}`.toLowerCase()
   if (
     domainFamily === 'audio' &&
-    (node.opKind === 'io' || node.opKind === 'embed' || /mel|stft|spectrogram|waveform|conformer/.test(text))
+    (node.opKind === 'io' || node.opKind === 'embed' || /\b(?:mel|stft|spectrogram|waveform|conformer|fbank)\b/.test(text))
   ) {
     return 'audio_frontend'
   }
+  if (/\b(?:vocoder|hifigan|bigvgan|vocos|istft|waveform\s+synth)\b/.test(text)) return 'vocoder_synth'
+  if (/\b(?:rvq|codebook|quantiz\w*|vector\s+quant|fsq)\b/.test(text)) return 'rvq_codebook'
   return null
 }
 
