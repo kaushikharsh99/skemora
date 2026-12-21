@@ -123,13 +123,13 @@ export const SHOWCASE_INDEX: readonly ShowcaseIndexEntry[] = [
 ] as ShowcaseIndexEntry[]
 
 export const SHOWCASE_LOADERS: Record<string, () => Promise<CustomShowcaseRecord>> = {
-  'chattts': () => import('./showcases/chattts').then(m => m.default),
-  'deepseek-v3': () => import('./showcases/deepseek-v3').then(m => m.default),
-  'flux-1-dev': () => import('./showcases/flux-1-dev').then(m => m.default),
-  'gemma-3-4b-it': () => import('./showcases/gemma-3-4b-it').then(m => m.default),
-  'qwen2-5-1-5b': () => import('./showcases/qwen2-5-1-5b').then(m => m.default),
-  'qwen2-5-vl-7b': () => import('./showcases/qwen2-5-vl-7b').then(m => m.default),
-  'qwen3-30b-a3b': () => import('./showcases/qwen3-30b-a3b').then(m => m.default),
-  'sdxl-base-1-0': () => import('./showcases/sdxl-base-1-0').then(m => m.default),
-  'smollm2-1-7b': () => import('./showcases/smollm2-1-7b').then(m => m.default),
+  "chattts": () => import("./showcases/chattts").then(m => m.default),
+  "deepseek-v3": () => import("./showcases/deepseek-v3").then(m => m.default),
+  "flux-1-dev": () => import("./showcases/flux-1-dev").then(m => m.default),
+  "gemma-3-4b-it": () => import("./showcases/gemma-3-4b-it").then(m => m.default),
+  "qwen2-5-1-5b": () => import("./showcases/qwen2-5-1-5b").then(m => m.default),
+  "qwen2-5-vl-7b": () => import("./showcases/qwen2-5-vl-7b").then(m => m.default),
+  "qwen3-30b-a3b": () => import("./showcases/qwen3-30b-a3b").then(m => m.default),
+  "sdxl-base-1-0": () => import("./showcases/sdxl-base-1-0").then(m => m.default),
+  "smollm2-1-7b": () => import("./showcases/smollm2-1-7b").then(m => m.default),
 }
