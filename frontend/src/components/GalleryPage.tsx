@@ -219,10 +219,10 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
           <section className="gallery-section" aria-labelledby="gallery-featured-title">
             <div className="gallery-section-head">
               <h2 id="gallery-featured-title">Start here</h2>
-              <span>6 standout architectures</span>
+              <span>{featuredModels.length} standout architectures</span>
             </div>
             <div className="gallery-featured-grid">
-              {featuredModels.slice(0, 6).map(m => (
+              {featuredModels.map(m => (
                 <article key={`feat-${m.id}`} className={`gallery-card is-featured is-${m.role}`}>
                   <div className="gallery-card-top">
                     <span className={`gallery-role-label is-${m.role}`}>

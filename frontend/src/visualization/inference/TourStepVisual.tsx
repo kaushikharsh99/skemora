@@ -211,7 +211,7 @@ function OpBubble({ x, y, text, color = C.ink }: { x: number; y: number; text: s
 
 /* ------------------------------------------------------------------------------------------------ */
 
-function MatmulVisual({ inLabel, wLabel, outLabel, inSub, wSub, outSub, seed, wColor = C.weight, wDark = C.weightDark, T }: {
+function MatmulVisual({ inLabel, wLabel, outLabel, inSub, wSub, outSub, seed, wColor = C.weight, wDark = C.weightDark, T, playing = true, speed = 1 }: {
   inLabel: string
   wLabel: string
   outLabel: string
@@ -222,12 +222,14 @@ function MatmulVisual({ inLabel, wLabel, outLabel, inSub, wSub, outSub, seed, wC
   wColor?: string
   wDark?: string
   T: number
+  playing?: boolean
+  speed?: number
 }) {
   const cols = Math.max(2, Math.min(7, T))
   const inRows = 8
   const outRows = 6
   const period = cols * outRows
-  const t = useTick(140, period + 6)
+  const t = useTick(Math.max(35, Math.round(140 / Math.max(0.25, speed))), period + 6, playing)
   const step = Math.min(period - 1, t)
   const col = Math.floor(step / outRows)
   const row = step % outRows
@@ -261,12 +263,12 @@ function MatmulVisual({ inLabel, wLabel, outLabel, inSub, wSub, outSub, seed, wC
   )
 }
 
-function AttentionVisual({ stage, tokens }: { stage: FlowStage; tokens: string[] }) {
+function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: FlowStage; tokens: string[]; playing?: boolean; speed?: number }) {
   const m = stage.attentionMatrix
   const n = Math.max(2, Math.min(8, m?.size ?? tokens.length))
   const rowsL = (m?.rowLabels ?? tokens).slice(0, n)
   const colsL = (m?.colLabels ?? tokens).slice(0, n)
-  const t = useTick(110, n * n + 8)
+  const t = useTick(Math.max(30, Math.round(110 / Math.max(0.25, speed))), n * n + 8, playing)
   const step = Math.min(n * n - 1, t)
   const qi = Math.floor(step / n)
   const kj = step % n
@@ -325,7 +327,7 @@ function AttentionVisual({ stage, tokens }: { stage: FlowStage; tokens: string[]
   )
 }
 
-function VectorOpVisual({ op, inLabel, outLabel, sub, second, T, seed, color = C.act, dark = C.actDark }: {
+function VectorOpVisual({ op, inLabel, outLabel, sub, second, T, seed, color = C.act, dark = C.actDark, playing = true, speed = 1 }: {
   op: string
   inLabel: string
   outLabel: string
@@ -335,9 +337,11 @@ function VectorOpVisual({ op, inLabel, outLabel, sub, second, T, seed, color = C
   seed: number
   color?: string
   dark?: string
+  playing?: boolean
+  speed?: number
 }) {
   const cols = Math.max(2, Math.min(7, T))
-  const t = useTick(380, cols + 3)
+  const t = useTick(Math.max(95, Math.round(380 / Math.max(0.25, speed))), cols + 3, playing)
   const col = Math.min(cols - 1, t)
   const cell = 22
   return (
@@ -355,9 +359,9 @@ function VectorOpVisual({ op, inLabel, outLabel, sub, second, T, seed, color = C
   )
 }
 
-function TokensVisual({ tokens, ids, embed }: { tokens: string[]; ids: number[]; embed: boolean }) {
+function TokensVisual({ tokens, ids, embed, playing = true, speed = 1 }: { tokens: string[]; ids: number[]; embed: boolean; playing?: boolean; speed?: number }) {
   const n = Math.max(1, Math.min(8, tokens.length))
-  const t = useTick(450, n + 3)
+  const t = useTick(Math.max(110, Math.round(450 / Math.max(0.25, speed))), n + 3, playing)
   const cur = Math.min(n - 1, t)
   const w = Math.min(84, Math.floor(560 / n))
   const ox = 320 - (n * w) / 2
@@ -405,13 +409,17 @@ function BarsVisual({
   title,
   color,
   subtitle,
+  playing = true,
+  speed = 1,
 }: {
   items: Array<{ label: string; value: number }>
   title: string
   color: string
   subtitle?: string
+  playing?: boolean
+  speed?: number
 }) {
-  const t = useTick(60, 40)
+  const t = useTick(Math.max(20, Math.round(60 / Math.max(0.25, speed))), 40, playing)
   const grow = Math.min(1, t / 20)
   const shown = items.slice(0, 10)
   const maxV = Math.max(1e-6, ...shown.map(i => i.value))
@@ -624,13 +632,13 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
   }
 
   if (id === 'input_tokens' || id === 'tokenizer' || vKind === 'tokens') {
-    return <TokensVisual tokens={tokens} ids={ids} embed={false} />
+    return <TokensVisual tokens={tokens} ids={ids} embed={false} playing={playing} speed={speed} />
   }
   if (id === 'embed_tokens' || vKind === 'embed') {
-    return <TokensVisual tokens={tokens} ids={ids} embed />
+    return <TokensVisual tokens={tokens} ids={ids} embed playing={playing} speed={speed} />
   }
   if (stage.attentionMatrix || stage.animationKind === 'softmax') {
-    return <AttentionVisual stage={stage} tokens={tokens} />
+    return <AttentionVisual stage={stage} tokens={tokens} playing={playing} speed={speed} />
   }
   if (stage.moeRouting) {
     const r = stage.moeRouting
@@ -640,6 +648,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
         subtitle={r.sharedExperts && r.sharedExperts > 0 ? `+ ${r.sharedExperts} always-on Shared Expert${r.sharedExperts > 1 ? 's' : ''}` : undefined}
         color={C.weight}
         items={r.activeExperts.map((e, i) => ({ label: `Expert ${e}`, value: r.gateWeights[i] ?? 0 }))}
+        playing={playing}
+        speed={speed}
       />
     )
   }
@@ -649,6 +659,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
         title="Next-token probabilities (illustrative)"
         color="#3d6338"
         items={stage.topPredictions.map(p => ({ label: p.label, value: p.prob }))}
+        playing={playing}
+        speed={speed}
       />
     )
   }
@@ -664,6 +676,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           outSub={`[${fmt(dims.heads)} heads, ${tok}, ${fmt(dims.dh)}]`}
           seed={seed}
           T={Tseq}
+          playing={playing}
+          speed={speed}
         />
       )
     case 'swiglu':
@@ -677,6 +691,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           outSub={/down|fc2/.test(id) ? `[${tok}, ${H}]` : `[${tok}, ${fmt(dims.I)}]`}
           seed={seed}
           T={Tseq}
+          playing={playing}
+          speed={speed}
         />
       )
     case 'logits':
@@ -693,6 +709,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
               outSub={`[1, ${nl}]`}
               seed={seed}
               T={1}
+              playing={playing}
+              speed={speed}
             />
           )
         }
@@ -705,6 +723,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
             second="[CLS] / mean pooler"
             T={Tseq}
             seed={seed}
+            playing={playing}
+            speed={speed}
           />
         )
       }
@@ -718,6 +738,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           outSub={`[${tok}, ${fmt(dims.V)}]`}
           seed={seed}
           T={Tseq}
+          playing={playing}
+          speed={speed}
         />
       )
     case 'patchify':
@@ -733,6 +755,8 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           wColor={C.vision}
           wDark="#3b4766"
           T={7}
+          playing={playing}
+          speed={speed}
         />
       )
     case 'merger':
@@ -748,17 +772,19 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           wColor={C.adapter}
           wDark="#c24a84"
           T={7}
+          playing={playing}
+          speed={speed}
         />
       )
     case 'embed':
-      return <TokensVisual tokens={tokens} ids={ids} embed />
+      return <TokensVisual tokens={tokens} ids={ids} embed playing={playing} speed={speed} />
     case 'norm':
-      return <VectorOpVisual op="normalize" inLabel="residual x" outLabel="norm(x)" sub={`[${tok}, ${H}]`} second="RMS / mean, std per token" T={Tseq} seed={seed} />
+      return <VectorOpVisual op="normalize" inLabel="residual x" outLabel="norm(x)" sub={`[${tok}, ${H}]`} second="RMS / mean, std per token" T={Tseq} seed={seed} playing={playing} speed={speed} />
     case 'rope':
-      return <VectorOpVisual op="rotate" inLabel="Q, K" outLabel="rotated Q, K" sub={`[${tok}, ${fmt(dims.dh)}] per head`} T={Tseq} seed={seed} />
+      return <VectorOpVisual op="rotate" inLabel="Q, K" outLabel="rotated Q, K" sub={`[${tok}, ${fmt(dims.dh)}] per head`} T={Tseq} seed={seed} playing={playing} speed={speed} />
     case 'residual':
-      return <VectorOpVisual op="+" inLabel="residual x" outLabel="x + f(x)" sub={`[${tok}, ${H}]`} second="sub-layer output f(x)" T={Tseq} seed={seed} />
+      return <VectorOpVisual op="+" inLabel="residual x" outLabel="x + f(x)" sub={`[${tok}, ${H}]`} second="sub-layer output f(x)" T={Tseq} seed={seed} playing={playing} speed={speed} />
     default:
-      return <VectorOpVisual op={stage.title.split(' ')[0]?.slice(0, 10) || 'op'} inLabel="input" outLabel="output" sub={stage.tensorShape} T={Tseq} seed={seed} />
+      return <VectorOpVisual op={stage.title.split(' ')[0]?.slice(0, 10) || 'op'} inLabel="input" outLabel="output" sub={stage.tensorShape} T={Tseq} seed={seed} playing={playing} speed={speed} />
   }
 }

@@ -1606,7 +1606,7 @@ function parseNativeSpec(
     (hasVisionCfg && !hasTextSubCfg && rawCfg.vocab_size == null)
 
   if (isPureVision) {
-    const vcfg = hasVisionCfg ? rawCfg.vision_config : rawCfg
+    const vcfg = hasVisionCfg ? visionCfgObj! : rawCfg
     const { vision, diffNote } = parseVisionConfig(vcfg, rawCfg, true)
     const patchSize = vision.patch_size ?? 0
     const embedParams =
