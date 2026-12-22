@@ -154,7 +154,7 @@
 :root[data-theme="dark"] .specimen-stage-box {
   border-color: var(--border-strong);
   box-shadow:
-    0 8px 0 #0c100b,
+    0 8px 0 #0c0907,
     0 32px 72px -22px rgba(0, 0, 0, 0.72);
 }
 
@@ -482,21 +482,21 @@
   border-left: 0;
 }
 
-.tstack-slab.is-header .tstack-face-top { background-color: rgba(59, 140, 122, 0.94); border-color: #fbfaf0; }
-.tstack-slab.is-header .tstack-face-front { background-color: #1f5e50; border-color: #fbfaf0; }
-.tstack-slab.is-header .tstack-face-side { background-color: #144238; border-color: #fbfaf0; }
-.tstack-slab.is-weight .tstack-face-top { background-color: #3d6338; }
-.tstack-slab.is-weight .tstack-face-front { background-color: #264222; }
-.tstack-slab.is-weight .tstack-face-side { background-color: #192d16; }
-.tstack-slab.is-agg .tstack-face-top { background-color: #cf973c; }
-.tstack-slab.is-agg .tstack-face-front { background-color: #8f6118; }
-.tstack-slab.is-agg .tstack-face-side { background-color: #69460e; }
-.tstack-slab.is-vision .tstack-face-top { background-color: #5c6a8e; }
-.tstack-slab.is-vision .tstack-face-front { background-color: #3b4766; }
-.tstack-slab.is-vision .tstack-face-side { background-color: #263047; }
-.tstack-slab.is-adapter .tstack-face-top { background-color: #b36b58; }
-.tstack-slab.is-adapter .tstack-face-front { background-color: #804435; }
-.tstack-slab.is-adapter .tstack-face-side { background-color: #5c2e22; }
+.tstack-slab.is-header .tstack-face-top { background-color: rgba(45, 122, 115, 0.94); border-color: #ffffff; }
+.tstack-slab.is-header .tstack-face-front { background-color: #074c59; border-color: #ffffff; }
+.tstack-slab.is-header .tstack-face-side { background-color: #06323b; border-color: #ffffff; }
+.tstack-slab.is-weight .tstack-face-top { background-color: #1d5bd6; }
+.tstack-slab.is-weight .tstack-face-front { background-color: #143d91; }
+.tstack-slab.is-weight .tstack-face-side { background-color: #141f33; }
+.tstack-slab.is-agg .tstack-face-top { background-color: #b45309; }
+.tstack-slab.is-agg .tstack-face-front { background-color: #7a3806; }
+.tstack-slab.is-agg .tstack-face-side { background-color: #5e380a; }
+.tstack-slab.is-vision .tstack-face-top { background-color: #6d28d9; }
+.tstack-slab.is-vision .tstack-face-front { background-color: #491a94; }
+.tstack-slab.is-vision .tstack-face-side { background-color: #2d1d36; }
+.tstack-slab.is-adapter .tstack-face-top { background-color: #be123c; }
+.tstack-slab.is-adapter .tstack-face-front { background-color: #830c29; }
+.tstack-slab.is-adapter .tstack-face-side { background-color: #541b09; }
 
 .tstack-hud-tag {
   position: absolute;
@@ -608,8 +608,8 @@
   border-color: rgba(241, 239, 220, 0.16);
   color: #f1efdc;
   box-shadow:
-    0 3px 0 var(--blk-lip, #1b2218),
-    0 0 0 1px rgba(217, 146, 59, 0.45),
+    0 3px 0 var(--blk-lip, #241b15),
+    0 0 0 1px rgba(209, 139, 47, 0.45),
     0 12px 22px -6px rgba(0, 0, 0, 0.55);
   background-image:
     linear-gradient(to right, rgba(241, 239, 220, 0.06) 1px, transparent 1px),
@@ -796,17 +796,17 @@
 }
 
 .walk-3d-cube.is-io .walk-3d-cube-top,
-.walk-3d-cube.is-io .walk-3d-cube-front { background-color: #939686; }
+.walk-3d-cube.is-io .walk-3d-cube-front { background-color: #475569; }
 .walk-3d-cube.is-act .walk-3d-cube-top,
-.walk-3d-cube.is-act .walk-3d-cube-front { background-color: #3b8c7a; }
+.walk-3d-cube.is-act .walk-3d-cube-front { background-color: #0b7285; }
 .walk-3d-cube.is-agg .walk-3d-cube-top,
-.walk-3d-cube.is-agg .walk-3d-cube-front { background-color: #cf973c; }
+.walk-3d-cube.is-agg .walk-3d-cube-front { background-color: #b45309; }
 .walk-3d-cube.is-vision .walk-3d-cube-top,
-.walk-3d-cube.is-vision .walk-3d-cube-front { background-color: #5c6a8e; }
+.walk-3d-cube.is-vision .walk-3d-cube-front { background-color: #6d28d9; }
 .walk-3d-cube.is-weight .walk-3d-cube-top,
-.walk-3d-cube.is-weight .walk-3d-cube-front { background-color: #3d6338; }
+.walk-3d-cube.is-weight .walk-3d-cube-front { background-color: #1d5bd6; }
 .walk-3d-cube.is-adapter .walk-3d-cube-top,
-.walk-3d-cube.is-adapter .walk-3d-cube-front { background-color: #b36b58; }
+.walk-3d-cube.is-adapter .walk-3d-cube-front { background-color: #be123c; }
 
 .walk-3d-cube-label {
   font-family: var(--font-mono);

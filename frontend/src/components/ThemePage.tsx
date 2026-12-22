@@ -85,10 +85,10 @@ const TENSOR_ROLES: TensorRoleSpec[] = [
 ]
 
 const SURFACES = [
-  { name: 'App Canvas', cssVar: '--bg-app', note: 'Archival paper (#f3f1e2) / Olive dusk (#10140f)' },
-  { name: 'Surface', cssVar: '--bg-surface', note: 'Cards, inspector panels, nav chrome' },
-  { name: 'Subtle Surface', cssVar: '--bg-surface-subtle', note: 'Recessed controls, table bands, code chips' },
-  { name: 'Deep Field Chamber', cssVar: '--bg-chamber', note: 'Shadowed moss backdrop (#131c0e / #0c100b)' },
+  { name: 'App Canvas', cssVar: '--bg-app', note: 'Architectural Warm Paper (#F7F5F0) / Darkroom Graphite (#0C0D10)' },
+  { name: 'Surface', cssVar: '--bg-surface', note: 'Crisp Card (#FFFFFF) / Carbon Panel (#13161C)' },
+  { name: 'Subtle Surface', cssVar: '--bg-surface-subtle', note: 'Inset well (#EFECE5) / Toolbar graphite (#1B1F28)' },
+  { name: 'Optical Chamber', cssVar: '--bg-chamber', note: 'Neutral carbon graphite (#0C0D10)' },
   { name: 'Border Subtle', cssVar: '--border-subtle', note: '8-10% ink opacity hairline rules' },
   { name: 'Border Strong', cssVar: '--border-strong', note: 'Focused inputs, outer specimen frames' },
 ]
@@ -123,7 +123,7 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
   }
 
   return (
-    <main className="theme-page">
+    <main className="theme-page" id="main-content">
       <section className="theme-hero">
         <div className="theme-hero-inner">
           <button type="button" className="theme-back-btn" onClick={onHome}>
@@ -131,7 +131,7 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
           </button>
           <div className="theme-hero-row">
             <div>
-              <h1>Archival Paper &amp; Moss Design System</h1>
+              <h1>Tungsten Optical Observatory Design System</h1>
               <p className="theme-hero-lead">
                 One universal theme shared across the landing page, 2D diagrams, inspector chrome, modals, and live walkthrough—anchored directly to the six rounded-box tensor roles in the 3D Atlas.
               </p>
@@ -204,7 +204,7 @@ export default function ThemePage({ onHome }: { onHome: () => void }) {
           <div className="theme-section-head">
             <h2 id="theme-surfaces-heading">Surfaces &amp; Drafting Borders</h2>
             <p>
-              Light mode uses warm archival paper (<code>#f3f1e2</code>); dark mode shifts to twilight olive (<code>#10140f</code>). Both share the exact six botanical mineral tensor roles used inside the 2D diagrams, 3D Atlas, and walkthrough.
+              Light mode uses sunlit archival rag paper (<code>#F7F5F0</code>) with obsidian controls; dark mode shifts to neutral matte Darkroom Graphite (<code>#0C0D10</code>) with incandescent tungsten amber focal accents. Both share the exact six semantic tensor roles used inside 2D diagrams, the 3D Atlas, and walkthroughs.
             </p>
           </div>
           <div className="theme-surface-grid">

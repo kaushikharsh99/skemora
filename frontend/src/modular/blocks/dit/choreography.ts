@@ -98,7 +98,7 @@ export const DIT_BLUEPRINTS: Record<'timestep_schedule' | 'dit_block', SubStepBl
         `${node.summary}`,
         'Repeating stacked DiT blocks predict the rectified-flow velocity v_theta(z_t, t), integrating cleanly along straight trajectories z_{t-dt} = z_t - dt * v_theta to yield clean latents.',
       ],
-      legend: [{ role: 'act', text: 'Green latent trajectory integrating velocity across DiT depth & time.' }],
+      legend: [{ role: 'act', text: 'Cyan latent trajectory integrating velocity across DiT depth & time.' }],
       formula: node => node.formula,
       shape: node => node.shapeStr,
       role: 'weights',

@@ -409,7 +409,7 @@ export function narrateAttentionStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_Q / W_K / W_V per head, stacked in depth.' },
-          { role: 'act', text: 'Green Q, K, V vectors and attention outputs.' },
+          { role: 'act', text: 'Cyan Q, K, V vectors and attention outputs.' },
           { role: 'agg', text: 'Amber softmax matrices: who looks at whom.' },
         ],
         analogy: 'Like each word asking a question to the earlier words and blending the answers it gets back.',
@@ -429,7 +429,7 @@ export function narrateAttentionStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue weight matrix: highlighted row = output feature being computed.' },
-          { role: 'act', text: 'Green input (right) and Q/K/V outputs (middle), filling column by column.' },
+          { role: 'act', text: 'Cyan input (right) and Q/K/V outputs (middle), filling column by column.' },
         ],
         ...(ratio > 1 ? { analogy: `${ratio}:1 GQA (${nh}Q / ${nkv}KV) cuts KV cache footprint by ${kvSaving}%.` } : {}),
       }
@@ -476,7 +476,7 @@ export function narrateAttentionStage(
           'Softmax then turns each row into probabilities that add up to 1.',
         ],
         legend: [
-          { role: 'act', text: 'Green T x T score matrix (rows = queries, columns = keys).' },
+          { role: 'act', text: 'Cyan T x T score matrix (rows = queries, columns = keys).' },
           { role: 'agg', text: 'Amber softmax matrix to its left: the attention pattern.' },
           ...(softcap ? [{ role: 'act' as const, text: `attn_logit_softcapping=${softcap} (bounded logits)` }] : []),
         ],
@@ -495,7 +495,7 @@ export function narrateAttentionStage(
         ],
         legend: [
           { role: 'agg', text: 'Highlighted softmax row = weights for the current token.' },
-          { role: 'act', text: 'Green "Attn @ V" output filling in.' },
+          { role: 'act', text: 'Cyan "Attn @ V" output filling in.' },
         ],
       }
     case 'o_proj':
@@ -507,7 +507,7 @@ export function narrateAttentionStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_O output projection.' },
-          { role: 'act', text: 'Green attention output, next to the residual stream.' },
+          { role: 'act', text: 'Cyan attention output, next to the residual stream.' },
         ],
       }
     case 'enc_attention':

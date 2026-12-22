@@ -414,7 +414,7 @@ export function getWalkthroughSteps(
         { label: `${spec.norm_mode} norm`, role: 'dim' },
         { label: `H=${H}`, role: 'dim' },
       ],
-      tensors: collectEvidence(nodes, ['norm_1', 'post_attn_norm', 'norm_2', 'post_ffn_norm']),
+      tensors: collectEvidence(nodes, ['norm_1']),
       flopsPerToken: 4 * H,
       kvCacheBytesPerToken: 0,
       previewMatrix: buildPreviewMatrix('norm', activeMask, spec),

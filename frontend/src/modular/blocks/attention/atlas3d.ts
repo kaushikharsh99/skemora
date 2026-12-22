@@ -221,7 +221,7 @@ export function buildSoftmaxAttention3D(ctx: LayerCtx, ln1: AtlasBlock, top: num
         z: oz + 0.5,
         size: 1.0,
         weight: 750,
-        color: '#485042',
+        color: '#434a58',
         stages: [sk('attention'), sk('qkv_proj'), sk('attn_scores_softmax'), sk('attn_context')],
       })
     }
@@ -240,7 +240,7 @@ export function buildSoftmaxAttention3D(ctx: LayerCtx, ln1: AtlasBlock, top: num
         z: oz + 0.5,
         size: 1.05,
         weight: 700,
-        color: '#485042',
+        color: '#434a58',
         stages: [sk('attention')],
       })
       b.arrow(`${p}a_ln_q`, [lnL - 0.2, yA - fDh / 2], [vecR + 0.4, yA - fDh / 2], ACT_COLOR, [sk('qkv_proj')], 0.9)
@@ -290,7 +290,7 @@ export function buildSoftmaxAttention3D(ctx: LayerCtx, ln1: AtlasBlock, top: num
       z: 0.5,
       size: 1.1,
       weight: 650,
-      color: '#3d6338',
+      color: '#1d5bd6',
       stages: [sk('qkv_proj'), sk('attention')],
     })
   }

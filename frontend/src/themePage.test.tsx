@@ -61,7 +61,7 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     container.remove()
   })
 
-  it('drives interactive preview switcher, Range probe, 2D depth tabs, and forward-pass stops', async () => {
+  it('renders pure-code 8-chapter scrollytelling stage with zero raster images and interactive controls', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -70,26 +70,31 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
       root.render(<App />)
     })
 
+    // Zero raster images on the homepage (everything rendered purely in code!)
+    expect(container.querySelectorAll('img').length).toBe(0)
+    expect(container.querySelector('.scrolly-stage-root')).not.toBeNull()
+    expect(container.querySelectorAll('.scrolly-step-slot').length).toBe(8)
+    expect(container.querySelectorAll('.scrolly-dot').length).toBe(8)
+
     const tabByText = (scope: string, label: string) =>
       Array.from(container.querySelectorAll<HTMLButtonElement>(`${scope} button`)).find(
         b => b.textContent?.trim() === label
       )!
 
-    await act(async () => tabByText('.specimen-stage-corner-tabs', '2D diagram').click())
-    expect(container.querySelector<HTMLImageElement>('.studio-preview-img')?.getAttribute('src')).toContain('showcase-2d')
+    // Chapter 1 inline header probe tabs
+    await act(async () => tabByText('.scrolly-inline-widget .story-mini-tabs', 'config.json').click())
+    expect(container.querySelector('.scrolly-inline-widget .story-probe-rows')?.textContent).toContain('num_key_value_heads')
 
-    await act(async () => tabByText('.story-probe-widget .story-mini-tabs', 'config.json').click())
-    expect(container.querySelector('.story-probe-rows')?.textContent).toContain('num_key_value_heads')
+    // Chapter 5 inline live 3D mask toggle
+    await act(async () => tabByText('.scrolly-step-slot:nth-child(6) .story-mini-tabs', 'Bidirectional').click())
+    expect(container.querySelector('.scrolly-step-slot:nth-child(6) button[aria-selected="true"]')?.textContent).toContain('Bidirectional')
 
-    await act(async () => tabByText('.story-depth-widget .story-mini-tabs', 'Overview').click())
-    expect(container.querySelector('.story-depth-canvas')?.textContent).toContain('Transformer Layer Block')
-
-    await act(async () => tabByText('.story-walk-strip', 'GQA').click())
-    expect(container.querySelector('.story-walk-info')?.textContent).toContain('Share key and value heads')
+    // Chapter 6 inline MoE route toggle
+    await act(async () => tabByText('.scrolly-step-slot:nth-child(7) .story-mini-tabs', 'Route: “capital”').click())
+    expect(container.querySelector('.scrolly-step-slot:nth-child(7) button[aria-selected="true"]')?.textContent).toContain('capital')
 
     // 36 die-cut vinyl meme stickers tucked cleanly in the optional field sticker sheet
     expect(container.querySelectorAll('.tensor-sticker').length).toBe(36)
-    expect(container.querySelector('.tstack-scene')).not.toBeNull()
 
     // Interactive Attention Mask Playground
     await act(async () => tabByText('.attn-play .story-mini-tabs', 'Sliding (w=3)').click())

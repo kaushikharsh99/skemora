@@ -41,19 +41,19 @@ interface VisualProps {
 }
 
 const C = {
-  weight: '#3d6338',
-  weightDark: 'var(--tensor-weight-ink, #244020)',
-  act: '#3b8c7a',
-  actDark: 'var(--tensor-act-ink, #175245)',
-  agg: '#cf973c',
-  aggDark: 'var(--tensor-agg-ink, #70490f)',
-  vision: '#5c6a8e',
-  adapter: '#b36b58',
-  grid: '#fbfaf0',
-  ink: 'var(--text-main, #1b2415)',
-  muted: 'var(--text-subtle, #636d57)',
-  hot: '#d9923b',
-  empty: 'var(--bg-surface-subtle, #e9e6d3)',
+  weight: '#1d5bd6',
+  weightDark: 'var(--tensor-weight-ink, #1e314f)',
+  act: '#0b7285',
+  actDark: 'var(--tensor-act-ink, #144540)',
+  agg: '#b45309',
+  aggDark: 'var(--tensor-agg-ink, #6e420b)',
+  vision: '#6d28d9',
+  adapter: '#be123c',
+  grid: '#ffffff',
+  ink: 'var(--text-main, #14161a)',
+  muted: 'var(--text-subtle, #5e6574)',
+  hot: '#b45309',
+  empty: 'var(--bg-surface-subtle, #efece5)',
 }
 
 function useTick(intervalMs: number, period: number, active = true): number {
@@ -129,7 +129,7 @@ function Grid({
           width={cell - 1.5}
           height={cell - 1.5}
           rx={Math.min(3, cell * 0.18)}
-          fill={masked ? C.empty : notYet ? 'var(--bg-surface-subtle, #e9e6d3)' : color}
+          fill={masked ? C.empty : notYet ? 'var(--bg-surface-subtle, #efece5)' : color}
           opacity={masked || notYet ? 1 : 0.72 + 0.28 * Math.abs(v)}
           stroke={isCell ? '#b45309' : isHot ? C.hot : 'none'}
           strokeWidth={isCell ? 2.4 : isHot ? 1.4 : 0}
@@ -155,7 +155,7 @@ function Grid({
             y1={y + r * cell + cell - 3}
             x2={x + c * cell + cell - 3}
             y2={y + r * cell + 3}
-            stroke="var(--border-strong, #c9cab8)"
+            stroke="var(--border-strong, #dcd7cc)"
             strokeWidth={1}
           />,
         )
@@ -307,8 +307,8 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
               width={cell - 2}
               height={cell - 2}
               rx={3}
-              fill={masked ? C.empty : done ? `rgba(207,151,60,${0.18 + 0.82 * a})` : 'var(--bg-app, #f3f1e2)'}
-              stroke={i === qi && j === kj ? '#8f6118' : 'var(--border-subtle, #d9dbca)'}
+              fill={masked ? C.empty : done ? `rgba(207,151,60,${0.18 + 0.82 * a})` : 'var(--bg-app, #f7f5f0)'}
+              stroke={i === qi && j === kj ? '#7a3806' : 'var(--border-subtle, #d9dbca)'}
               strokeWidth={i === qi && j === kj ? 2.4 : 1}
             />
           )
@@ -316,7 +316,7 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
       )}
       <Grid x={40} y={70} cols={1} rows={6} cell={18} color={C.act} dark={C.actDark} seed={11} hotRow={undefined} label={`Q[${(rowsL[qi] ?? '').trim().slice(0, 8)}]`} sub="query" />
       <Grid x={120} y={70} cols={1} rows={6} cell={18} color={C.act} dark={C.actDark} seed={23} label={`K[${(colsL[kj] ?? '').trim().slice(0, 8)}]`} sub="key" />
-      <Arrow x1={150} y1={124} x2={ox - 64} y2={oy + qi * cell + cell / 2} color="var(--border-strong, #c9cab8)" pulse={(t % 8) / 8} />
+      <Arrow x1={150} y1={124} x2={ox - 64} y2={oy + qi * cell + cell / 2} color="var(--border-strong, #dcd7cc)" pulse={(t % 8) / 8} />
       <text x={ox + n * cell + 18} y={oy + 20} fontSize={11.5} fill={C.muted}>
         <tspan x={ox + n * cell + 18} dy={0}>row = query token</tspan>
         <tspan x={ox + n * cell + 18} dy={18}>column = key token</tspan>
@@ -370,18 +370,18 @@ function TokensVisual({ tokens, ids, embed, playing = true, speed = 1 }: { token
     <svg viewBox="0 0 640 300" className="tsv-svg" role="img" aria-label="Tokens becoming IDs">
       {tokens.slice(0, n).map((tk, i) => (
         <g key={i} opacity={i <= cur ? 1 : 0.45}>
-          <rect x={ox + i * w + 4} y={40} width={w - 8} height={46} rx={9} fill={i === cur ? 'light-dark(#f6edd9, #3b2d14)' : 'var(--bg-app, #f3f1e2)'} stroke={i === cur ? C.hot : 'var(--border-strong, #c9cab8)'} strokeWidth={i === cur ? 2 : 1.2} />
+          <rect x={ox + i * w + 4} y={40} width={w - 8} height={46} rx={9} fill={i === cur ? 'light-dark(#fdf0de, #3b2d14)' : 'var(--bg-app, #f7f5f0)'} stroke={i === cur ? C.hot : 'var(--border-strong, #dcd7cc)'} strokeWidth={i === cur ? 2 : 1.2} />
           <text x={ox + i * w + w / 2} y={69} textAnchor="middle" fontSize={14} fontWeight={800} fill={C.ink}>
             {tk.replace(/\s/g, '\u00b7').slice(0, 8) || '\u2205'}
           </text>
-          <line x1={ox + i * w + w / 2} y1={90} x2={ox + i * w + w / 2} y2={embed ? 118 : 140} stroke={i <= cur ? C.actDark : 'var(--border-strong, #c9cab8)'} strokeWidth={2} strokeDasharray="4 3" />
+          <line x1={ox + i * w + w / 2} y1={90} x2={ox + i * w + w / 2} y2={embed ? 118 : 140} stroke={i <= cur ? C.actDark : 'var(--border-strong, #dcd7cc)'} strokeWidth={2} strokeDasharray="4 3" />
           <rect x={ox + i * w + 10} y={embed ? 120 : 142} width={w - 20} height={26} rx={6} fill="var(--tensor-act-tint)" stroke="var(--tensor-act)" />
           <text x={ox + i * w + w / 2} y={embed ? 137 : 159} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--tensor-act-ink)" fontFamily="ui-monospace, Menlo, monospace">
             {ids[i] ?? '?'}
           </text>
           {embed && (
             <g>
-              <line x1={ox + i * w + w / 2} y1={150} x2={ox + i * w + w / 2} y2={170} stroke={i <= cur ? C.actDark : 'var(--border-strong, #c9cab8)'} strokeWidth={2} />
+              <line x1={ox + i * w + w / 2} y1={150} x2={ox + i * w + w / 2} y2={170} stroke={i <= cur ? C.actDark : 'var(--border-strong, #dcd7cc)'} strokeWidth={2} />
               {Array.from({ length: 5 }, (_, k) => (
                 <rect
                   key={k}
@@ -390,7 +390,7 @@ function TokensVisual({ tokens, ids, embed, playing = true, speed = 1 }: { token
                   width={20}
                   height={16}
                   rx={3}
-                  fill={i <= cur ? C.act : 'var(--bg-surface-subtle, #e9e6d3)'}
+                  fill={i <= cur ? C.act : 'var(--bg-surface-subtle, #efece5)'}
                   opacity={i <= cur ? 0.65 + 0.35 * Math.abs(hashVal(i, k, 3)) : 1}
                 />
               ))}
@@ -446,8 +446,8 @@ function BarsVisual({
             <text x={170} y={yText} textAnchor="end" fontSize={fontSz} fontWeight={700} fill={C.ink}>
               {it.label.slice(0, 14)}
             </text>
-            <rect x={184} y={yTop} width={360} height={barH} rx={Math.min(6, barH / 3)} fill="var(--bg-surface-subtle, #e9e6d3)" />
-            <rect x={184} y={yTop} width={360 * (it.value / maxV) * grow} height={barH} rx={Math.min(6, barH / 3)} fill={i === 0 ? color : '#939686'} />
+            <rect x={184} y={yTop} width={360} height={barH} rx={Math.min(6, barH / 3)} fill="var(--bg-surface-subtle, #efece5)" />
+            <rect x={184} y={yTop} width={360 * (it.value / maxV) * grow} height={barH} rx={Math.min(6, barH / 3)} fill={i === 0 ? color : '#475569'} />
             <text x={554} y={yText} fontSize={11.5} fontWeight={700} fill={C.muted} fontFamily="ui-monospace, Menlo, monospace">
               {(it.value * 100).toFixed(1)}%
             </text>
@@ -522,7 +522,7 @@ function LayerStackVisual({
             <text x={220} y={y + 15} textAnchor="middle" fontSize={10} fill="#fff" fontWeight={700}>{blocks[0]}</text>
             <rect x={290} y={y + 3} width={120} height={rowH - 7} rx={4} fill={active ? C.weightDark : C.weight} opacity={done || active ? 1 : 0.45} />
             <text x={350} y={y + 15} textAnchor="middle" fontSize={10} fill="#fff" fontWeight={700}>{blocks[1]}</text>
-            <line x1={410} y1={y + rowH / 2} x2={446} y2={y + rowH / 2} stroke={active ? C.hot : 'var(--border-strong, #c9cab8)'} strokeWidth={active ? 2.2 : 1.2} />
+            <line x1={410} y1={y + rowH / 2} x2={446} y2={y + rowH / 2} stroke={active ? C.hot : 'var(--border-strong, #dcd7cc)'} strokeWidth={active ? 2.2 : 1.2} />
             <rect x={450} y={y + 2} width={40} height={rowH - 5} rx={3} fill={resFill} stroke={active ? C.hot : C.actDark} strokeWidth={active ? 2 : 0.8} />
           </g>
         )
@@ -658,7 +658,7 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
     return (
       <BarsVisual
         title="Next-token probabilities (illustrative)"
-        color="#3d6338"
+        color="#1d5bd6"
         items={stage.topPredictions.map(p => ({ label: p.label, value: p.prob }))}
         playing={playing}
         speed={speed}
@@ -761,7 +761,7 @@ export default function TourStepVisual({ stage, tokens: tokenObjs, dims, playing
           outSub={`[N, ${H}]`}
           seed={seed}
           wColor={C.vision}
-          wDark="#3b4766"
+          wDark="#491a94"
           T={7}
           playing={playing}
           speed={speed}

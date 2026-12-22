@@ -118,7 +118,7 @@ export function buildCondensedLayer(
     z: 0.5,
     size: 1.1,
     weight: 650,
-    color: attnMeta === 'Full Attn' ? '#3d6338' : '#4d5744',
+    color: attnMeta === 'Full Attn' ? '#1d5bd6' : '#434a58',
   })
   b.stream(`${p}s`, residIn.y - residIn.dy / 2, top, WT * 0.38, [])
   if (isSelectedOverview) {
@@ -194,16 +194,16 @@ export function buildLayerStack(
   // Sequential layers have a natural camera boundary at the first residual add.
   const tableEnd = opened.indexOf(`${cfg.prefix}L${selected}_ple_update`) + 1
   if (tableEnd && cfg.table) {
-    b.section(`${secPrefix}_ngram`, `${word} ${selected} · N-gram table`, `${fmtNum(cfg.table.rows)} × ${cfg.table.width} · ${cfg.table.shards} shards`, opened.slice(0, tableEnd), '#5c6a8e')
+    b.section(`${secPrefix}_ngram`, `${word} ${selected} · N-gram table`, `${fmtNum(cfg.table.rows)} × ${cfg.table.width} · ${cfg.table.shards} shards`, opened.slice(0, tableEnd), '#6d28d9')
   }
   const split = opened.indexOf(`${cfg.prefix}L${selected}_res1`) + 1
   if (split > 0 && split < opened.length) {
     const mixer = cfg.delta ? 'Gated DeltaNet' : cfg.indexBudget ? 'Indexed GQA' : cfg.hasAttention ? 'Attention' : 'Mixer'
-    b.section(`${secPrefix}_opened`, `${word} ${selected} · ${mixer}`, summary, opened.slice(tableEnd, split), '#3d6338')
+    b.section(`${secPrefix}_opened`, `${word} ${selected} · ${mixer}`, summary, opened.slice(tableEnd, split), '#1d5bd6')
     const ffn = cfg.moe ? `Top-${cfg.moe.k} of ${cfg.moe.E} experts` : `${fmtNum(cfg.H)} → ${fmtNum(cfg.I)} → ${fmtNum(cfg.H)}`
-    b.section(`${secPrefix}_ffn`, `${word} ${selected} · ${cfg.moe ? 'MoE' : 'MLP'}`, ffn, opened.slice(split), '#1f5e50')
+    b.section(`${secPrefix}_ffn`, `${word} ${selected} · ${cfg.moe ? 'MoE' : 'MLP'}`, ffn, opened.slice(split), '#074c59')
   } else {
-    b.section(`${secPrefix}_opened`, `${word} ${selected}`, summary, opened, '#3d6338')
+    b.section(`${secPrefix}_opened`, `${word} ${selected}`, summary, opened, '#1d5bd6')
   }
   if (after.length) b.section(`${secPrefix}_stack_after`, `${word}s ${selected + 1}-${numLayers - 1}`, 'After selected layer', after)
   return { bottom: y, residOut: res, openedIds: opened }

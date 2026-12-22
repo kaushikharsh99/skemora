@@ -198,7 +198,7 @@ export function narrateNormStage(
         ],
         legend: [
           { role: 'agg', text: 'Thin amber strip: the per-token statistics.' },
-          { role: 'act', text: 'Green normalized copy, branching off the residual stream to the left.' },
+          { role: 'act', text: 'Cyan normalized copy, branching off the residual stream to the left.' },
         ],
       }
     }

@@ -43,8 +43,8 @@ interface FamilyVisualProfile {
 
 export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   text: {
-    accent: '#3d6338',
-    tint: '#e4ede1',
+    accent: '#1d5bd6',
+    tint: '#e6eefc',
     border: '#c2d3bc',
     ioContract: '[B, T] token IDs -> [B, T, V] logits / [B, T, D] embeddings',
     spatialGeometry: 'Residual Spine + Pre-Norm + Masked/Linear Mixer + FFN/MoE',
@@ -52,7 +52,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'sequence',
   },
   vision: {
-    accent: '#5c6a8e',
+    accent: '#6d28d9',
     tint: '#e5e9f2',
     border: '#c5cce0',
     ioContract: '[B, C, H, W] image -> [B, K] / masks / [B, C, H, W] pixels',
@@ -70,8 +70,8 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'temporal',
   },
   audio: {
-    accent: '#3b8c7a',
-    tint: '#e0f0ec',
+    accent: '#0b7285',
+    tint: '#e2f3f6',
     border: '#b8d9d0',
     ioContract: '[B, T_wav] / [B, M_mel, T] -> text / RVQ codes / waveform',
     spatialGeometry: 'Mel/Sinc Filterbank -> Conformer / AR+Depth Codec -> Neural Vocoder',
@@ -79,8 +79,8 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'spectrogram',
   },
   multimodal: {
-    accent: '#b36b58',
-    tint: '#f4e6e2',
+    accent: '#be123c',
+    tint: '#fce7ec',
     border: '#dfc2ba',
     ioContract: '(Image / Audio / Video + Text) -> Shared Embedding / Multimodal Output',
     spatialGeometry: 'Modality Towers + Spatial/Q-Former Bridge + Unified Backbone',
@@ -98,7 +98,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   time_series: {
     accent: '#327668',
-    tint: '#e0f0ec',
+    tint: '#e2f3f6',
     border: '#b8d9d0',
     ioContract: '[B, C, L_ctx] + covariates -> [B, C, H_horizon, Q_quantiles]',
     spatialGeometry: 'Temporal Patch / Series Decomposition -> Masked Horizon Quantile Fan',
@@ -107,7 +107,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   graph: {
     accent: '#3f6e44',
-    tint: '#e4ede1',
+    tint: '#e6eefc',
     border: '#c2d3bc',
     ioContract: 'G = (V, E, X_v, E_uv) -> node / edge / graph readouts',
     spatialGeometry: 'k-Hop Neighborhood Message Aggregation + Edge/Global Structural Bias',
@@ -116,7 +116,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   tabular: {
     accent: '#b8832c',
-    tint: '#f6edd9',
+    tint: '#fdf0de',
     border: '#e5d1a3',
     ioContract: 'Heterogeneous [N_rows, F_num + F_cat] -> class logits / values',
     spatialGeometry: 'Per-Column Tokenizer -> Alternating Feature/Row Cross-Sample Attention',
@@ -125,7 +125,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   recommendation: {
     accent: '#a15d4c',
-    tint: '#f4e6e2',
+    tint: '#fce7ec',
     border: '#dfc2ba',
     ioContract: '(User History + Context, Candidate Item) -> Top-K Score / CTR',
     spatialGeometry: 'Symmetric User & Item Embedding Towers -> Cross/DIN Attention + MMoE',
@@ -133,7 +133,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'two_tower',
   },
   science_physics: {
-    accent: '#5c6a8e',
+    accent: '#6d28d9',
     tint: '#e5e9f2',
     border: '#c5cce0',
     ioContract: 'Mesh / PDE Initial Field u(x, t0) -> Rollout u(x, t0 + dt) / Forces',
@@ -142,8 +142,8 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'spectral',
   },
   bio_omics: {
-    accent: '#3b8c7a',
-    tint: '#e0f0ec',
+    accent: '#0b7285',
+    tint: '#e2f3f6',
     border: '#b8d9d0',
     ioContract: 'AA / DNA / Molecule Graph -> Embeddings / 3D All-Atom Coordinates',
     spatialGeometry: '1D Sequence Track + 2D Pairwise Residue Matrix -> SE(3) Folding Trunk',
@@ -151,8 +151,8 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'pairformer',
   },
   robotics_control: {
-    accent: '#b36b58',
-    tint: '#f4e6e2',
+    accent: '#be123c',
+    tint: '#fce7ec',
     border: '#dfc2ba',
     ioContract: '(RGB Views + Instruction + Proprioception) -> Action Chunk [H, D_act]',
     spatialGeometry: 'VLM Backbone + Flow-Matching / Diffusion Action Chunking Expert',
@@ -169,7 +169,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'rollout_loop',
   },
   geospatial: {
-    accent: '#2d4a1d',
+    accent: '#14161a',
     tint: '#e4e8d4',
     border: '#c2ccaa',
     ioContract: '[B, Bands, T_dates, H, W] + (lat/lon, GSD) -> Flood / Crop / Change Map',
@@ -179,7 +179,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   medical: {
     accent: '#9e5245',
-    tint: '#f4e6e2',
+    tint: '#fce7ec',
     border: '#dfc2ba',
     ioContract: '3D CT/MRI Volume / WSI / EHR -> Segmentation Mask / Clinical Risk',
     spatialGeometry: 'Anisotropic 3D Volumetric U-Net / Gigapixel WSI MIL Pyramid',
@@ -188,7 +188,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
   },
   biosignal: {
     accent: '#a6604e',
-    tint: '#f4e6e2',
+    tint: '#fce7ec',
     border: '#dfc2ba',
     ioContract: '[B, Leads_C, T_samples] (EEG / ECG / EMG) -> Sleep / Arrhythmia / BCI',
     spatialGeometry: 'Spatial Lead Filter + Temporal Sinc/Conformer + Epoch Sequence Model',
@@ -196,7 +196,7 @@ export const FAMILY_PROFILES: Record<DomainFamilyId, FamilyVisualProfile> = {
     motifKind: 'multilead',
   },
   classical_ml: {
-    accent: '#636d57',
+    accent: '#5e6574',
     tint: '#f0efe7',
     border: '#d3d3c3',
     ioContract: 'Tabulated Feature Matrix [N, F] -> Leaf Score / Kernel / Posterior',
@@ -364,7 +364,7 @@ export const FamilyRepresentation: React.FC<FamilyRepresentationProps> = ({
 
       <svg
         viewBox="0 0 314 70"
-        style={{ width: '100%', height: compact ? 52 : 66, background: `light-dark(${profile.tint}, #1b2218)`, borderRadius: 6, border: '1px solid var(--border-subtle)' }}
+        style={{ width: '100%', height: compact ? 52 : 66, background: `light-dark(${profile.tint}, #13161c)`, borderRadius: 6, border: '1px solid var(--border-subtle)' }}
         role="img"
         aria-label={`${meta.shortLabel} canonical architecture flow`}
       >

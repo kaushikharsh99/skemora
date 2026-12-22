@@ -92,7 +92,7 @@ describe('TypeScript engine validation', () => {
     const spec = parseConfig(qwenFixture, 'qwen-test')
     const svg = renderModel(spec)
     expect(svg).toContain('<svg')
-    expect(svg).toContain('skemora-b36b58') // terracotta accent
+    expect(svg).toContain('skemora-1d5bd6') // cobalt blue weight accent
     expect(svg).toContain('FeedForward')
   })
 

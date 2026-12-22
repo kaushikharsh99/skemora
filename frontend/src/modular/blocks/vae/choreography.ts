@@ -14,7 +14,7 @@ export const VAE_BLUEPRINTS: Record<'vae_encoder' | 'vae_decoder', SubStepBluepr
       ],
       legend: [
         { role: 'vision', text: 'Purple spatial convolution filters scanning neighboring pixels.' },
-        { role: 'act', text: 'Green compressed spatial feature maps.' },
+        { role: 'act', text: 'Cyan compressed spatial feature maps.' },
       ],
       analogy: 'Like zooming out an architectural floor plan until fine wallpaper texture disappears and only room geometry remains.',
       formula: () => 'h_enc = DownBlocks(GroupNorm_SiLU(ConvIn(x_img)))',
@@ -51,7 +51,7 @@ export const VAE_BLUEPRINTS: Record<'vae_encoder' | 'vae_decoder', SubStepBluepr
       ],
       legend: [
         { role: 'agg', text: 'Amber Gaussian (mu, sigma) parameter distribution.' },
-        { role: 'act', text: 'Green latent tensor z_0 passed to downstream backbone or decoder.' },
+        { role: 'act', text: 'Cyan latent tensor z_0 passed to downstream backbone or decoder.' },
       ],
       analogy: 'Instead of memorizing one rigid coordinate per image, the encoder defines a smooth probabilistic cloud centered at mu.',
       formula: () => '[mu, logvar] = Split(Conv_quant(h_mid)), z_0 = scale * (mu + exp(0.5*logvar) * eps)',
@@ -72,7 +72,7 @@ export const VAE_BLUEPRINTS: Record<'vae_encoder' | 'vae_decoder', SubStepBluepr
         'A mid-block ResNet + spatial self-attention stage restores global spatial coherence across the entire image grid before upsampling.',
       ],
       legend: [
-        { role: 'act', text: 'Green denoised latent grid z_0.' },
+        { role: 'act', text: 'Cyan denoised latent grid z_0.' },
         { role: 'vision', text: 'Purple spatial post-quant and self-attention weights.' },
       ],
       analogy: 'Unpacking a compact ZIP blueprint back onto a wide drafting desk before painting in textures.',
@@ -93,7 +93,7 @@ export const VAE_BLUEPRINTS: Record<'vae_encoder' | 'vae_decoder', SubStepBluepr
       ],
       legend: [
         { role: 'vision', text: 'Purple upsampling ResNet blocks expanding latent grid back to full H x W.' },
-        { role: 'act', text: 'Green expanding high-resolution spatial feature map.' },
+        { role: 'act', text: 'Cyan expanding high-resolution spatial feature map.' },
       ],
       formula: () => 'h_{s+1} = ResBlocks(Conv3x3(NearestUpsample_2x(h_s)))',
       shape: () => '[B, 128, H, W]',
@@ -159,7 +159,7 @@ export function narrateVaeStage(
     ],
     legend: [
       { role: 'vision', text: `Violet spatial feature pyramid (${f}x downsample/upsample).` },
-      { role: 'act', text: `Green ${ch}-channel latent tensor manifold.` },
+      { role: 'act', text: `Cyan ${ch}-channel latent tensor manifold.` },
     ],
   }
 }

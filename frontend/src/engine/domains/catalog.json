@@ -75,7 +75,7 @@
       "id": "graph",
       "label": "Graph & Geometric Relational Learning",
       "shortLabel": "Graph / GNN",
-      "accent": "#059669",
+      "accent": "#0b7285",
       "defaultInput": "Graph G = (V, E, X_V, X_E)",
       "defaultOutput": "Node embeddings, link scores, or graph properties",
       "isOptional": false,

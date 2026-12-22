@@ -197,7 +197,7 @@ export function narrateIoStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_E: the big learned lookup table (highlighted column = the row being copied).' },
-          { role: 'act', text: 'Green X0: the embeddings, filling in one token column at a time.' },
+          { role: 'act', text: 'Cyan X0: the embeddings, filling in one token column at a time.' },
         ],
         analogy: 'Like a dictionary where every word maps to a long list of numbers describing its meaning.',
       }
@@ -211,7 +211,7 @@ export function narrateIoStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue encoder token/patch embedding projections.' },
-          { role: 'act', text: 'Green encoder residual stream before bidirectional self-attention.' },
+          { role: 'act', text: 'Cyan encoder residual stream before bidirectional self-attention.' },
         ],
       }
     case 'lm_head': {
@@ -248,7 +248,7 @@ export function narrateIoStage(
         ],
         legend: [
           { role: 'weight', text: 'Huge blue LM-head matrix (one column per vocabulary entry).' },
-          { role: 'act', text: 'Green logits (tokens are rows).' },
+          { role: 'act', text: 'Cyan logits (tokens are rows).' },
           ...(softcap ? [{ role: 'act' as const, text: `final_logit_softcapping=${softcap}` }] : []),
         ],
         analogy: detected.tiedEmbeddings

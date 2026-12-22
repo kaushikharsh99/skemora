@@ -1293,14 +1293,23 @@ export default function DiagramView({ model }: { model: string }) {
       ? ([['Custom Code', 'auto_map (trust_remote_code)']] as [string, string, string?][])
       : []),
     [
-      spec.delta && spec.param_source !== 'safetensors' ? 'Core estimate' : 'Total Parameters',
+      spec.delta && spec.param_source !== 'safetensors'
+        ? 'Core estimate'
+        : !spec.is_moe && spec.tied_embeddings
+          ? 'Unique Total (tied)'
+          : 'Unique Total',
       spec.verified_params != null
         ? spec.param_source === 'partial' || (inventoryCoverage?.shardsNotInspected ?? 0) > 0
           ? `~${fmtParams(spec.total_params)} est. (${fmtParams(spec.verified_params)} verified in partial shards)`
           : `${fmtParams(spec.verified_params)} (verified)`
         : `~${fmtParams(spec.total_params)} (est.)`,
     ],
-    [spec.delta ? 'Active estimate' : 'Active Parameters', fmtParams(spec.active_params)],
+    spec.is_moe
+      ? [spec.delta ? 'Active estimate' : 'Active Parameters', fmtParams(spec.active_params)]
+      : [
+          'Non-Embedding Body',
+          fmtParams(Math.max(0, (spec.verified_params ?? spec.total_params) - (spec.embed_params || 0))),
+        ],
   ]
 
   if (spec.vision) {

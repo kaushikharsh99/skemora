@@ -1693,11 +1693,11 @@
 .theme-mini-block-name { font-weight: 800; }
 .theme-mini-block code { font-family: var(--font-mono); font-size: 11px; opacity: 0.9; }
 .theme-mini-block.is-weight { background: var(--tensor-weight); color: #fff; box-shadow: 0 3px 0 var(--tensor-weight-deep); }
-.theme-mini-block.is-act { background: var(--tensor-act); color: #05251e; box-shadow: 0 3px 0 var(--tensor-act-deep); }
-.theme-mini-block.is-agg { background: var(--tensor-agg); color: #3d2102; box-shadow: 0 3px 0 var(--tensor-agg-deep); }
+.theme-mini-block.is-act { background: var(--tensor-act); color: #ffffff; box-shadow: 0 3px 0 var(--tensor-act-deep); }
+.theme-mini-block.is-agg { background: var(--tensor-agg); color: #261603; box-shadow: 0 3px 0 var(--tensor-agg-deep); }
 .theme-mini-block.is-vision { background: var(--tensor-vision); color: #fff; box-shadow: 0 3px 0 var(--tensor-vision-deep); }
 .theme-mini-block.is-adapter { background: var(--tensor-adapter); color: #fff; box-shadow: 0 3px 0 var(--tensor-adapter-deep); }
-.theme-mini-block.is-io { background: var(--tensor-io); color: #1b2415; box-shadow: 0 3px 0 var(--tensor-io-deep); }
+.theme-mini-block.is-io { background: var(--tensor-io); color: #14161a; box-shadow: 0 3px 0 var(--tensor-io-deep); }
 
 .theme-content {
   padding: 0 24px;
@@ -1728,11 +1728,11 @@
 
 .theme-role-swatch { height: 74px; padding: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
 .theme-role-swatch.is-weight { background: var(--tensor-weight); color: #fff; }
-.theme-role-swatch.is-act { background: var(--tensor-act); color: #05251e; }
-.theme-role-swatch.is-agg { background: var(--tensor-agg); color: #3d2102; }
+.theme-role-swatch.is-act { background: var(--tensor-act); color: #ffffff; }
+.theme-role-swatch.is-agg { background: var(--tensor-agg); color: #261603; }
 .theme-role-swatch.is-vision { background: var(--tensor-vision); color: #fff; }
 .theme-role-swatch.is-adapter { background: var(--tensor-adapter); color: #fff; }
-.theme-role-swatch.is-io { background: var(--tensor-io); color: #1b2415; }
+.theme-role-swatch.is-io { background: var(--tensor-io); color: #14161a; }
 .theme-role-chip-deep { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,0.35); }
 .theme-role-copy { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; background: rgba(27,36,21,0.16); padding: 4px 8px; border-radius: var(--radius-xs); }
 .theme-role-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -1784,8 +1784,8 @@
 .theme-motion-tile:nth-child(4) { animation-delay: 165ms; }
 .theme-motion-tile:nth-child(5) { animation-delay: 220ms; }
 .theme-motion-tile.is-weight { background: var(--tensor-weight); color: #fff; box-shadow: 0 3px 0 var(--tensor-weight-deep); }
-.theme-motion-tile.is-act { background: var(--tensor-act); color: #05251e; box-shadow: 0 3px 0 var(--tensor-act-deep); }
-.theme-motion-tile.is-agg { background: var(--tensor-agg); color: #3d2102; box-shadow: 0 3px 0 var(--tensor-agg-deep); }
+.theme-motion-tile.is-act { background: var(--tensor-act); color: #ffffff; box-shadow: 0 3px 0 var(--tensor-act-deep); }
+.theme-motion-tile.is-agg { background: var(--tensor-agg); color: #261603; box-shadow: 0 3px 0 var(--tensor-agg-deep); }
 .theme-motion-tile.is-vision { background: var(--tensor-vision); color: #fff; box-shadow: 0 3px 0 var(--tensor-vision-deep); }
 .theme-motion-tile.is-adapter { background: var(--tensor-adapter); color: #fff; box-shadow: 0 3px 0 var(--tensor-adapter-deep); }
 

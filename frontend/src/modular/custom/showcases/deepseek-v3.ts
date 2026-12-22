@@ -16,7 +16,7 @@ const DEEPSEEK_V3_SHOWCASE: CustomShowcaseRecord = {
     'Layers 0-2 dense SwiGLU warmup before 256-routed + 1-shared fine-grained MoE',
     'Block-wise FP8 (F8_E4M3) weights with 128x128 dequantization scales',
   ],
-  accentColor: '#3d6338',
+  accentColor: '#1d5bd6',
   branches: [
     {
       id: 'mtp_head',

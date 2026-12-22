@@ -47,7 +47,7 @@ export const AUDIO_BLUEPRINTS: Record<'audio_frontend' | 'rvq_codebook' | 'vocod
       body: () => [
         'Compressed acoustic embeddings receive relative positional encodings, RoPE, or grouped conv-position embeddings so attention tracks syllable timing and prosodic phrasing.',
       ],
-      legend: [{ role: 'act', text: 'Green temporally indexed acoustic frame stream.' }],
+      legend: [{ role: 'act', text: 'Cyan temporally indexed acoustic frame stream.' }],
       formula: () => 'H_0 = LayerNorm(Proj(H_conv)) + RelPosEmb(t)',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -67,7 +67,7 @@ export const AUDIO_BLUEPRINTS: Record<'audio_frontend' | 'rvq_codebook' | 'vocod
       ],
       legend: [
         { role: 'agg', text: 'Amber stacked RVQ codebook levels refining residual precision.' },
-        { role: 'act', text: 'Green quantized discrete code indices emitted per frame.' },
+        { role: 'act', text: 'Cyan quantized discrete code indices emitted per frame.' },
       ],
       analogy: 'Like describing a height first to the nearest foot, then remaining inches, then millimeters.',
       formula: node => node.formula,
@@ -101,7 +101,7 @@ export const AUDIO_BLUEPRINTS: Record<'audio_frontend' | 'rvq_codebook' | 'vocod
       body: () => [
         'Discrete codebook lookups from levels 1..Q sum together cleanly to reconstruct the quantized latent frame fed to generation or decoding.',
       ],
-      legend: [{ role: 'act', text: 'Green summed RVQ representation ready for vocoder or acoustic decoder.' }],
+      legend: [{ role: 'act', text: 'Cyan summed RVQ representation ready for vocoder or acoustic decoder.' }],
       formula: () => 'z_q = sum_{q=1}^{Q} Codebook_q[idx_q]',
       shape: node => node.shapeStr,
       role: 'activation',

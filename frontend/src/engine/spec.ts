@@ -1771,10 +1771,40 @@ export function verifySpecAgainstTensors(
   }
 
   const issues: SpecVerificationIssue[] = []
+  const embedRef = tensors.find(
+    t =>
+      (t.module === 'embed_tokens' || t.module === 'embedding' || /(?:^|\.)embed_tokens\.weight$/.test(t.name)) &&
+      t.is_verified_shape &&
+      t.numel != null &&
+      Array.isArray(t.shape) &&
+      t.shape.length === 2
+  )
+  const isTiedLmHeadDuplicate = (t: TensorInfo): boolean => {
+    if (!spec.tied_embeddings || !embedRef || !t.is_verified_shape || t.numel == null || !Array.isArray(t.shape)) {
+      return false
+    }
+    const isLmHead =
+      t.module === 'lm_head' ||
+      t.name === 'lm_head.weight' ||
+      t.name === 'language_model.lm_head.weight'
+    if (!isLmHead || t.name === embedRef.name) return false
+    return (
+      t.numel === embedRef.numel &&
+      t.shape.length === 2 &&
+      ((t.shape[0] === embedRef.shape![0] && t.shape[1] === embedRef.shape![1]) ||
+        (t.shape[0] === embedRef.shape![1] && t.shape[1] === embedRef.shape![0]))
+    )
+  }
+
   let verifiedParams = 0
   let hasVerifiedTensor = false
+  let deduplicatedTiedHead = false
   for (const t of tensors) {
     if (t.category === 'quant_scale') continue
+    if (isTiedLmHeadDuplicate(t)) {
+      deduplicatedTiedHead = true
+      continue
+    }
     if (t.is_verified_shape && t.numel !== null && t.numel !== undefined) {
       verifiedParams += t.numel
       hasVerifiedTensor = true
@@ -1818,7 +1848,7 @@ export function verifySpecAgainstTensors(
                 t.name === 'lm_head.weight' ||
                 t.name === 'language_model.lm_head.weight'
             )
-      if (hasLmHead) {
+      if (hasLmHead && !deduplicatedTiedHead) {
         spec.tied_embeddings = false
       } else if (completeCheckpoint) {
         spec.tied_embeddings = true

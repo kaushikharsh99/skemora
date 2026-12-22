@@ -1,4 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Skemora — Neural Network Architecture Explorer</title><meta name="description" content="Explore Hugging Face model architectures in 2D diagrams, a WebGL2 3D tensor atlas, and step-by-step forward-pass walkthroughs directly in your browser."/><meta property="og:title" content="Skemora"/><meta property="og:description" content="Interactive 2D architecture diagrams, WebGL2 3D tensor atlas, and forward-pass walkthroughs for modern AI models."/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><script>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C0D10" />
+    <title>Skemora — Neural Network Architecture Explorer</title>
+    <meta name="description" content="Explore Hugging Face model architectures in 2D diagrams, a WebGL2 3D tensor atlas, and step-by-step forward-pass walkthroughs directly in your browser." />
+    <meta property="og:title" content="Skemora" />
+    <meta property="og:description" content="Interactive 2D architecture diagrams, WebGL2 3D tensor atlas, and forward-pass walkthroughs for modern AI models." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
 // Apply the preference before styles load to avoid a flash of the wrong theme.
 (() => {
   let theme;
@@ -9,4 +25,10 @@
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
 })();
-</script></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -129,7 +129,7 @@ export function buildMoeFfn3D(ctx: LayerCtx, ln2: AtlasBlock, top: number): FfnR
       z: 0.4,
       size: 0.85,
       weight: 650,
-      color: '#3d6338',
+      color: '#1d5bd6',
       stages: [...mlpStages, sk('moe_experts')],
     })
     expertIds.push(sharedBlk.id)

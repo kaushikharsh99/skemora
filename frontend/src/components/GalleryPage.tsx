@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   GALLERY_CATEGORIES,
   GALLERY_COLLECTIONS,
@@ -103,7 +104,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
       : GALLERY_CATEGORIES.find(c => c.id === category)?.label
 
   return (
-    <main className="gallery-page">
+    <main className="gallery-page" id="main-content">
       <section className="gallery-hero">
         <div className="gallery-hero-inner">
           <div className="gallery-hero-copy">
@@ -115,11 +116,9 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
               Browse curated checkpoints across dense LLMs, sparse MoE, vision backbones, VLMs, diffusion pipelines, audio codecs, and spatial models.
             </p>
             <div className="gallery-inline-stats" aria-label="Catalog coverage">
-              <span><strong>{GALLERY_MODELS.length}</strong> checkpoints</span>
-              <span className="gallery-stat-sep" aria-hidden="true">/</span>
-              <span><strong>18</strong> families</span>
-              <span className="gallery-stat-sep" aria-hidden="true">/</span>
-              <span><strong>268</strong> subfamilies</span>
+              <span className="gallery-stat-item"><strong>{GALLERY_MODELS.length}</strong> checkpoints</span>
+              <span className="gallery-stat-item"><strong>18</strong> families</span>
+              <span className="gallery-stat-item"><strong>268</strong> subfamilies</span>
             </div>
           </div>
 
@@ -129,7 +128,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
               <input
                 type="search"
                 aria-label="Filter model gallery"
-                placeholder="Search models, orgs, or mechanisms"
+                placeholder="Search models, orgs, or mechanisms…"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -152,7 +151,6 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
       </section>
 
       <div className="gallery-content">
-        {/* Simple Curated Collections Strip (1 click filters the grid) */}
         <section className="gallery-collections" aria-label="Curated collections">
           <div className="gallery-section-head">
             <h2>Collections</h2>
@@ -165,7 +163,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
                 Show all models
               </button>
             ) : (
-              <span>Pick a family to focus</span>
+              <span>Collections overlap across {GALLERY_MODELS.length} unique checkpoints</span>
             )}
           </div>
           <div className="gallery-collection-row">
@@ -191,7 +189,6 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
           </div>
         </section>
 
-        {/* Category Pill Bar (single scrollable row on mobile) */}
         <div className="gallery-filter-bar" role="tablist" aria-label="Filter gallery by architecture category">
           {GALLERY_CATEGORIES.map(cat => {
             const active = category === cat.id && !collection
@@ -207,14 +204,20 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
                   setCategory(cat.id)
                 }}
               >
-                <span>{cat.label}</span>
-                <span className="gallery-cat-count">{counts.get(cat.id) ?? 0}</span>
+                {active && (
+                  <motion.span
+                    layoutId="gallery-cat-indicator"
+                    className="tab-slide-bg"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  />
+                )}
+                <span className="tab-slide-label">{cat.label}</span>
+                <span className="tab-slide-label gallery-cat-count">{counts.get(cat.id) ?? 0}</span>
               </button>
             )
           })}
         </div>
 
-        {/* Featured Strip when browsing All with no collection & empty search */}
         {category === 'all' && !collection && !query.trim() && (
           <section className="gallery-section" aria-labelledby="gallery-featured-title">
             <div className="gallery-section-head">
@@ -241,7 +244,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
                       Open 2D
                     </button>
                     <button type="button" className="gallery-open-btn is-subtle" onClick={() => launchModel(m, '3d')}>
-                      3D Atlas <ArrowRightIcon size={12} />
+                      3D Atlas
                     </button>
                   </div>
                 </article>
@@ -250,7 +253,6 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
           </section>
         )}
 
-        {/* Full Filtered Directory (every card shows mechanism summary) */}
         <section className="gallery-section" aria-labelledby="gallery-dir-title">
           <div className="gallery-section-head">
             <h2 id="gallery-dir-title">{dirTitle}</h2>
@@ -258,7 +260,13 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
           </div>
 
           {filtered.length === 0 ? (
-            <div className="gallery-empty">
+            <motion.div
+              key="empty"
+              className="gallery-empty"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16 }}
+            >
               <h3>No matching models in the gallery</h3>
               <p>Try a broader keyword or clear your filter to browse all {GALLERY_MODELS.length} curated checkpoints.</p>
               <button
@@ -272,9 +280,15 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
               >
                 Reset filters
               </button>
-            </div>
+            </motion.div>
           ) : (
-            <div className="gallery-grid">
+            <motion.div
+              key={`${collection ?? 'all'}-${category}-${query.trim()}`}
+              className="gallery-grid"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16 }}
+            >
               {filtered.map(m => (
                 <article key={m.id} className={`gallery-card is-${m.role}`}>
                   <div className="gallery-card-top">
@@ -299,21 +313,20 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
                   </div>
                 </article>
               ))}
-            </div>
+            </motion.div>
           )}
         </section>
 
-        {/* Direct Custom HF Repo Bar */}
         <section className="gallery-custom-bar" aria-label="Open any Hugging Face repository">
           <div className="gallery-custom-copy">
-            <strong>Don&apos;t see your checkpoint?</strong>
+            <strong>Don’t see your checkpoint?</strong>
             <span>Paste any public Hugging Face repo ID or URL to inspect its headers directly.</span>
           </div>
           <form className="gallery-custom-form" onSubmit={submitCustomRepo}>
             <input
               type="text"
               aria-label="Custom Hugging Face repository ID"
-              placeholder="org/model or HF URL"
+              placeholder="org/model or HF URL…"
               value={customRepo}
               onChange={e => {
                 setCustomRepo(e.target.value)
@@ -321,7 +334,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
               }}
             />
             <button type="submit" className="gallery-open-btn">
-              Inspect <ArrowRightIcon size={13} />
+              Inspect
             </button>
           </form>
           {customErr && <p className="gallery-custom-err" role="alert">{customErr}</p>}

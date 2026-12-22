@@ -336,7 +336,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
             ? createImageTexture(reg, blk.gridRows ?? 14, blk.gridCols ?? 14)
             : createPredictionsTexture(reg, blk.predictions ?? [], blk.stream === 'vision' ? 'Top classes' : 'Next token')
       const front = reg.trackMat(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true }))
-      const side = reg.trackMat(new THREE.MeshBasicMaterial({ color: dark ? '#485042' : '#c9cab8', toneMapped: false, transparent: true }))
+      const side = reg.trackMat(new THREE.MeshBasicMaterial({ color: dark ? '#434a58' : '#dcd7cc', toneMapped: false, transparent: true }))
       basic.push(front, side)
       mesh = new THREE.Mesh(unitBox, [side, side, side, side, front, side])
       mesh.scale.set(blk.dx, blk.dy, blk.dz)
@@ -459,7 +459,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
   const dotGeo = reg.trackGeo(new THREE.SphereGeometry(0.28, 14, 10))
   const threads: Thread[] = []
   for (let i = 0; i < 6; i++) {
-    const lm = reg.trackMat(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#3b8c7a' : '#5c6a8e', transparent: true, opacity: 0.78, depthWrite: false, toneMapped: false }))
+    const lm = reg.trackMat(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#0b7285' : '#6d28d9', transparent: true, opacity: 0.78, depthWrite: false, toneMapped: false }))
     const dm = reg.trackMat(new THREE.MeshBasicMaterial({ color: ATLAS_COLORS.agg.base, toneMapped: false }))
     const line = new THREE.Mesh(threadGeo, lm)
     const dot = new THREE.Mesh(dotGeo, dm)
@@ -506,7 +506,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
       col += span
     }
     const lg = reg.trackGeo(new THREE.BufferGeometry().setFromPoints(pts))
-    const lm = reg.trackMat(new THREE.LineBasicMaterial({ color: '#636d57', transparent: true, opacity: 0.7 }))
+    const lm = reg.trackMat(new THREE.LineBasicMaterial({ color: '#5e6574', transparent: true, opacity: 0.7 }))
     root.add(new THREE.LineSegments(lg, lm))
   }
   if (tiles) {
@@ -532,8 +532,8 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
     const lineMat = reg.trackMat(new THREE.LineBasicMaterial({ color: sec.color, transparent: true, opacity: 0.0, depthWrite: false }))
     root.add(new THREE.LineSegments(lg, lineMat))
     const label = new THREE.Group()
-    const title = createTextPlane(reg, sec.title, { height: 1, color: dark ? '#f1efdc' : '#1b2415', weight: 750, align: 'left' })
-    const sub = createTextPlane(reg, sec.subtitle, { height: 0.76, color: dark ? '#b0b19d' : '#4d5744', weight: 500, align: 'left' })
+    const title = createTextPlane(reg, sec.title, { height: 1, color: dark ? '#f0f2f5' : '#14161a', weight: 750, align: 'left' })
+    const sub = createTextPlane(reg, sec.subtitle, { height: 0.76, color: dark ? '#d0d7e2' : '#434a58', weight: 500, align: 'left' })
     const mats: THREE.MeshBasicMaterial[] = []
     if (title) {
       title.position.set(0, 0.45, 0)
@@ -831,7 +831,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     const h = Math.max(260, Math.floor(rect.height))
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h)
-    renderer.setClearColor(document.documentElement.dataset.theme === 'dark' ? '#121810' : STUDIO_BG, 1)
+    renderer.setClearColor(document.documentElement.dataset.theme === 'dark' ? '#0c0d10' : STUDIO_BG, 1)
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.NoToneMapping
     renderer.domElement.style.display = 'block'
@@ -846,7 +846,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       const dark = document.documentElement.dataset.theme === 'dark'
       bg?.dispose()
       bg = makeBackgroundTexture(dark)
-      renderer.setClearColor(dark ? '#121810' : STUDIO_BG, 1)
+      renderer.setClearColor(dark ? '#0c0d10' : STUDIO_BG, 1)
       scene.background = bg
     }
     updateBackground()
@@ -1762,14 +1762,14 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
           height: '100%',
           minHeight: 320,
           padding: 32,
-          background: 'var(--bg-app, #f3f1e2)',
-          color: 'var(--text-main, #1b2415)',
+          background: 'var(--bg-app, #f7f5f0)',
+          color: 'var(--text-main, #14161a)',
           borderRadius: 8,
           textAlign: 'center',
         }}
       >
         <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>WebGL2 3D Context Unavailable</h3>
-        <p style={{ margin: 0, maxWidth: 460, fontSize: 13, color: 'var(--text-muted, #4d5744)' }}>
+        <p style={{ margin: 0, maxWidth: 460, fontSize: 13, color: 'var(--text-muted, #434a58)' }}>
           This browser or headless environment does not expose a WebGL/WebGL2 context. Switch to 2D mode or use Export 3D SVG to inspect the architecture.
         </p>
       </div>
@@ -1895,7 +1895,7 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
                   <div key={`${p.label}-${i}`} className="sg-bar">
                     <span>{p.label}</span>
                     <div>
-                      <i style={{ width: `${Math.round(p.prob * 100)}%`, background: i === 0 ? '#3d6338' : '#939686' }} />
+                      <i style={{ width: `${Math.round(p.prob * 100)}%`, background: i === 0 ? '#1d5bd6' : '#475569' }} />
                     </div>
                     <em>{(p.prob * 100).toFixed(1)}%</em>
                   </div>
@@ -2078,13 +2078,13 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
             justifyContent: 'center',
             padding: 24,
             background: 'var(--bg-surface)',
-            color: 'var(--text-main, #1b2415)',
+            color: 'var(--text-main, #14161a)',
             textAlign: 'center',
             zIndex: 40,
           }}
         >
           <strong style={{ fontSize: 15, marginBottom: 6 }}>WebGL Context Interrupted</strong>
-          <span style={{ fontSize: 12.5, color: 'var(--text-muted, #4d5744)', maxWidth: 420 }}>
+          <span style={{ fontSize: 12.5, color: 'var(--text-muted, #434a58)', maxWidth: 420 }}>
             The GPU context was temporarily lost. Waiting for automatic restoration, or switch to 2D view.
           </span>
         </div>
@@ -2182,12 +2182,12 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         .sg-keys { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
         .sg-keys span { display: inline-flex; align-items: center; gap: 4px; }
         .sg-keys i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
-        .sg-keys .sg-orange { width: 12px; height: 3px; border-radius: 1px; background: #d9923b; }
+        .sg-keys .sg-orange { width: 12px; height: 3px; border-radius: 1px; background: #b45309; }
         .sg-show { position: absolute; top: 12px; left: 12px; z-index: 10; border: 1px solid var(--border-strong); background: var(--bg-surface); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--text-main); cursor: pointer; box-shadow: var(--shadow-sm); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .sg-legend { position: absolute; right: 12px; bottom: 12px; z-index: 8; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; max-width: 560px; padding: 8px 12px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm); font-size: 11px; font-weight: 500; color: var(--text-muted); pointer-events: none; }
         .sg-legend span { display: inline-flex; align-items: center; gap: 6px; }
         .sg-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-        .sg-legend .sg-orange { width: 14px; height: 3px; border-radius: 1px; background: #d9923b; }
+        .sg-legend .sg-orange { width: 14px; height: 3px; border-radius: 1px; background: #b45309; }
         .sg-legend-note { color: var(--text-subtle); font-weight: 400; }
         .scene3d-tooltip { position: absolute; width: 300px; padding: 12px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); color: var(--text-main); pointer-events: none; font-size: 12px; z-index: 30; }
         .st-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
@@ -2310,13 +2310,13 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
   return (
     <svg width={labelW + n * cell + 2} height={n * cell + 40} role="img" aria-label="Attention weights heatmap" style={{ display: 'block' }}>
       {cols.map((c, j) => (
-        <text key={`c${j}`} x={labelW + j * cell + cell / 2} y={12} fontSize={9.5} textAnchor="middle" fill="var(--text-subtle, #636d57)">
+        <text key={`c${j}`} x={labelW + j * cell + cell / 2} y={12} fontSize={9.5} textAnchor="middle" fill="var(--text-subtle, #5e6574)">
           {c.trim().slice(0, 5)}
         </text>
       ))}
       {Array.from({ length: n }, (_, i) => (
         <g key={i}>
-          <text x={labelW - 5} y={20 + i * cell + cell / 2 + 3} fontSize={10} textAnchor="end" fill="var(--text-muted, #485042)" fontWeight={600}>
+          <text x={labelW - 5} y={20 + i * cell + cell / 2 + 3} fontSize={10} textAnchor="end" fill="var(--text-muted, #434a58)" fontWeight={600}>
             {(rows[i] ?? `t${i}`).trim().slice(0, 8)}
           </text>
           {Array.from({ length: n }, (_, j) => {
@@ -2340,7 +2340,7 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
                 width={cell - 1.5}
                 height={cell - 1.5}
                 rx={2}
-                fill={masked ? 'var(--bg-surface-subtle, #e9e6d3)' : `rgba(207, 151, 60, ${0.18 + 0.82 * t})`}
+                fill={masked ? 'var(--bg-surface-subtle, #efece5)' : `rgba(207, 151, 60, ${0.18 + 0.82 * t})`}
                 stroke={masked ? 'var(--border-subtle, #d9dbca)' : 'none'}
               >
                 <title>{`${(rows[i] ?? `t${i}`).trim()} -> ${(cols[j] ?? `t${j}`).trim()}: ${masked ? 'masked' : w.toFixed(3)}`}</title>

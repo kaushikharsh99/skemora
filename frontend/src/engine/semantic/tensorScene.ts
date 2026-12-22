@@ -57,11 +57,11 @@ type Point = [number, number, number]
 type Projected = { x: number; y: number; depth: number }
 
 const ROLE_COLORS: Record<TensorRole, [string, string, string]> = {
-  weights: ['#a4bda0', '#3d6338', '#264222'],
-  activation: ['#9accc0', '#3b8c7a', '#1f5e50'],
-  aggregate: ['#ead1a1', '#cf973c', '#8f6118'],
-  vision: ['#b3bdd4', '#5c6a8e', '#3b4766'],
-  adapter: ['#ddb5a8', '#b36b58', '#804435'],
+  weights: ['#a4bda0', '#1d5bd6', '#143d91'],
+  activation: ['#9accc0', '#0b7285', '#074c59'],
+  aggregate: ['#ead1a1', '#b45309', '#7a3806'],
+  vision: ['#b3bdd4', '#6d28d9', '#491a94'],
+  adapter: ['#ddb5a8', '#be123c', '#830c29'],
 }
 
 const WEIGHT_KINDS = new Set([
@@ -1074,26 +1074,26 @@ const sceneStyles = `
   #tensor-scene .surface { fill: transparent; }
   #tensor-scene .connection { stroke: #789491; stroke-width: 2.8; fill: none; opacity: 0.72; pointer-events: none; }
   #tensor-scene .residual-connection { stroke-dasharray: 5 5; opacity: 0.65; }
-  #tensor-scene .connection-selected { stroke: #3b8c7a; stroke-width: 4.5; opacity: 1; }
+  #tensor-scene .connection-selected { stroke: #0b7285; stroke-width: 4.5; opacity: 1; }
   #tensor-scene .layer-ghost-slab { fill: #c1c5b2; stroke: #7d856f; stroke-width: 1.2; pointer-events: none; }
   #tensor-scene .tensor-volume, #tensor-scene .orbit-label-chip { cursor: pointer; }
   #tensor-scene .tensor-volume.is-dimmed, #tensor-scene .tensor-label-leader.is-dimmed { opacity: 0.34; }
-  #tensor-scene .orbit-label-chip.is-dimmed rect { fill: #fbfaf0; stroke: #c9cab8; fill-opacity: 0.94; }
-  #tensor-scene .orbit-label-chip.is-dimmed text { fill: #4d5744; }
+  #tensor-scene .orbit-label-chip.is-dimmed rect { fill: #ffffff; stroke: #dcd7cc; fill-opacity: 0.94; }
+  #tensor-scene .orbit-label-chip.is-dimmed text { fill: #434a58; }
   #tensor-scene .tensor-face { stroke: #3a4533; stroke-width: 1.3; stroke-linejoin: round; }
   #tensor-scene .tensor-volume:is(:hover, :focus-visible, .node-selected) .tensor-face { stroke: #0b6e64; stroke-width: 3; }
   #tensor-scene .tensor-volume:focus-visible { outline: none; }
   #tensor-scene .tensor-cell { stroke: #fff; opacity: .5; stroke-width: .75; pointer-events: none; }
-  #tensor-scene .tensor-cell-major { stroke: #cf973c; opacity: .72; stroke-width: 1.15; pointer-events: none; }
-  #tensor-scene .tensor-head-slice { stroke: #1b2415; opacity: .35; stroke-width: .9; stroke-dasharray: 3 2; pointer-events: none; }
+  #tensor-scene .tensor-cell-major { stroke: #b45309; opacity: .72; stroke-width: 1.15; pointer-events: none; }
+  #tensor-scene .tensor-head-slice { stroke: #14161a; opacity: .35; stroke-width: .9; stroke-dasharray: 3 2; pointer-events: none; }
   #tensor-scene .tensor-moe-active-slice { stroke: #0b6e64; opacity: .85; stroke-width: 1.4; pointer-events: none; }
   #tensor-scene .mask-cell-active { fill: rgba(16, 185, 129, 0.38); stroke: rgba(255, 255, 255, 0.45); stroke-width: 0.6; pointer-events: none; }
   #tensor-scene .mask-cell-masked { fill: rgba(15, 23, 42, 0.32); stroke: rgba(255, 255, 255, 0.2); stroke-width: 0.5; pointer-events: none; }
-  #tensor-scene .norm-stat-strip { fill: #cf973c; stroke: #8f6118; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
-  #tensor-scene .dim-calliper-line { stroke: #1b2415; stroke-width: 1.3; stroke-dasharray: 2 2; pointer-events: none; }
-  #tensor-scene .dim-calliper-text { fill: #1b2415; font-family: ui-monospace, monospace; paint-order: stroke; stroke: rgba(255, 255, 255, 0.94); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+  #tensor-scene .norm-stat-strip { fill: #b45309; stroke: #7a3806; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
+  #tensor-scene .dim-calliper-line { stroke: #14161a; stroke-width: 1.3; stroke-dasharray: 2 2; pointer-events: none; }
+  #tensor-scene .dim-calliper-text { fill: #14161a; font-family: ui-monospace, monospace; paint-order: stroke; stroke: rgba(255, 255, 255, 0.94); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
   #tensor-scene .tensor-label-leader { stroke: #7d856f; stroke-width: 1.4; pointer-events: none; }
-  #tensor-scene .orbit-label-chip rect { fill: #fbfaf0; stroke: #c9cab8; }
+  #tensor-scene .orbit-label-chip rect { fill: #ffffff; stroke: #dcd7cc; }
   #tensor-scene .orbit-label-chip:is(:hover, .is-selected) rect { fill: #e0f5ef; stroke: #0b6e64; stroke-width: 2; }
-  #tensor-scene .orbit-label-chip text { fill: #1b2415; font-family: system-ui, sans-serif; }
+  #tensor-scene .orbit-label-chip text { fill: #14161a; font-family: system-ui, sans-serif; }
 `

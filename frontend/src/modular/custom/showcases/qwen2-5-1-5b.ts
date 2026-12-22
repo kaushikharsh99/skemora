@@ -15,7 +15,7 @@ const QWEN25_15B_SHOWCASE: CustomShowcaseRecord = {
     'Biased Q/K/V projections (attention_bias=true, o_proj_bias=false) improve small-model calibration',
     '6:1 Grouped-Query Attention + 1M RoPE base supports 32K+ context with minimal KV cache',
   ],
-  accentColor: '#3d6338',
+  accentColor: '#1d5bd6',
   liveExplanationFocus:
     'Traces Qwen2.5 asymmetric QKV biases, SwiGLU gating, and tied vs untied vocabulary projection.',
 }

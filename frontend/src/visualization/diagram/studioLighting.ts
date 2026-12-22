@@ -121,7 +121,7 @@ export function studioBackdrop(reg: ResourceRegistry, blocks: AtlasBlock[], dark
   canvas.width = Math.ceil(width * scale)
   canvas.height = Math.ceil(height * scale)
   ctx.scale(scale, scale)
-  ctx.fillStyle = dark ? '#080c07' : '#1b2415'
+  ctx.fillStyle = dark ? '#0a0705' : '#14161a'
   ctx.filter = `blur(${7 * scale}px)`
   // Overlapping projections should read as a single shadow, even for hundreds of layers.
   ctx.beginPath()

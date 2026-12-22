@@ -104,7 +104,7 @@ export function narrateSsmStage(
       body: [
         stage.subtitle || `Recurrent state update compresses past context into fixed-size memory per channel (H=${detected.hiddenSize}).`,
       ],
-      legend: [{ role: 'act', text: 'Green recurrent hidden state flowing in linear O(S) time.' }],
+      legend: [{ role: 'act', text: 'Cyan recurrent hidden state flowing in linear O(S) time.' }],
     }
   }
   return null

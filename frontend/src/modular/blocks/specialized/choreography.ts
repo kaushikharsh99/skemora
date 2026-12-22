@@ -13,7 +13,7 @@ export const SPECIALIZED_BLUEPRINTS: Record<SpecializedBlueprintKind, SubStepBlu
       ],
       legend: [
         { role: 'adapter', text: 'Pink glowing message packets flowing across graph edges.' },
-        { role: 'act', text: 'Green node states updated by neighborhood connectivity.' },
+        { role: 'act', text: 'Cyan node states updated by neighborhood connectivity.' },
       ],
       analogy: 'Like neighbors passing status notes across streets connected on a city map.',
       formula: () => 'm_{j->i}^(l) = MLP_msg(h_i^(l), h_j^(l), e_{ij})',
@@ -147,7 +147,7 @@ export const SPECIALIZED_BLUEPRINTS: Record<SpecializedBlueprintKind, SubStepBlu
       body: () => [
         'GEGLU or ReGLU point-wise MLPs refine mixed column representations per row while residual connections preserve raw calibrated feature magnitudes.',
       ],
-      legend: [{ role: 'act', text: 'Green refined tabular feature embeddings per row.' }],
+      legend: [{ role: 'act', text: 'Cyan refined tabular feature embeddings per row.' }],
       formula: () => 'T_out = T_attn + FFN_GEGLU(LayerNorm(T_attn))',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -192,7 +192,7 @@ export const SPECIALIZED_BLUEPRINTS: Record<SpecializedBlueprintKind, SubStepBlu
         `${node.summary}`,
         'Conditioned on candidate action a_t, the recurrent/transformer dynamics transition predicts future states z_{t+k} inside latent space without rendering pixels at every step.',
       ],
-      legend: [{ role: 'act', text: 'Green imagined trajectory of latent states across horizon H.' }],
+      legend: [{ role: 'act', text: 'Cyan imagined trajectory of latent states across horizon H.' }],
       analogy: 'Like mentally simulating several chess moves ahead in your head before moving a piece.',
       formula: node => node.formula,
       shape: node => node.shapeStr,
@@ -285,7 +285,7 @@ export const SPECIALIZED_BLUEPRINTS: Record<SpecializedBlueprintKind, SubStepBlu
         `${node.summary}`,
         'Alpha-blended ray marching or differentiable 3D Gaussian splatting projects 3D scene parameters onto target camera rays cleanly.',
       ],
-      legend: [{ role: 'act', text: 'Green rendered projections / 3D geometric attributes.' }],
+      legend: [{ role: 'act', text: 'Cyan rendered projections / 3D geometric attributes.' }],
       formula: node => node.formula,
       shape: node => node.shapeStr,
       role: 'output',
@@ -334,7 +334,7 @@ export const SPECIALIZED_BLUEPRINTS: Record<SpecializedBlueprintKind, SubStepBlu
       body: () => [
         'Operator residuals preserve divergence/energy bounds or SE(3) rotation/translation equivariance before advancing the continuous-time physical rollout.',
       ],
-      legend: [{ role: 'act', text: 'Green physically consistent field update respecting domain invariants.' }],
+      legend: [{ role: 'act', text: 'Cyan physically consistent field update respecting domain invariants.' }],
       formula: () => 'u_{l+1} = sigma(W * u_l + K_op(u_l)) + ConserveResidual(u_l)',
       shape: node => node.shapeStr,
       role: 'aggregate',
@@ -376,7 +376,7 @@ export function narrateSpecializedStage(
     ],
     legend: [
       { role: 'agg', text: 'Amber domain-specific structural operator or threshold metric.' },
-      { role: 'act', text: 'Green transformed domain state tensor.' },
+      { role: 'act', text: 'Cyan transformed domain state tensor.' },
     ],
   }
 }

@@ -316,7 +316,7 @@ export function buildComposableAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasL
       `edge_${e.from}_${e.to}`,
       [src.x, src.y - src.dy / 2 - 0.3],
       [dst.x, dst.y + dst.dy / 2 + 0.3],
-      e.dashed ? '#848b78' : '#1b2415',
+      e.dashed ? '#475569' : '#14161a',
       [`flow_${e.to}`],
       1.1
     )

@@ -372,14 +372,14 @@ export function renderSemanticDiagram(
           g.raw(
             `<path d="M ${exitX} ${srcMidY} L ${leftMarginX + cr} ${srcMidY} Q ${leftMarginX} ${srcMidY} ${leftMarginX} ${srcMidY + cr} L ${leftMarginX} ${corridorY - cr} Q ${leftMarginX} ${corridorY} ${leftMarginX + cr} ${corridorY} L ${rightLaneX - cr} ${corridorY} Q ${rightLaneX} ${corridorY} ${rightLaneX} ${corridorY + signY * cr} L ${rightLaneX} ${insetMidY - signY * cr} Q ${rightLaneX} ${insetMidY} ${rightLaneX + cr} ${insetMidY} L ${inset.x} ${insetMidY}" class="leader" fill="none" stroke-dasharray="6 5" />`
           )
-          g.raw(`<circle cx="${exitX}" cy="${srcMidY}" r="3.5" fill="#636d57" />`)
+          g.raw(`<circle cx="${exitX}" cy="${srcMidY}" r="3.5" fill="#5e6574" />`)
         } else {
           const gutterX = 445 + idx * 18
           const signY = insetMidY < corridorY ? -1 : 1
           g.raw(
             `<path d="M ${inset.sourceX} ${srcMidY} L ${gutterX - cr} ${srcMidY} Q ${gutterX} ${srcMidY} ${gutterX} ${srcMidY + cr} L ${gutterX} ${corridorY - cr} Q ${gutterX} ${corridorY} ${gutterX + cr} ${corridorY} L ${rightLaneX - cr} ${corridorY} Q ${rightLaneX} ${corridorY} ${rightLaneX} ${corridorY + signY * cr} L ${rightLaneX} ${insetMidY - signY * cr} Q ${rightLaneX} ${insetMidY} ${rightLaneX + cr} ${insetMidY} L ${inset.x} ${insetMidY}" class="leader" fill="none" stroke-dasharray="6 5" />`
           )
-          g.raw(`<circle cx="${inset.sourceX}" cy="${srcMidY}" r="3.5" fill="#636d57" />`)
+          g.raw(`<circle cx="${inset.sourceX}" cy="${srcMidY}" r="3.5" fill="#5e6574" />`)
         }
         g.raw(`<circle cx="${inset.x}" cy="${insetMidY}" r="3.5" fill="${accent}" />`)
       } else {
@@ -400,7 +400,7 @@ export function renderSemanticDiagram(
           g.raw(
             `<path d="M ${srcNode.cx} ${srcNode.topY} L ${srcNode.cx} ${corridorY + cr} Q ${srcNode.cx} ${corridorY} ${srcNode.cx + cr} ${corridorY} L ${laneX - cr} ${corridorY} Q ${laneX} ${corridorY} ${laneX} ${corridorY + signY * cr} L ${laneX} ${insetMidY - signY * cr} Q ${laneX} ${insetMidY} ${laneX + cr} ${insetMidY} L ${inset.x} ${insetMidY}" class="leader" fill="none" stroke-dasharray="6 5" />`
           )
-          g.raw(`<circle cx="${srcNode.cx}" cy="${srcNode.topY}" r="3.5" fill="#636d57" />`)
+          g.raw(`<circle cx="${srcNode.cx}" cy="${srcNode.topY}" r="3.5" fill="#5e6574" />`)
           g.raw(`<circle cx="${inset.x}" cy="${insetMidY}" r="3.5" fill="${accent}" />`)
         } else if (Boolean(spec.subfamilyGraph) && Math.abs(insetMidY - srcMidY) > 130) {
           // Route vertically offset stacked composable insets along non-crossing gutter lanes
@@ -411,7 +411,7 @@ export function renderSemanticDiagram(
           g.raw(
             `<path d="M ${inset.sourceX} ${srcMidY} L ${laneX - cr} ${srcMidY} Q ${laneX} ${srcMidY} ${laneX} ${srcMidY + signY * cr} L ${laneX} ${insetMidY - signY * cr} Q ${laneX} ${insetMidY} ${laneX + cr} ${insetMidY} L ${inset.x} ${insetMidY}" class="leader" fill="none" stroke-dasharray="6 5" />`
           )
-          g.raw(`<circle cx="${inset.sourceX}" cy="${srcMidY}" r="3.5" fill="#636d57" />`)
+          g.raw(`<circle cx="${inset.sourceX}" cy="${srcMidY}" r="3.5" fill="#5e6574" />`)
           g.raw(`<circle cx="${inset.x}" cy="${insetMidY}" r="3.5" fill="${accent}" />`)
         } else {
           g.raw(
@@ -1032,39 +1032,39 @@ function drawMoeInset(g: SVG, s: ArchSpec, startX: number, startY: number): void
 
 function workspaceStyles(id: string, accent: string): string {
   const lineAccentForWs = (a: string) => (a === '#000000' ? 'var(--border-strong, #8c907f)' : a)
-  const actFill = pillTint(accent, 0.09, '#e4ede1')
-  const actStroke = pillTint(accent, 0.48, '#5a6350')
-  const routerFill = pillTint(accent, 0.09, '#eaece0')
+  const actFill = pillTint(accent, 0.09, '#e6eefc')
+  const actStroke = pillTint(accent, 0.48, '#5a6375')
+  const routerFill = pillTint(accent, 0.09, '#f0e6d8')
   return `
     #${id} .surface { fill: transparent; }
-    #${id} .outer { fill: var(--bg-surface, #fbfaf0); stroke: var(--border-strong, #b8baa8); stroke-width: 1.5; }
-    #${id} .blockc { fill: var(--bg-surface-subtle, #e9e6d3); stroke: var(--border-strong, #b8baa8); stroke-width: 1.5; }
-    #${id} .visionouter { fill: var(--bg-app, #f3f1e2); stroke: var(--border-strong, #b8baa8); stroke-width: 1.5; }
-    #${id} .visionblockc { fill: light-dark(#e9ecf2, #1b222e); stroke: light-dark(#b4bcd0, #3b4766); stroke-width: 1.5; }
-    #${id} .pill, #${id} .plusc { stroke: var(--border-strong, #9a9e8b); stroke-width: 1.5; }
-    #${id} .pill-norm { fill: var(--bg-surface-subtle, #e9e6d3); stroke: var(--border-strong, #9a9e8b); stroke-width: 1.5; }
-    #${id} .pill-act { fill: light-dark(${actFill}, #1d261a); stroke: ${actStroke}; stroke-width: 1.5; }
-    #${id} .pill-attn-core { fill: light-dark(#e4ede1, #1d2d1a); stroke: light-dark(#5b8255, #6c9a64); stroke-width: 1.5; }
-    #${id} .pill-rope { fill: var(--bg-app, #f3f1e2); stroke: var(--border-strong, #9a9e8b); stroke-width: 1.5; }
-    #${id} .pill-adapter { fill: light-dark(#f4e6e2, #2e1d18); stroke: light-dark(#c79687, #804435); stroke-width: 1.5; }
-    #${id} .pill-router { fill: light-dark(${routerFill}, #21291e); stroke: light-dark(#7d9978, #5c7d57); stroke-width: 1.5; }
-    #${id} .brace { stroke: var(--text-muted, #4a5340); stroke-width: 2; fill: none; stroke-linecap: round; }
-    #${id} .attnbox { fill: #264222; stroke: light-dark(#264222, #7aa874); }
-    #${id} .visionbox { fill: #3b4766; stroke: light-dark(#3b4766, #93a4cc); }
-    #${id} .crossattnbox { fill: #1f5e50; stroke: light-dark(#1f5e50, #78baa9); }
-    #${id} .projectorbox { fill: light-dark(#f4e6e2, #2e1d18); stroke: light-dark(#b36b58, #8a5142); stroke-width: 1.5; }
-    #${id} .fusionbox { fill: light-dark(#e0f0ec, #152b26); stroke: light-dark(#3b8c7a, #327566); stroke-width: 1.5; }
-    #${id} .moepill { fill: var(--bg-surface-subtle, #e4e2cf); stroke: var(--border-strong, #9a9e8b); stroke-width: 1.5; }
-    #${id} .router { fill: #264222; stroke: light-dark(#264222, #7aa874); }
-    #${id} .inset, #${id} .inset-accent { fill: var(--bg-surface, #fbfaf0); stroke: ${lineAccentForWs(accent)}; stroke-width: 2; stroke-dasharray: 4 5; stroke-linecap: round; }
-    #${id} .flow { stroke: var(--text-muted, #4a5340); pointer-events: none; }
-    #${id} .flow-dashed { stroke: var(--text-subtle, #636d57); stroke-width: 1.8; stroke-dasharray: 6 5; fill: none; pointer-events: none; }
-    #${id} .flowhead { fill: var(--text-muted, #4a5340); pointer-events: none; }
-    #${id} .leader { stroke: var(--text-subtle, #636d57); stroke-width: 1.5; pointer-events: none; }
+    #${id} .outer { fill: var(--bg-surface, #ffffff); stroke: var(--border-strong, #d0d7e2); stroke-width: 1.5; }
+    #${id} .blockc { fill: var(--bg-surface-subtle, #efece5); stroke: var(--border-strong, #d0d7e2); stroke-width: 1.5; }
+    #${id} .visionouter { fill: var(--bg-app, #f7f5f0); stroke: var(--border-strong, #d0d7e2); stroke-width: 1.5; }
+    #${id} .visionblockc { fill: light-dark(#e9ecf2, #1b222e); stroke: light-dark(#b4bcd0, #491a94); stroke-width: 1.5; }
+    #${id} .pill, #${id} .plusc { stroke: var(--border-strong, #a89988); stroke-width: 1.5; }
+    #${id} .pill-norm { fill: var(--bg-surface-subtle, #efece5); stroke: var(--border-strong, #a89988); stroke-width: 1.5; }
+    #${id} .pill-act { fill: light-dark(${actFill}, #1f222a); stroke: ${actStroke}; stroke-width: 1.5; }
+    #${id} .pill-attn-core { fill: light-dark(#e6eefc, #131f33); stroke: light-dark(#1d5bd6, #5b9aff); stroke-width: 1.5; }
+    #${id} .pill-rope { fill: var(--bg-app, #f7f5f0); stroke: var(--border-strong, #a89988); stroke-width: 1.5; }
+    #${id} .pill-adapter { fill: light-dark(#fce7ec, #2a151b); stroke: light-dark(#cf856b, #830c29); stroke-width: 1.5; }
+    #${id} .pill-router { fill: light-dark(${routerFill}, #261d17); stroke: light-dark(#b88342, #e0a357); stroke-width: 1.5; }
+    #${id} .brace { stroke: var(--text-muted, #434a58); stroke-width: 2; fill: none; stroke-linecap: round; }
+    #${id} .attnbox { fill: #143d91; stroke: light-dark(#143d91, #5b9aff); }
+    #${id} .visionbox { fill: #491a94; stroke: light-dark(#491a94, #93a4cc); }
+    #${id} .crossattnbox { fill: #074c59; stroke: light-dark(#074c59, #78baa9); }
+    #${id} .projectorbox { fill: light-dark(#fce7ec, #2a151b); stroke: light-dark(#be123c, #fb7185); stroke-width: 1.5; }
+    #${id} .fusionbox { fill: light-dark(#e2f3f6, #0f282f); stroke: light-dark(#0b7285, #38d3e8); stroke-width: 1.5; }
+    #${id} .moepill { fill: var(--bg-surface-subtle, #efece5); stroke: var(--border-strong, #a89988); stroke-width: 1.5; }
+    #${id} .router { fill: #143d91; stroke: light-dark(#143d91, #5b9aff); }
+    #${id} .inset, #${id} .inset-accent { fill: var(--bg-surface, #ffffff); stroke: ${lineAccentForWs(accent)}; stroke-width: 2; stroke-dasharray: 4 5; stroke-linecap: round; }
+    #${id} .flow { stroke: var(--text-muted, #434a58); pointer-events: none; }
+    #${id} .flow-dashed { stroke: var(--text-subtle, #5e6574); stroke-width: 1.8; stroke-dasharray: 6 5; fill: none; pointer-events: none; }
+    #${id} .flowhead { fill: var(--text-muted, #434a58); pointer-events: none; }
+    #${id} .leader { stroke: var(--text-subtle, #5e6574); stroke-width: 1.5; pointer-events: none; }
     #${id} .interactive-node { cursor: pointer; }
     #${id} .interactive-node:focus-visible { outline: none; }
     #${id} .interactive-node:is(:hover, :focus-visible, .node-selected) > :is(rect, circle) {
-      stroke: light-dark(#2d4a1d, #cdd8a7); stroke-width: 3.5;
+      stroke: light-dark(#14161a, #f5a623); stroke-width: 3.5;
     }
   `
 }

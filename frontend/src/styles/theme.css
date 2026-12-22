@@ -1,147 +1,146 @@
 /* =========================================================================
-   Skemora Universal Design System — Archival Paper & Moss Field
-   Guided by heydamir/unslop (CC BY 4.0) + warm-horizon depth poster palette.
-   Studio 2D/3D canvas keeps exact ATLAS_COLORS semantics (atlas/core.ts).
+   Skemora Universal Design System — "Tungsten Optical Observatory"
+   Single semantic token layer driving DOM UI, 2D SVG, 3D WebGL, legends,
+   badges, and walkthrough text.
+   Darkroom Graphite (#0C0D10) + Architectural Warm Paper (#F7F5F0).
+   Zero olive green. Zero muddy sepia dark mode.
    ========================================================================= */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  /* Typography — Bricolage Grotesque display, IBM Plex Sans UI, IBM Plex Mono meta */
-  --font-display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Typography — Inter UI/display, Instrument Serif italic cadence, IBM Plex Mono telemetry */
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-serif-italic: "Instrument Serif", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Light Surfaces — Warm Archival Paper & Moss Horizon */
-  --bg-app: #f3f1e2;
-  --bg-surface: #fbfaf0;
-  --bg-surface-elevated: #ffffff;
-  --bg-surface-subtle: #e9e6d3;
-  --bg-grid-dot: #d0ccb3;
-  --bg-glass: rgba(243, 241, 226, 0.9);
+  /* Semantic Observatory Surfaces (Architectural Warm Paper in Light Mode) */
+  --surface-0: #F7F5F0;
+  --surface-1: #FFFFFF;
+  --surface-2: #EFECE5;
+  --surface-3: #E5E0D6;
 
-  /* Poster Field Tokens (hero meadow & CRT light) */
-  --field-sky: #f2f0d4;
-  --field-crest: #6b8034;
-  --field-mid: #3f551e;
-  --field-deep: #1d2d11;
-  --field-shadow: #111c0a;
-  --field-ink: #f3f1d8;
-  --field-ink-muted: rgba(243, 241, 216, 0.72);
-  --field-crt: #f6f2cd;
+  /* Hairlines & Calibration Borders */
+  --border-subtle: rgba(20, 22, 26, 0.11);
+  --border-strong: rgba(20, 22, 26, 0.22);
+  --border-warm: rgba(180, 83, 9, 0.30);
 
-  /* Quiet Atmospheric Chamber */
-  --bg-chamber: #131c0e;
-  --bg-chamber-surface: #182312;
-  --bg-chamber-elevated: #202e19;
-  --bg-chamber-dot: #2b3c22;
-  --border-chamber: rgba(243, 241, 216, 0.1);
-  --border-chamber-strong: rgba(243, 241, 216, 0.2);
-  --text-chamber-main: #f3f1d8;
-  --text-chamber-muted: #c2c4ab;
-  --text-chamber-subtle: #8f9478;
+  /* Optical Ink Hierarchy */
+  --ink-display: #14161A;
+  --ink-primary: #14161A;
+  --ink-secondary: #434A58;
+  --ink-muted: #5E6574;
+  --ink-rule: #7A8190;
 
-  /* Hairline Borders (6-10% ink opacity) */
-  --border-subtle: rgba(27, 36, 21, 0.1);
-  --border-strong: rgba(27, 36, 21, 0.2);
+  /* Primary Actions */
+  --accent-cta: #14161A;
+  --accent-cta-hover: #282C35;
+  --accent-cta-ink: #FFFFFF;
+  --accent-bone: #FFFFFF;
+  --accent-bone-ink: #14161A;
+  --accent-tungsten: #B45309;
+  --accent-tungsten-soft: rgba(180, 83, 9, 0.11);
 
-  /* Three Text Roles — Primary, Secondary, Muted */
-  --text-main: #1b2415;
-  --text-muted: #4a5340;
-  --text-subtle: #636d57;
+  /* Unified 6-Role Semantic Tensor Taxonomy (Light — Sunlit Monograph) */
+  --tensor-weight: #1D5BD6;
+  --tensor-weight-deep: #143D91;
+  --tensor-weight-tint: #E6EEFC;
+  --tensor-weight-ink: #14161A;
 
-  /* Single Chrome Accent — Deep Moss Green (9.6:1 contrast with cream text) */
-  --ui-primary: #2d4a1d;
-  --ui-primary-hover: #3a5c26;
-  --ui-primary-soft: #e4e8d4;
-  --ui-primary-border: rgba(45, 74, 29, 0.26);
-  --ui-primary-ink: #233b16;
-  --ui-on-primary: #f5f3e2;
-  --ui-primary-lip: #1d3212;
+  --tensor-act: #0B7285;
+  --tensor-act-deep: #074C59;
+  --tensor-act-tint: #E2F3F6;
+  --tensor-act-ink: #14161A;
 
-  /* Legacy alias support mapped quietly into the moss/tensor system */
-  --toy-gold: #cf973c;
-  --toy-gold-deep: #8f6118;
-  --toy-coral: #b36b58;
-  --toy-coral-deep: #804435;
-  --toy-mint: #3b8c7a;
-  --toy-mint-deep: #1f5e50;
-  --toy-violet: #5c6a8e;
-  --toy-violet-deep: #3b4766;
-  --toy-cobalt: #3d6338;
-  --toy-cobalt-deep: #264222;
-  --toy-tangerine: #cf973c;
-  --toy-tangerine-deep: #8f6118;
+  --tensor-agg: #B45309;
+  --tensor-agg-deep: #7A3806;
+  --tensor-agg-tint: #FDF0DE;
+  --tensor-agg-ink: #14161A;
+
+  --tensor-vision: #6D28D9;
+  --tensor-vision-deep: #491A94;
+  --tensor-vision-tint: #EFE9FC;
+  --tensor-vision-ink: #14161A;
+
+  --tensor-adapter: #BE123C;
+  --tensor-adapter-deep: #830C29;
+  --tensor-adapter-tint: #FCE7EC;
+  --tensor-adapter-ink: #14161A;
+
+  --tensor-io: #475569;
+  --tensor-io-deep: #2C3644;
+  --tensor-io-tint: #EBF0F5;
+  --tensor-io-ink: #14161A;
+
+  /* Backwards-compatible functional aliases */
+  --bg-app: var(--surface-0);
+  --bg-surface: var(--surface-1);
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-subtle: var(--surface-2);
+  --bg-grid-dot: #CFCAC0;
+  --bg-glass: rgba(247, 245, 240, 0.88);
+
+  --bg-chamber: #0C0D10;
+  --bg-chamber-surface: #13161C;
+  --bg-chamber-elevated: #1B1F28;
+  --bg-chamber-dot: #262C38;
+  --border-chamber: rgba(255, 255, 255, 0.09);
+  --border-chamber-strong: rgba(255, 255, 255, 0.18);
+  --text-chamber-main: #F0F2F5;
+  --text-chamber-muted: #D0D7E2;
+  --text-chamber-subtle: #B0BCCC;
+
+  --text-main: var(--ink-primary);
+  --text-muted: var(--ink-secondary);
+  --text-subtle: var(--ink-muted);
+
+  --ui-primary: var(--accent-cta);
+  --ui-primary-hover: var(--accent-cta-hover);
+  --ui-primary-soft: rgba(180, 83, 9, 0.10);
+  --ui-primary-border: var(--border-warm);
+  --ui-primary-ink: #92400E;
+  --ui-on-primary: var(--accent-cta-ink);
+  --ui-primary-lip: #0C0D10;
 
   --accent-primary: var(--ui-primary);
   --accent-primary-hover: var(--ui-primary-hover);
   --accent-primary-subtle: var(--ui-primary-soft);
   --on-primary: var(--ui-on-primary);
   --brand: var(--ui-primary);
-  --brand-accent: #2d4a1d;
+  --brand-accent: var(--accent-tungsten);
   --brand-strong: var(--ui-primary-ink);
   --brand-soft: var(--ui-primary-soft);
 
-  /* 6 Semantic Tensor Role Tokens (1:1 with atlas/core.ts — botanical mineral palette) */
-  --tensor-weight: #3d6338;
-  --tensor-weight-deep: #264222;
-  --tensor-weight-tint: #e4ede1;
-  --tensor-weight-ink: #244020;
+  --accent-coral: #BE123C;
+  --accent-purple: #6D28D9;
+  --accent-green: #0B7285;
+  --accent-amber: #B45309;
 
-  --tensor-act: #3b8c7a;
-  --tensor-act-deep: #1f5e50;
-  --tensor-act-tint: #e0f0ec;
-  --tensor-act-ink: #175245;
-
-  --tensor-agg: #cf973c;
-  --tensor-agg-deep: #8f6118;
-  --tensor-agg-tint: #f6edd9;
-  --tensor-agg-ink: #70490f;
-
-  --tensor-vision: #5c6a8e;
-  --tensor-vision-deep: #3b4766;
-  --tensor-vision-tint: #e5e9f2;
-  --tensor-vision-ink: #323e5c;
-
-  --tensor-adapter: #b36b58;
-  --tensor-adapter-deep: #804435;
-  --tensor-adapter-tint: #f4e6e2;
-  --tensor-adapter-ink: #6e382b;
-
-  --tensor-io: #939686;
-  --tensor-io-deep: #636658;
-  --tensor-io-tint: #ecebe2;
-  --tensor-io-ink: #3d4035;
-
-  --accent-coral: #a35a12;
-  --accent-purple: #5c6a8e;
-  --accent-green: #0a6b56;
-  --accent-amber: #a35a12;
-
-  /* Nested Radius Scale (unslop: controls 8-10, cards 12-16, panels 16-20) */
+  /* Hardware Geometry Radii */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
   --radius-pill: 9999px;
 
-  /* Quiet Neutral Elevation (zero colored glows or heavy extruded lips) */
-  --shadow-sm: 0 1px 2px rgba(20, 26, 16, 0.05);
-  --shadow-md: 0 4px 12px rgba(20, 26, 16, 0.06);
-  --shadow-lg: 0 12px 32px rgba(20, 26, 16, 0.08);
-  --shadow-block: 0 1px 2px rgba(20, 26, 16, 0.05);
-  --shadow-frame: 0 16px 48px rgba(17, 28, 10, 0.14), 0 0 0 1px var(--border-subtle);
-  --shadow-chamber-block: 0 10px 28px rgba(0, 0, 0, 0.4);
+  /* Precision Elevation */
+  --shadow-sm: 0 1px 2px rgba(20, 22, 26, 0.05);
+  --shadow-md: 0 6px 18px rgba(20, 22, 26, 0.07);
+  --shadow-lg: 0 16px 40px rgba(20, 22, 26, 0.10);
+  --shadow-block: 0 1px 2px rgba(20, 22, 26, 0.05);
+  --shadow-frame: 0 24px 60px rgba(20, 22, 26, 0.12), 0 0 0 1px var(--border-subtle);
+  --shadow-chamber-block: 0 12px 32px rgba(0, 0, 0, 0.55);
 
-  /* Single Easing Curve (unslop) */
+  /* Motion Timing */
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-fast: 150ms;
-  --dur-med: 220ms;
-  --dur-slow: 420ms;
+  --dur-med: 240ms;
+  --dur-slow: 460ms;
 
-  /* 4px Spacing Rhythm */
+  /* 4px Rhythm */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -159,100 +158,183 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Dark Surfaces — Quiet Olive-Graphite Dusk (clear tonal steps) */
-  --bg-app: #0f140e;
-  --bg-surface: #161d14;
-  --bg-surface-elevated: #1f281c;
-  --bg-surface-subtle: #263123;
-  --bg-grid-dot: #2d3829;
-  --bg-glass: rgba(15, 20, 14, 0.9);
+  /* Darkroom Graphite — Neutral Matte Carbon (ZERO olive, ZERO muddy brown) */
+  --surface-0: #0C0D10;
+  --surface-1: #13161C;
+  --surface-2: #1B1F28;
+  --surface-3: #242936;
 
-  /* Poster Field Tokens (dusk meadow) */
-  --field-sky: #1a2216;
-  --field-crest: #3e521e;
-  --field-mid: #273714;
-  --field-deep: #121c0b;
-  --field-shadow: #0a1006;
-  --field-ink: #f1efdc;
-  --field-ink-muted: rgba(241, 239, 220, 0.72);
-  --field-crt: #f2edc4;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-warm: rgba(242, 169, 59, 0.28);
 
-  --bg-chamber: #0c100b;
-  --bg-chamber-surface: #131811;
-  --bg-chamber-elevated: #1a2017;
-  --bg-chamber-dot: #252d21;
-  --border-chamber: rgba(241, 239, 220, 0.08);
-  --border-chamber-strong: rgba(241, 239, 220, 0.16);
+  --ink-display: #F4EFE6;
+  --ink-primary: #F0F2F5;
+  --ink-secondary: #D0D7E2;
+  --ink-muted: #B0BCCC;
+  --ink-rule: #6B7485;
 
-  /* Hairline Borders (crisp cream ink hairlines) */
-  --border-subtle: rgba(241, 239, 220, 0.1);
-  --border-strong: rgba(241, 239, 220, 0.19);
+  /* Incandescent Tungsten Amber CTA + Warm Bone secondary */
+  --accent-cta: #F2A93B;
+  --accent-cta-hover: #F7BE63;
+  --accent-cta-ink: #0C0D10;
+  --accent-bone: #F4EFE6;
+  --accent-bone-ink: #0C0D10;
+  --accent-tungsten: #F2A93B;
+  --accent-tungsten-soft: rgba(242, 169, 59, 0.14);
 
-  /* Three Text Roles */
-  --text-main: #f1efdc;
-  --text-muted: #b0b19d;
-  --text-subtle: #898a78;
+  /* Unified 6-Role Semantic Tensor Taxonomy (Dark — Luminous Optical Hues) */
+  --tensor-weight: #5B9AFF;
+  --tensor-weight-deep: #2E5CA8;
+  --tensor-weight-tint: rgba(91, 154, 255, 0.16);
+  --tensor-weight-ink: #F0F2F5;
 
-  /* Primary Button — Off-white warm cream on dark with deep olive ink (11.2:1 contrast) */
-  --ui-primary: #d8dab9;
-  --ui-primary-hover: #e7e9cc;
-  --ui-primary-soft: rgba(186, 201, 140, 0.12);
-  --ui-primary-border: rgba(186, 201, 140, 0.28);
-  --ui-primary-ink: #cdd8a7;
-  --ui-on-primary: #141b10;
-  --ui-primary-lip: #141b10;
+  --tensor-act: #38D3E8;
+  --tensor-act-deep: #1A7B8C;
+  --tensor-act-tint: rgba(56, 211, 232, 0.15);
+  --tensor-act-ink: #F0F2F5;
 
-  --accent-primary: var(--ui-primary);
-  --accent-primary-hover: var(--ui-primary-hover);
-  --accent-primary-subtle: var(--ui-primary-soft);
-  --on-primary: var(--ui-on-primary);
-  --brand: var(--ui-primary);
-  --brand-accent: #cdd8a7;
-  --brand-strong: var(--ui-primary-ink);
-  --brand-soft: var(--ui-primary-soft);
+  --tensor-agg: #F5A623;
+  --tensor-agg-deep: #A86E10;
+  --tensor-agg-tint: rgba(245, 166, 35, 0.16);
+  --tensor-agg-ink: #F0F2F5;
 
-  /* Dark-Mode Tensor Role Tints (quiet, muted chrome matching botanical mineral palette) */
-  --tensor-weight-tint: rgba(61, 99, 56, 0.22);
-  --tensor-weight-ink: #b3d4ad;
+  --tensor-vision: #A78BFA;
+  --tensor-vision-deep: #6648B8;
+  --tensor-vision-tint: rgba(167, 139, 250, 0.16);
+  --tensor-vision-ink: #F0F2F5;
 
-  --tensor-act-tint: rgba(59, 140, 122, 0.2);
-  --tensor-act-ink: #9bd6c8;
+  --tensor-adapter: #FB7185;
+  --tensor-adapter-deep: #B03D50;
+  --tensor-adapter-tint: rgba(251, 113, 133, 0.16);
+  --tensor-adapter-ink: #F0F2F5;
 
-  --tensor-agg-tint: rgba(207, 151, 60, 0.2);
-  --tensor-agg-ink: #ebd09d;
+  --tensor-io: #B8C0CC;
+  --tensor-io-deep: #6E7787;
+  --tensor-io-tint: rgba(184, 192, 204, 0.14);
+  --tensor-io-ink: #F0F2F5;
 
-  --tensor-vision-tint: rgba(92, 106, 142, 0.24);
-  --tensor-vision-ink: #b8c4e0;
+  /* Backwards-compatible aliases */
+  --bg-app: var(--surface-0);
+  --bg-surface: var(--surface-1);
+  --bg-surface-elevated: var(--surface-3);
+  --bg-surface-subtle: var(--surface-2);
+  --bg-grid-dot: #262C38;
+  --bg-glass: rgba(12, 13, 16, 0.84);
 
-  --tensor-adapter-tint: rgba(179, 107, 88, 0.22);
-  --tensor-adapter-ink: #e5b7ab;
+  --text-main: var(--ink-primary);
+  --text-muted: var(--ink-secondary);
+  --text-subtle: var(--ink-muted);
 
-  --tensor-io-tint: rgba(147, 150, 134, 0.16);
-  --tensor-io-ink: #cfd1c5;
+  --ui-primary: var(--accent-cta);
+  --ui-primary-hover: var(--accent-cta-hover);
+  --ui-primary-soft: rgba(242, 169, 59, 0.14);
+  --ui-primary-border: rgba(242, 169, 59, 0.34);
+  --ui-primary-ink: #F5B856;
+  --ui-on-primary: var(--accent-cta-ink);
+  --ui-primary-lip: #8A5910;
 
-  --accent-coral: #cf973c;
-  --accent-purple: #9aa7c9;
-  --accent-green: #69b89e;
-  --accent-amber: #cf973c;
+  --accent-coral: #FB7185;
+  --accent-purple: #A78BFA;
+  --accent-green: #38D3E8;
+  --accent-amber: #F5A623;
 
-  /* Dark Depth — Surface Steps + Hairlines Only */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
-  --shadow-block: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-  --shadow-frame: 0 24px 64px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--border-strong);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.44);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.62);
+  --shadow-block: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --shadow-frame: 0 28px 72px rgba(0, 0, 0, 0.68), 0 0 0 1px var(--border-strong);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Browser chrome & selection */
+::selection {
+  background: var(--ui-primary-soft);
+  color: var(--ink-primary);
+}
+
+input,
+textarea {
+  caret-color: var(--accent-tungsten);
 }
 
 :focus-visible {
-  outline: 2px solid var(--ui-primary-ink);
+  outline: 2px solid var(--accent-tungsten);
   outline-offset: 2px;
 }
 
+/* Global theme-aware thin custom scrollbars — ZERO bright white OS scrollbars in Dark Mode */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: light-dark(rgba(20, 22, 26, 0.24), rgba(240, 242, 245, 0.22)) transparent;
+}
+
+html,
+body {
+  background-color: var(--surface-0);
+  color: var(--ink-primary);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: light-dark(#EFECE5, #0C0D10);
+}
+
+::-webkit-scrollbar-thumb {
+  background: light-dark(rgba(20, 22, 26, 0.24), rgba(240, 242, 245, 0.22));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: light-dark(rgba(20, 22, 26, 0.42), rgba(242, 169, 59, 0.55));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Skip link */
+.skip-to-content {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--accent-cta);
+  color: var(--accent-cta-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-140%);
+  transition: transform 160ms var(--ease-snap);
+}
+
+.skip-to-content:focus-visible {
+  transform: translateY(0);
+}
+
+/* Respect reduced motion cleanly */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 120ms !important;
   }
 }

@@ -706,7 +706,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_P: the learned patch projection.' },
-          { role: 'act', text: 'Green patch embeddings, computed patch by patch.' },
+          { role: 'act', text: 'Cyan patch embeddings, computed patch by patch.' },
         ],
       }
     case 'cls_pos_embed':
@@ -732,7 +732,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'agg', text: 'Thin amber strip: the per-token statistics.' },
-          { role: 'act', text: 'Green normalized copy, branching off the residual stream to the left.' },
+          { role: 'act', text: 'Cyan normalized copy, branching off the residual stream to the left.' },
         ],
       }
     }
@@ -746,7 +746,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_Q / W_K / W_V per head, stacked in depth.' },
-          { role: 'act', text: 'Green Q, K, V vectors and attention outputs.' },
+          { role: 'act', text: 'Cyan Q, K, V vectors and attention outputs.' },
           { role: 'agg', text: 'Amber softmax matrices: who looks at whom.' },
         ],
         analogy: 'Like each image patch asking every other patch what it sees and blending the answers it gets back.',
@@ -764,7 +764,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue weight matrix: highlighted row = output feature being computed.' },
-          { role: 'act', text: 'Green input (right) and Q/K/V outputs (middle), filling column by column.' },
+          { role: 'act', text: 'Cyan input (right) and Q/K/V outputs (middle), filling column by column.' },
         ],
       }
     }
@@ -798,7 +798,7 @@ export function narrateVisionTowerStage(
           'Softmax then turns each row into probabilities that add up to 1.',
         ],
         legend: [
-          { role: 'act', text: 'Green T x T score matrix (rows = queries, columns = keys).' },
+          { role: 'act', text: 'Cyan T x T score matrix (rows = queries, columns = keys).' },
           { role: 'agg', text: 'Amber softmax matrix to its left: the attention pattern.' },
         ],
       }
@@ -813,7 +813,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'agg', text: 'Highlighted softmax row = weights for the current token.' },
-          { role: 'act', text: 'Green "Attn @ V" output filling in.' },
+          { role: 'act', text: 'Cyan "Attn @ V" output filling in.' },
         ],
       }
     case 'vision_o_proj':
@@ -825,7 +825,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue W_O output projection.' },
-          { role: 'act', text: 'Green attention output, next to the residual stream.' },
+          { role: 'act', text: 'Cyan attention output, next to the residual stream.' },
         ],
       }
     case 'vision_residual_1':
@@ -857,7 +857,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Wide blue matrices: the up and down projections.' },
-          { role: 'act', text: 'Wide green blocks: the hidden activations (tokens are rows here).' },
+          { role: 'act', text: 'Wide cyan blocks: the hidden activations (tokens are rows here).' },
         ],
       }
     case 'vision_ffn_gate_up':
@@ -870,7 +870,7 @@ export function narrateVisionTowerStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue weight: highlighted column = hidden unit being computed.' },
-          { role: 'act', text: 'Green hidden activations filling row by row (one row per token).' },
+          { role: 'act', text: 'Cyan hidden activations filling row by row (one row per token).' },
         ],
       }
     case 'vision_ffn_down':
@@ -881,7 +881,7 @@ export function narrateVisionTowerStage(
         body: [`The wide hidden vector is multiplied by the down projection, back to ${fmt(Hv)} numbers per token, ready to be added to the residual stream.`],
         legend: [
           { role: 'weight', text: 'Blue down-projection matrix.' },
-          { role: 'act', text: 'Green MLP output next to the residual stream.' },
+          { role: 'act', text: 'Cyan MLP output next to the residual stream.' },
         ],
       }
     case 'vision_global_encoder': {

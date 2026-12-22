@@ -279,7 +279,7 @@ export default function TensorVolume({
         <span>
           {rows} positions × {columns} columns
         </span>
-        <span>Height shows magnitude · teal positive · terracotta negative · translucent plane z = 0</span>
+        <span>Height shows magnitude · cyan positive · coral negative · translucent plane z = 0</span>
       </figcaption>
     </figure>
   )

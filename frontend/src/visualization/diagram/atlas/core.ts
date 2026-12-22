@@ -2,6 +2,7 @@ import type { Box3 } from 'three'
 import type { DetailPreset } from '../../../engine/semantic/types'
 import type { FlowMoeRouting, FlowPrediction, VisionPatchGrid } from '../../../engine/semantic/flowSimulation'
 import type { BlockGraphIR } from '../../../modular/graph/types'
+import { OBSERVATORY_STAGE_PALETTE, TENSOR_ROLES } from '../../../styles/tokens'
 
 /* ------------------------------------------------------------------------------------------------
  * Tensor Atlas: a bbycroft.net/llm-style 3D layout built directly from the model spec.
@@ -23,15 +24,57 @@ export interface RoleStyle {
 }
 
 export const ATLAS_COLORS: Record<AtlasRole, RoleStyle> = {
-  weight: { base: '#3d6338', dark: '#264222', pos: '#e4ede1', neg: '#192b16', tag: '#284724', label: 'Weights (learned)' },
-  act: { base: '#3b8c7a', dark: '#1f5e50', pos: '#e0f0ec', neg: '#10332b', tag: '#1d5b4d', label: 'Activations (per token)' },
-  agg: { base: '#cf973c', dark: '#8f6118', pos: '#f6edd9', neg: '#4d3309', tag: '#7e5413', label: 'Norm / Softmax' },
-  vision: { base: '#5c6a8e', dark: '#3b4766', pos: '#e5e9f2', neg: '#1f2638', tag: '#3a4665', label: 'Vision input' },
-  adapter: { base: '#b36b58', dark: '#804435', pos: '#f4e6e2', neg: '#472219', tag: '#7a3f31', label: 'Projector' },
-  io: { base: '#939686', dark: '#636658', pos: '#f0efe7', neg: '#24261f', tag: '#474a3e', label: 'Tokens / IO' },
+  weight: {
+    base: TENSOR_ROLES.weight.color.light,
+    dark: TENSOR_ROLES.weight.deep.light,
+    pos: TENSOR_ROLES.weight.tint.light,
+    neg: TENSOR_ROLES.weight.neg.light,
+    tag: TENSOR_ROLES.weight.tag.light,
+    label: TENSOR_ROLES.weight.label,
+  },
+  act: {
+    base: TENSOR_ROLES.act.color.light,
+    dark: TENSOR_ROLES.act.deep.light,
+    pos: TENSOR_ROLES.act.tint.light,
+    neg: TENSOR_ROLES.act.neg.light,
+    tag: TENSOR_ROLES.act.tag.light,
+    label: TENSOR_ROLES.act.label,
+  },
+  agg: {
+    base: TENSOR_ROLES.agg.color.light,
+    dark: TENSOR_ROLES.agg.deep.light,
+    pos: TENSOR_ROLES.agg.tint.light,
+    neg: TENSOR_ROLES.agg.neg.light,
+    tag: TENSOR_ROLES.agg.tag.light,
+    label: TENSOR_ROLES.agg.label,
+  },
+  vision: {
+    base: TENSOR_ROLES.vision.color.light,
+    dark: TENSOR_ROLES.vision.deep.light,
+    pos: TENSOR_ROLES.vision.tint.light,
+    neg: TENSOR_ROLES.vision.neg.light,
+    tag: TENSOR_ROLES.vision.tag.light,
+    label: TENSOR_ROLES.vision.label,
+  },
+  adapter: {
+    base: TENSOR_ROLES.adapter.color.light,
+    dark: TENSOR_ROLES.adapter.deep.light,
+    pos: TENSOR_ROLES.adapter.tint.light,
+    neg: TENSOR_ROLES.adapter.neg.light,
+    tag: TENSOR_ROLES.adapter.tag.light,
+    label: TENSOR_ROLES.adapter.label,
+  },
+  io: {
+    base: TENSOR_ROLES.io.color.light,
+    dark: TENSOR_ROLES.io.deep.light,
+    pos: TENSOR_ROLES.io.tint.light,
+    neg: TENSOR_ROLES.io.neg.light,
+    tag: TENSOR_ROLES.io.tag.light,
+    label: TENSOR_ROLES.io.label,
+  },
 }
 
-export const STUDIO_BG = '#f3f1e2'
+export const STUDIO_BG = OBSERVATORY_STAGE_PALETTE.light.clearColor
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -307,7 +350,7 @@ export class AtlasBuilder {
   sectionDefs: Array<{ id: string; title: string; subtitle: string; ids: string[]; color: string }> = []
   private seed = 1
 
-  section(id: string, title: string, subtitle: string, ids: string[], color = '#485042'): void {
+  section(id: string, title: string, subtitle: string, ids: string[], color = '#434a58'): void {
     if (ids.length) this.sectionDefs.push({ id, title, subtitle, ids, color })
   }
 
@@ -385,7 +428,7 @@ export class AtlasBuilder {
   }
 
   text(t: Omit<AtlasText, 'weight' | 'align' | 'color'> & Partial<Pick<AtlasText, 'weight' | 'align' | 'color'>>): void {
-    this.texts.push({ weight: 600, align: 'left', color: '#485042', ...t })
+    this.texts.push({ weight: 600, align: 'left', color: '#434a58', ...t })
   }
 
   stream(id: string, top: number, bottom: number, w: number, stages: string[], x = 0): void {
@@ -406,9 +449,9 @@ export function labelSizeFor(w: number, h: number): number {
   return Math.max(0.62, Math.min(1.35, Math.min(w, h) * 0.13 + 0.5))
 }
 
-export const ACT_COLOR = '#3b8c7a'
-export const WEIGHT_COLOR = '#3d6338'
-export const AGG_COLOR = '#cf973c'
+export const ACT_COLOR = TENSOR_ROLES.act.color.light
+export const WEIGHT_COLOR = TENSOR_ROLES.weight.color.light
+export const AGG_COLOR = TENSOR_ROLES.agg.color.light
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -425,9 +468,9 @@ export interface ColumnState {
 }
 
 export function sectionHeader(b: AtlasBuilder, id: string, title: string, subtitle: string | null, x: number, y: number, stages: string[]): void {
-  b.text({ id: `${id}_h`, text: title, x, y, z: 0.5, size: 1.9, weight: 750, color: '#1b2415', stages })
+  b.text({ id: `${id}_h`, text: title, x, y, z: 0.5, size: 1.9, weight: 750, color: '#14161A', stages })
   if (subtitle) {
-    b.text({ id: `${id}_s`, text: subtitle, x, y: y - 2.0, z: 0.5, size: 1.05, weight: 500, color: '#636d57', stages })
+    b.text({ id: `${id}_s`, text: subtitle, x, y: y - 2.0, z: 0.5, size: 1.05, weight: 500, color: '#5E6574', stages })
   }
 }
 

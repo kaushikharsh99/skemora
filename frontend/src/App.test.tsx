@@ -98,12 +98,12 @@ describe('homepage, curated Vision/VLM presets, and URL cleaner', () => {
     const tab = (label: string) =>
       Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find(b => b.textContent === label)!
 
-    await act(async () => tab('Pure Vision').click())
+    await act(async () => tab('Vision').click())
     expect(chipsText()).toContain('google/vit-base-patch16-224')
     expect(chipsText()).toContain('google/siglip-so400m-patch14-384')
     expect(chipsText()).not.toContain('deepseek-ai/DeepSeek-V3')
 
-    await act(async () => tab('Vision-Language (VLMs)').click())
+    await act(async () => tab('VLMs').click())
     expect(chipsText()).toContain('Qwen/Qwen2.5-VL-7B-Instruct')
     expect(chipsText()).toContain('mistralai/Mistral-Small-3.1-24B-Instruct-2503')
     expect(chipsText()).not.toContain('google/vit-base-patch16-224')

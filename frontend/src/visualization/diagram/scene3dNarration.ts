@@ -91,8 +91,8 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
         `Verified across ${spec.structural.componentNames.length} top-level component${spec.structural.componentNames.length === 1 ? '' : 's'} (${n(spec.structural.tensorCount)} SafeTensors total).`,
       ],
       legend: [
-        { role: 'weight', text: 'Green parameter tensors sized from verified checkpoint shapes.' },
-        { role: 'act', text: 'Teal highlighted stream passing tensors to the downstream stage.' },
+        { role: 'weight', text: 'Cobalt Blue parameter tensors sized from verified checkpoint shapes.' },
+        { role: 'act', text: 'Cyan highlighted stream passing tensors to the downstream stage.' },
       ],
     }
   }
@@ -107,8 +107,8 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
           'Unlike a causal decoder, encoder positions are processed in parallel with full bidirectional visibility.',
         ],
         legend: [
-          { role: 'weight', text: 'Green encoder token/patch embedding projections.' },
-          { role: 'act', text: 'Teal encoder residual stream before bidirectional self-attention.' },
+          { role: 'weight', text: 'Cobalt Blue encoder token/patch embedding projections.' },
+          { role: 'act', text: 'Cyan encoder residual stream before bidirectional self-attention.' },
         ],
       }
     case 'enc_attention':
@@ -120,7 +120,7 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
           'This lets each source position incorporate left and right context simultaneously before writing cross-attention memory H_enc.',
         ],
         legend: [
-          { role: 'weight', text: 'Green encoder Q/K/V projection matrices.' },
+          { role: 'weight', text: 'Cobalt Blue encoder Q/K/V projection matrices.' },
           { role: 'agg', text: 'Amber bidirectional attention matrix.' },
         ],
       }
@@ -133,8 +133,8 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
           'Repeating across all encoder layers refines the bidirectional memory H_enc queried later by decoder cross-attention.',
         ],
         legend: [
-          { role: 'weight', text: 'Green encoder FFN expansion & contraction projections.' },
-          { role: 'act', text: 'Teal refined encoder memory stream.' },
+          { role: 'weight', text: 'Cobalt Blue encoder FFN expansion & contraction projections.' },
+          { role: 'act', text: 'Cyan refined encoder memory stream.' },
         ],
       }
     case 'cross_attention': {
@@ -148,7 +148,7 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
             ? `Because ${spec.name} merges vision embeddings into the encoder input, H_enc carries both visual and text context.`
             : 'Encoder K/V projections are computed once from the source sequence and reused at every autoregressive decoding step.',
         ],
-        legend: [{ role: 'adapter', text: 'Terracotta connector carrying encoder memory H_enc into decoder cross-attention.' }],
+        legend: [{ role: 'adapter', text: 'Signal Coral connector carrying encoder memory H_enc into decoder cross-attention.' }],
       }
     }
     case 'layer_stack_before':
@@ -200,7 +200,7 @@ export function narrateStage(stage: FlowStage, ctx: NarrationCtx): StageNarratio
           'Watch the residual stream pass down the stack one layer at a time. Early layers tend to handle local patterns; later layers build more abstract features.',
         ],
         legend: [
-          { role: 'act', text: 'Teal residual stream filling layer by layer.' },
+          { role: 'act', text: 'Cyan residual stream filling layer by layer.' },
           { role: 'weight', text: 'Each layer\u2019s attention and MLP weights (condensed).' },
         ],
         analogy: 'Like an assembly line of identical stations: each station refines the same product a little more, using its own tools.',

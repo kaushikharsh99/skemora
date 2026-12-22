@@ -198,7 +198,7 @@ export function narrateMlpStage(
         ],
         legend: [
           { role: 'weight', text: 'Wide blue matrices: the up and down projections.' },
-          { role: 'act', text: 'Wide green blocks: the hidden activations (tokens are rows here).' },
+          { role: 'act', text: 'Wide cyan blocks: the hidden activations (tokens are rows here).' },
         ],
       }
     case 'ffn_gate_up':
@@ -211,7 +211,7 @@ export function narrateMlpStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue weight: highlighted column = hidden unit being computed.' },
-          { role: 'act', text: 'Green hidden activations filling row by row (one row per token).' },
+          { role: 'act', text: 'Cyan hidden activations filling row by row (one row per token).' },
         ],
       }
     case 'ffn_activation':
@@ -233,7 +233,7 @@ export function narrateMlpStage(
         body: [`The wide hidden vector is multiplied by the down projection, back to ${fmt(H)} numbers per token, ready to be added to the residual stream.`],
         legend: [
           { role: 'weight', text: 'Blue down-projection matrix.' },
-          { role: 'act', text: 'Green MLP output next to the residual stream.' },
+          { role: 'act', text: 'Cyan MLP output next to the residual stream.' },
         ],
       }
     case 'enc_ffn':
@@ -246,7 +246,7 @@ export function narrateMlpStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue encoder FFN expansion & contraction projections.' },
-          { role: 'act', text: 'Green refined encoder memory stream.' },
+          { role: 'act', text: 'Cyan refined encoder memory stream.' },
         ],
       }
     default:

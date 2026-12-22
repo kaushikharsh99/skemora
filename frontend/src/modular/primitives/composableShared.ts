@@ -31,7 +31,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
       ],
       legend: [
         { role: 'weight', text: 'Blue W_E learned vocabulary embedding table.' },
-        { role: 'act', text: 'Green sequence vectors filling token by token.' },
+        { role: 'act', text: 'Cyan sequence vectors filling token by token.' },
       ],
       analogy: 'Like looking up every numbered word in a dictionary where each entry holds a dense vector of features.',
       formula: node => node.formula,
@@ -84,7 +84,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
       ],
       legend: [
         { role: 'weight', text: 'Blue CLIP/Text Transformer attention & MLP projection weights.' },
-        { role: 'act', text: 'Green contextualized prompt vectors fed to cross-attention.' },
+        { role: 'act', text: 'Cyan contextualized prompt vectors fed to cross-attention.' },
       ],
       formula: () => 'H_txt = TextTransformer(E[ids] + P_pos)',
       shape: node => node.shapeStr,
@@ -168,7 +168,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
       body: () => [
         'Elementwise gating y * SiLU(z) filters out irrelevant channels before out_proj returns the vector to the residual stream.',
       ],
-      legend: [{ role: 'act', text: 'Green gated SSM output merged into residual stream.' }],
+      legend: [{ role: 'act', text: 'Cyan gated SSM output merged into residual stream.' }],
       formula: () => 'h_next = h + W_out * (y_scan (*) SiLU(z))',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -218,7 +218,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
         'Multiplicative output gating filters recalled memory features before projecting back to residual width.',
         node.repeatCount > 1 ? `This recurrent mixer stacks across ${node.repeatCount} independent layers.` : 'Signals advance to the prediction head.',
       ],
-      legend: [{ role: 'act', text: 'Green gated recurrent activations passing down residual depth.' }],
+      legend: [{ role: 'act', text: 'Cyan gated recurrent activations passing down residual depth.' }],
       formula: () => 'y = h + W_out * (gate (*) StateReadout)',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -286,7 +286,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
           ? `This block repeats across ${node.repeatCount} independent layers, each with its own weights.`
           : 'Output feeds cleanly into the next architectural stage.',
       ],
-      legend: [{ role: 'act', text: 'Green residual activations refining across stacked layers.' }],
+      legend: [{ role: 'act', text: 'Cyan residual activations refining across stacked layers.' }],
       formula: () => 'y = x_mid + MLP(Norm(x_mid))',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -337,7 +337,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
       body: () => [
         'The weighted value mixture passes through W_o (and optional tanh/scalar gating) before adding back into the target residual stream.',
       ],
-      legend: [{ role: 'act', text: 'Green conditioned residual output ready for next stage.' }],
+      legend: [{ role: 'act', text: 'Cyan conditioned residual output ready for next stage.' }],
       formula: () => 'X_out = X_target + gate * (CrossCtx * W_o)',
       shape: node => node.shapeStr,
       role: 'activation',
@@ -386,7 +386,7 @@ export const COMPOSABLE_SHARED_BLUEPRINTS: Record<
       body: () => [
         'Active expert outputs are scaled by their normalized router probabilities and added back into the main residual stream.',
       ],
-      legend: [{ role: 'act', text: 'Green recombined residual activations.' }],
+      legend: [{ role: 'act', text: 'Cyan recombined residual activations.' }],
       formula: () => 'y = x + sum_{e in TopK} p_e * Expert_e(x) + SharedExpert(x)',
       shape: node => node.shapeStr,
       role: 'activation',

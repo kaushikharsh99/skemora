@@ -166,7 +166,7 @@ export function narrateMlaStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue compression matrices (kv_a / q_a).' },
-          { role: 'act', text: 'Green compact latent code (what the KV cache stores).' },
+          { role: 'act', text: 'Cyan compact latent code (what the KV cache stores).' },
         ],
         analogy: `Think of MLA as zipping the KV cache down (${savings.ratioText}) into a shared latent bottle before unpacking on the fly.`,
       }
@@ -180,7 +180,7 @@ export function narrateMlaStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue expansion matrix W_kv_b (and W_qb).' },
-          { role: 'act', text: `Green expanded Q / K / V across ${nh} heads.` },
+          { role: 'act', text: `Cyan expanded Q / K / V across ${nh} heads.` },
         ],
       }
     case 'attention':
@@ -193,7 +193,7 @@ export function narrateMlaStage(
         ],
         legend: [
           { role: 'weight', text: 'Blue latent compression & up-projection matrices.' },
-          { role: 'act', text: 'Green query/latent/context vectors.' },
+          { role: 'act', text: 'Cyan query/latent/context vectors.' },
           { role: 'agg', text: 'Amber attention score & softmax weights.' },
         ],
         analogy: `MLA shrinks long-context KV cache memory by ~${(savings.standardMhaDimsPerLayer / Math.max(1, savings.cachedDimsPerLayer)).toFixed(0)}x while keeping full ${nh}-head expressivity.`,

@@ -163,7 +163,7 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'sentence-transformers/all-MiniLM-L6-v2', name: 'all-MiniLM-L6-v2', org: 'SentenceTransformers', category: 'encoder', role: 'io', badge: 'Encoder', mechanism: '6-layer Post-LN embedding stack', schematic: 'encoder' },
 
   // Pure Vision
-  { id: 'google/vit-base-patch16-224', name: 'ViT-Base 16/224', org: 'Google', category: 'vision', role: 'vision', badge: 'Vision', mechanism: '16x16 patches · Bidirectional ViT', schematic: 'vit', defaultView: '3d', defaultPreset: 2 },
+  { id: 'google/vit-base-patch16-224', name: 'ViT-Base 16/224', org: 'Google', category: 'vision', role: 'vision', badge: 'Vision', mechanism: '16x16 patches · Bidirectional ViT', schematic: 'vit', featured: true, defaultView: '3d', defaultPreset: 2 },
   { id: 'google/siglip-so400m-patch14-384', name: 'SigLIP 400M', org: 'Google', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'No CLS token · MAP attention pool', schematic: 'vit' },
   { id: 'facebook/dinov2-with-registers-base', name: 'DINOv2 + Registers', org: 'Meta', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'Self-supervised ViT with registers', schematic: 'vit' },
   { id: 'microsoft/swin-base-patch4-window7-224', name: 'Swin Base', org: 'Microsoft', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'Shifted-window spatial pyramid', schematic: 'vit' },

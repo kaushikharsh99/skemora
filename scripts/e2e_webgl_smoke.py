@@ -263,8 +263,8 @@ def main() -> int:
             # 1. Home page & modality filter tabs
             page.goto(base_url, wait_until="domcontentloaded")
             page.locator("h1").wait_for(timeout=10000)
-            page.get_by_role("tab", name="Pure Vision").click()
-            assert page.locator(".example-chip").count() >= 2, "Expected Pure Vision chips"
+            page.get_by_role("tab", name="Vision").click()
+            assert page.locator(".example-chip").count() >= 2, "Expected Vision chips"
 
             # 2. Load ViT in 3D Deep and check layout invariants
             page.goto(f"{base_url}?model=google/vit-base-patch16-224&view=3d&preset=3", wait_until="domcontentloaded")

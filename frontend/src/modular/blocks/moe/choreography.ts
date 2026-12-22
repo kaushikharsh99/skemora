@@ -204,13 +204,13 @@ export function narrateMoeStage(
         chapter: layerChapter,
         headline: `Only ${k} routed experts${sh > 0 ? ` + ${sh} shared` : ''} compute on each token`,
         body: [
-          `Lit green slabs are the chosen top-${k} experts (each ${fmt(H)} -> ${fmt(I)} -> ${fmt(H)}); dimmed slabs stay idle for this token, keeping active compute small.`,
+          `Lit coral/cyan slabs are the chosen top-${k} experts (each ${fmt(H)} -> ${fmt(I)} -> ${fmt(H)}); dimmed slabs stay idle for this token, keeping active compute small.`,
           ...(sh > 0
             ? [`${sh} always-on shared expert(s)${detected.sharedExpertIntermediateSize ? ` (width ${fmt(detected.sharedExpertIntermediateSize)})` : ''} run for every token in parallel to capture common patterns.`]
             : []),
         ],
         legend: [
-          { role: 'act', text: 'Green active expert slabs (bright) vs idle experts (dimmed).' },
+          { role: 'act', text: 'Cyan active expert slabs (bright) vs idle experts (dimmed).' },
           ...(sh > 0 ? [{ role: 'weight' as const, text: 'Always-on shared expert running for every token.' }] : []),
         ],
       }

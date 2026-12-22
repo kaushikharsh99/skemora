@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { useTheme } from './theme'
 import DiagramView from './visualization/diagram/DiagramView'
 import HomePage from './components/HomePage'
@@ -107,7 +108,9 @@ export default function App() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className={`app-shell${model ? ' is-viewer' : ''}`}>
+      <a href="#main-content" className="skip-to-content">Skip to main content</a>
       <header className="nav">
         <div className="nav-left">
           <a
@@ -171,6 +174,7 @@ export default function App() {
         />
       )}
     </div>
+    </MotionConfig>
   )
 }
 
@@ -231,7 +235,7 @@ function Viewer({
   }
 
   return (
-    <main className="viewer-layout">
+    <main className="viewer-layout" id="main-content">
       <div className={`viewer-top-bar${mobileSwitcherOpen ? ' is-mobile-switcher-open' : ''}`}>
         <div className="viewer-model-meta">
           <button type="button" className="btn-back-home" onClick={onHome} title="Return to home">

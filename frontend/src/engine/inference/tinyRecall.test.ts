@@ -301,7 +301,7 @@ describe('3D Tensor Scene & Walkthrough Accuracy', () => {
     const svg = renderTensorScene(visLayout, { yaw: -32, pitch: -23 }, 'vision_layer_0_attention', 1, visSpec, state)
 
     // Dimmed chips must keep opaque readable fill/text rules rather than fading to 0.34
-    expect(svg).toContain('.orbit-label-chip.is-dimmed rect { fill: #fbfaf0;')
+    expect(svg).toContain('.orbit-label-chip.is-dimmed rect { fill: #ffffff;')
     expect(svg).toContain('paint-order: stroke;')
 
     const parser = new DOMParser()
