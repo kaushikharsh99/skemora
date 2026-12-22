@@ -241,6 +241,12 @@
   backdrop-filter: blur(12px);
   box-shadow: var(--shadow-md);
   overflow: hidden;
+  transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
+}
+.obs-telemetry-hud.is-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
 }
 
 .obs-hud-head {
@@ -388,7 +394,7 @@
 /* Editorial Hero Column (Left, uncropped live 3D spire on right!) */
 .obs-hero-col {
   pointer-events: auto;
-  max-width: 510px;
+  max-width: 560px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -398,10 +404,13 @@
 .obs-eyebrow {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
+}
+@media (min-width: 900px) {
+  .obs-eyebrow { white-space: nowrap; }
 }
 
 .obs-display-h1 {
@@ -907,6 +916,12 @@
   border-radius: 3px;
   background: var(--surface-2);
   overflow: hidden;
+  transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
+}
+.obs-telemetry-hud.is-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
 }
 .obs-logit-fill { height: 100%; border-radius: 3px; background: var(--tensor-weight); }
 .obs-logit-fill.is-adapter { background: var(--tensor-adapter); }
@@ -918,10 +933,15 @@
 .obs-launchpad {
   position: relative;
   z-index: 12;
-  background: light-dark(rgba(247, 245, 240, 0.90), rgba(12, 13, 16, 0.88));
+  background: linear-gradient(
+    to bottom,
+    transparent 0px,
+    light-dark(rgba(247, 245, 240, 0.92), rgba(12, 13, 16, 0.92)) 84px,
+    light-dark(rgba(247, 245, 240, 0.96), rgba(12, 13, 16, 0.96)) 100%
+  );
   backdrop-filter: blur(14px);
-  border-top: 1px solid var(--border-subtle);
-  padding: 72px 32px 0;
+  -webkit-backdrop-filter: blur(14px);
+  padding: 112px 32px 0;
 }
 
 .obs-launchpad-inner {
@@ -1115,6 +1135,12 @@
   background: var(--surface-1);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
+  transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
+}
+.obs-telemetry-hud.is-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
 }
 .cmdk-input-row {
   display: flex;
@@ -1167,14 +1193,25 @@
 @media (max-width: 720px) {
   .obs-act {
     align-items: flex-end;
-    padding: 36svh 14px 86px;
-    min-height: 96svh;
+    padding: 36svh 14px 96px;
+    min-height: 112svh;
   }
   .obs-act-hero {
     align-items: flex-start;
-    padding: 24px 16px 32px;
+    padding: 20px 14px 86px;
+    min-height: calc(100svh - 56px);
   }
-  .obs-display-h1 { font-size: clamp(34px, 9.6vw, 44px); }
+  .obs-hero-col {
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-subtle);
+    background: light-dark(rgba(247, 245, 240, 0.86), rgba(12, 13, 16, 0.84));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-lg);
+  }
+  .obs-display-h1 { font-size: clamp(32px, 9.2vw, 42px); }
   .obs-card,
   .obs-card-wide { max-width: 100%; padding: 16px; }
   .obs-chapter-rail { display: none; }

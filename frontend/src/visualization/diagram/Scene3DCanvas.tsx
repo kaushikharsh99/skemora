@@ -287,11 +287,11 @@ function makeBackgroundTexture(dark: boolean): THREE.Texture | null {
   const ctx = c.getContext('2d')
   if (!ctx) return null
   const g = ctx.createRadialGradient(512, 350, 60, 512, 350, 680)
-  g.addColorStop(0, dark ? '#1b2317' : '#f8f6ec')
-  g.addColorStop(1, dark ? '#0e130c' : '#e8e4d0')
+  g.addColorStop(0, dark ? '#161a24' : '#faf8f4')
+  g.addColorStop(1, dark ? '#0c0d10' : '#ece7dc')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, c.width, c.height)
-  ctx.fillStyle = dark ? 'rgba(241,239,220,.12)' : 'rgba(45,74,29,.12)'
+  ctx.fillStyle = dark ? 'rgba(240,242,245,.07)' : 'rgba(20,22,26,.09)'
   for (let x = 12; x < c.width; x += 24) {
     for (let y = 12; y < c.height; y += 24) {
       ctx.beginPath()
@@ -324,7 +324,7 @@ function buildContent(renderer: THREE.WebGLRenderer, atlas: AtlasLayout, preset:
     const basic: THREE.MeshBasicMaterial[] = []
     if (blk.render === 'tensor') {
       mat = createTensorMaterial(reg, blk, detail)
-      mat.uniforms.uBg.value.set(dark ? '#121810' : STUDIO_BG)
+      mat.uniforms.uBg.value.set(dark ? '#0c0d10' : STUDIO_BG)
       const tensor = new THREE.Mesh(geometryFor(blk), mat)
       tensors.push(tensor)
       mesh = tensor
@@ -2341,7 +2341,7 @@ function AttentionHeatmap({ matrix }: { matrix: NonNullable<FlowStage['attention
                 height={cell - 1.5}
                 rx={2}
                 fill={masked ? 'var(--bg-surface-subtle, #efece5)' : `rgba(207, 151, 60, ${0.18 + 0.82 * t})`}
-                stroke={masked ? 'var(--border-subtle, #d9dbca)' : 'none'}
+                stroke={masked ? 'var(--border-subtle, #dcd7cc)' : 'none'}
               >
                 <title>{`${(rows[i] ?? `t${i}`).trim()} -> ${(cols[j] ?? `t${j}`).trim()}: ${masked ? 'masked' : w.toFixed(3)}`}</title>
               </rect>

@@ -152,7 +152,7 @@ export default function TensorVolume({
         style={{
           height: 3,
           borderRadius: 2,
-          background: 'var(--border-subtle, #d9dbca)',
+          background: 'var(--border-subtle, #dcd7cc)',
           overflow: 'hidden',
           margin: '4px 0 6px',
         }}

@@ -308,7 +308,7 @@ function AttentionVisual({ stage, tokens, playing = true, speed = 1 }: { stage: 
               height={cell - 2}
               rx={3}
               fill={masked ? C.empty : done ? `rgba(207,151,60,${0.18 + 0.82 * a})` : 'var(--bg-app, #f7f5f0)'}
-              stroke={i === qi && j === kj ? '#7a3806' : 'var(--border-subtle, #d9dbca)'}
+              stroke={i === qi && j === kj ? '#7a3806' : 'var(--border-subtle, #dcd7cc)'}
               strokeWidth={i === qi && j === kj ? 2.4 : 1}
             />
           )

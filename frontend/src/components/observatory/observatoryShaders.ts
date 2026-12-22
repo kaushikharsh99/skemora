@@ -76,6 +76,7 @@ export interface WaferMaterialOptions {
   boost?: number
   notched?: boolean
   dotDensity?: number
+  depthWrite?: boolean
 }
 
 /**
@@ -95,7 +96,7 @@ export function createWaferMaterial(opts: WaferMaterialOptions): THREE.ShaderMat
 
   return new THREE.ShaderMaterial({
     transparent: true,
-    depthWrite: true,
+    depthWrite: opts.depthWrite ?? true,
     uniforms: {
       uRoleColor: { value: new THREE.Color(baseHex) },
       uDeepColor: { value: new THREE.Color(deepHex) },
@@ -149,6 +150,7 @@ export function createWaferMaterial(opts: WaferMaterialOptions): THREE.ShaderMat
       }
 
       void main() {
+        if (uOpacity < 0.008) discard;
         vec3 N = normalize(vNormalW);
         vec3 V = normalize(cameraPosition - vPosW);
 
@@ -158,18 +160,22 @@ export function createWaferMaterial(opts: WaferMaterialOptions): THREE.ShaderMat
         float key = max(dot(N, Lkey), 0.0);
         float fill = max(dot(N, Lfill), 0.0);
         vec3 H = normalize(Lkey + V);
-        float spec = pow(max(dot(N, H), 0.0), 42.0) * (uIsDark > 0.5 ? 0.34 : 0.16);
+        float spec = pow(max(dot(N, H), 0.0), 42.0) * (uIsDark > 0.5 ? 0.34 : 0.18);
 
-        // Smoked mineral glass (dark) vs frosted ceramic (light)
-        float tintMix = mix(0.26, 0.72, uBoost);
-        vec3 body = mix(uSurfaceTone, uDeepColor, uIsDark > 0.5 ? tintMix * 0.85 : tintMix * 0.52);
-        vec3 lit = body * (0.58 + 0.56 * key + 0.18 * fill) + vec3(1.0, 0.94, 0.84) * spec;
+        // Smoked mineral glass (dark) vs vivid frosted sapphire ceramic (light)
+        float tintMix = mix(0.28, 0.78, uBoost);
+        vec3 lightTarget = mix(uRoleColor, uDeepColor, 0.24);
+        vec3 body = uIsDark > 0.5
+          ? mix(uSurfaceTone, uDeepColor, tintMix * 0.88)
+          : mix(uSurfaceTone, lightTarget, mix(0.32, 0.66, uBoost));
+        vec3 lit = body * (uIsDark > 0.5 ? (0.58 + 0.56 * key + 0.18 * fill) : (0.72 + 0.38 * key + 0.14 * fill))
+          + vec3(1.0, 0.94, 0.84) * spec;
 
         // fwidth() antialiased internal matrix subdivisions
         float gx = gridLine(vUv.x * uCols, 1.15);
         float gy = gridLine(vUv.y * uRows, 1.15);
-        float cellGrid = max(gx, gy) * mix(0.18, 0.52, uBoost);
-        lit = mix(lit, uRoleColor, cellGrid * (uIsDark > 0.5 ? 0.78 : 0.62));
+        float cellGrid = max(gx, gy) * mix(0.22, 0.56, uBoost);
+        lit = mix(lit, uIsDark > 0.5 ? uRoleColor : uDeepColor, cellGrid * (uIsDark > 0.5 ? 0.82 : 0.56));
 
         // Brushed amber head division grooves (e.g. 16 Q heads on W_Q)
         if (uHeadDivs > 1.0) {

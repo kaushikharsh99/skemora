@@ -100,7 +100,7 @@ export default function OpticalObservatoryCanvas({
       h: number,
       d: number,
       role: TensorSemanticRole,
-      opts?: { cols?: number; rows?: number; headDivs?: number; notched?: boolean; dots?: number; radius?: number; opacity?: number },
+      opts?: { cols?: number; rows?: number; headDivs?: number; notched?: boolean; dots?: number; radius?: number; opacity?: number; depthWrite?: boolean },
     ): ManagedWafer => {
       const geo = track(new RoundedBoxGeometry(w, h, d, 2, opts?.radius ?? Math.min(0.08, Math.min(w, h, d) * 0.18)))
       const mat = track(
@@ -114,6 +114,7 @@ export default function OpticalObservatoryCanvas({
           dotDensity: opts?.dots ?? 0.35,
           opacity: opts?.opacity ?? 0.92,
           boost: 0.45,
+          depthWrite: opts?.depthWrite ?? true,
         }),
       )
       const mesh = new THREE.Mesh(geo, mat)
@@ -244,18 +245,18 @@ export default function OpticalObservatoryCanvas({
     // 5 Token input tiles (crown)
     const tokenTiles: ManagedWafer[] = []
     const tokenBeams: THREE.Mesh[] = []
-    const beamGeo = track(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8))
+    const beamGeo = track(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 8))
     const beamMat = track(
-      new THREE.MeshBasicMaterial({ color: TENSOR_ROLES.act.color.dark, transparent: true, opacity: 0 }),
+      new THREE.MeshBasicMaterial({ color: TENSOR_ROLES.act.color.dark, transparent: true, opacity: 0, depthWrite: false }),
     )
     for (let i = 0; i < 5; i++) {
       const tile = makeWafer(0.72, 0.28, 0.56, 'io', { cols: 2, rows: 1, dots: 0 })
-      tile.mesh.position.set(-1.7 + i * 0.85, 4.15, 0.15)
+      tile.mesh.position.set(-1.7 + i * 0.85, 4.18, 0.15)
       spire.add(tile.mesh)
       tokenTiles.push(tile)
 
       const beam = new THREE.Mesh(beamGeo, beamMat)
-      beam.position.set(-1.7 + i * 0.85, 3.6, 0.15)
+      beam.position.set(-1.7 + i * 0.85, 3.72, 0.15)
       spire.add(beam)
       tokenBeams.push(beam)
     }
@@ -287,12 +288,14 @@ export default function OpticalObservatoryCanvas({
     // Act 1: Monolithic SafeTensors shell + laser plane + lifted cyan JSON header wafer
     const monolithGroup = new THREE.Group()
     spire.add(monolithGroup)
-    const monolith = makeWafer(4.9, 6.8, 1.5, 'io', { cols: 8, rows: 12, dots: 0.15, opacity: 0.0 })
+    const monolith = makeWafer(4.9, 6.8, 1.5, 'io', { cols: 8, rows: 12, dots: 0.15, opacity: 0.0, depthWrite: false })
     monolith.mesh.position.set(0.2, 0.0, -0.1)
+    monolith.mesh.visible = false
     monolithGroup.add(monolith.mesh)
 
-    const headerWafer = makeWafer(5.05, 0.16, 1.65, 'act', { cols: 16, rows: 4, dots: 0.6, opacity: 0.0 })
+    const headerWafer = makeWafer(5.05, 0.16, 1.65, 'act', { cols: 16, rows: 4, dots: 0.6, opacity: 0.0, depthWrite: false })
     headerWafer.mesh.position.set(0.2, 3.6, -0.1)
+    headerWafer.mesh.visible = false
     monolithGroup.add(headerWafer.mesh)
 
     const laserMat = track(createLaserSliceMaterial(TENSOR_ROLES.agg.color.dark))
@@ -379,7 +382,7 @@ export default function OpticalObservatoryCanvas({
 
     // Act 4C: Overhead 3D Attention Spline Arcs + Frosted Causal Mask Wall
     const attnArcGroup = new THREE.Group()
-    attnArcGroup.position.set(-0.2, 1.3, 0.9)
+    attnArcGroup.position.set(-0.2, 1.48, 0.95)
     spire.add(attnArcGroup)
     const arcLines: Array<{ line: THREE.Line; mat: THREE.LineBasicMaterial; keyIdx: number }> = []
     const arcX = (i: number) => -1.85 + i * 0.74
@@ -406,11 +409,12 @@ export default function OpticalObservatoryCanvas({
     // Diagonal frosted glass Causal Mask Wall
     const maskWallGeo = track(new RoundedBoxGeometry(2.6, 2.2, 0.14, 2, 0.04))
     const maskWallMat = track(
-      createWaferMaterial({ role: 'agg', isDark: stateRef.current.theme === 'dark', cols: 6, rows: 6, opacity: 0.0, boost: 0.65 }),
+      createWaferMaterial({ role: 'agg', isDark: stateRef.current.theme === 'dark', cols: 6, rows: 6, opacity: 0.0, boost: 0.65, depthWrite: false }),
     )
     const maskWall = new THREE.Mesh(maskWallGeo, maskWallMat)
     maskWall.position.set(1.15, 1.4, 1.15)
     maskWall.rotation.z = -Math.PI / 4
+    maskWall.visible = false
     spire.add(maskWall)
 
     // W_O output projection & Norm 2
@@ -445,8 +449,9 @@ export default function OpticalObservatoryCanvas({
     spire.add(moeGroup)
     const moeExperts: ManagedWafer[] = []
     for (let e = 0; e < 8; e++) {
-      const exp = makeWafer(0.54, 1.05, 0.32, e === 1 || e === 5 ? 'adapter' : 'vision', { cols: 3, rows: 5, dots: 0.4, opacity: 0 })
+      const exp = makeWafer(0.54, 1.05, 0.32, e === 1 || e === 5 ? 'adapter' : 'vision', { cols: 3, rows: 5, dots: 0.4, opacity: 0, depthWrite: false })
       exp.mesh.position.set(-2.45 + e * 0.7, 0, 0)
+      exp.mesh.visible = false
       moeGroup.add(exp.mesh)
       moeExperts.push(exp)
     }
@@ -481,8 +486,9 @@ export default function OpticalObservatoryCanvas({
     vitMorphGrid.position.set(-2.9, 1.2, 0.4)
     spire.add(vitMorphGrid)
 
-    const vlmBridge = makeWafer(1.4, 0.28, 0.48, 'adapter', { cols: 6, rows: 2, dots: 0.7, opacity: 0 })
+    const vlmBridge = makeWafer(1.4, 0.28, 0.48, 'adapter', { cols: 6, rows: 2, dots: 0.7, opacity: 0, depthWrite: false })
     vlmBridge.mesh.position.set(-1.35, 1.1, 0.4)
+    vlmBridge.mesh.visible = false
     spire.add(vlmBridge.mesh)
 
     // Act 6: Compare Scale Ghost Wireframes (Qwen3-30B-A3B & DeepSeek-V3)
@@ -519,15 +525,15 @@ export default function OpticalObservatoryCanvas({
 
     // Continuous Cubic-Bezier Signal Packets (1 GPU InstancedMesh draw call!)
     const conduitPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 4.15, 0.2),
-      new THREE.Vector3(0, 3.05, 0.3),
-      new THREE.Vector3(2.65, 2.35, 0.3),
-      new THREE.Vector3(2.65, 1.55, 0.4),
-      new THREE.Vector3(0.4, 0.9, 0.6),
-      new THREE.Vector3(0, -0.35, 0.3),
-      new THREE.Vector3(-0.35, -1.65, 0.4),
-      new THREE.Vector3(2.65, -2.5, 0.3),
-      new THREE.Vector3(0, -3.35, 0.3),
+      new THREE.Vector3(0, 4.18, 0.58),
+      new THREE.Vector3(0, 3.05, 0.62),
+      new THREE.Vector3(2.65, 2.35, 0.58),
+      new THREE.Vector3(2.65, 1.55, 0.62),
+      new THREE.Vector3(0.4, 0.9, 0.85),
+      new THREE.Vector3(0, -0.35, 0.58),
+      new THREE.Vector3(-0.35, -1.65, 0.62),
+      new THREE.Vector3(2.65, -2.5, 0.58),
+      new THREE.Vector3(0, -3.35, 0.62),
     ])
     const conduitLineGeo = track(new THREE.BufferGeometry().setFromPoints(conduitPath.getPoints(80)))
     const conduitLineMat = track(
@@ -637,7 +643,7 @@ export default function OpticalObservatoryCanvas({
         lastTheme = st.theme
       }
 
-      const elapsed = st.reducedMotion ? 0 : (now - startTime) * 0.001
+      const elapsed = st.reducedMotion ? 0 : Math.max(0, (now - startTime) * 0.001)
       const p = Math.max(0, Math.min(1, progressRef.current))
       const isNarrow = camera.aspect < 0.85
 
@@ -706,8 +712,8 @@ export default function OpticalObservatoryCanvas({
       }
 
       if (isNarrow) {
-        desiredPos.z *= 1.48
-        desiredTarget.y -= 1.25
+        desiredPos.z *= 1.56
+        desiredTarget.y -= 0.45
       }
 
       // Gentle ±4° pointer parallax
@@ -736,16 +742,23 @@ export default function OpticalObservatoryCanvas({
 
       // Act 1 SafeTensors monolith + tungsten/cyan laser slice (also triggers on hero local drop!)
       const sliceStrength = localDropActive ? 1 : wVault
-      monolith.mat.uniforms.uOpacity.value = sliceStrength * (localDropActive ? 0.58 : 0.72)
-      headerWafer.mat.uniforms.uOpacity.value = sliceStrength * 0.96
+      const monoOp = sliceStrength * (localDropActive ? 0.58 : 0.72)
+      const hdrOp = sliceStrength * 0.96
+      const laserOp = sliceStrength * 0.82
+      monolith.mesh.visible = monoOp > 0.008
+      monolith.mat.uniforms.uOpacity.value = monoOp
+      headerWafer.mesh.visible = hdrOp > 0.008
+      headerWafer.mat.uniforms.uOpacity.value = hdrOp
       headerWafer.mat.uniforms.uBoost.value = sliceStrength
       headerWafer.mesh.position.y = lerp(3.45, localDropActive ? 4.4 : 4.25, sliceStrength)
-      laserMat.uniforms.uOpacity.value = sliceStrength * 0.82
+      laserPlane.visible = laserOp > 0.008
+      laserMat.uniforms.uOpacity.value = laserOp
       laserMat.uniforms.uColor.value.set(
         localDropActive ? TENSOR_ROLES.act.color.dark : TENSOR_ROLES.agg.color.dark,
       )
       laserMat.uniforms.uTime.value = elapsed
       laserPlane.position.y = 3.45 + Math.sin(elapsed * 1.4) * 0.08
+      brkLines.visible = sliceStrength * 0.78 > 0.008
       brkMat.opacity = sliceStrength * 0.78
       brkLines.scale.y = headerWafer.mesh.position.y - 3.35
       brkLines.position.y = 3.35
@@ -753,11 +766,17 @@ export default function OpticalObservatoryCanvas({
       // Act 2 Token tiles & cyan beams
       tokenTiles.forEach((tile, i) => {
         const hovered = st.hoveredTokenIdx === i
-        tile.mesh.position.y = 4.15 + Math.sin(elapsed * 1.3 + i * 0.8) * 0.03 * (1 - envEmbed) + (hovered ? 0.18 : 0)
+        const op = lerp(0.92, 0.18, wLaunch)
+        tile.mesh.position.y = 4.18 + Math.sin(elapsed * 1.3 + i * 0.8) * 0.03 * (1 - envEmbed) + (hovered ? 0.18 : 0)
         tile.mat.uniforms.uBoost.value = hovered ? 1.0 : lerp(0.35, 0.95, envEmbed)
-        tile.mat.uniforms.uOpacity.value = lerp(0.92, 0.18, wLaunch)
+        tile.mat.uniforms.uOpacity.value = op
+        tile.mesh.visible = op > 0.008
       })
-      beamMat.opacity = lerp(0.22, 0.88, envEmbed) * (1 - wLaunch * 0.8)
+      const bmOp = lerp(0.22, 0.88, envEmbed) * (1 - wLaunch * 0.8)
+      beamMat.opacity = bmOp
+      tokenBeams.forEach(b => {
+        b.visible = bmOp > 0.008
+      })
 
       // Update wafer shader time & act focus/context emphasis
       const spireFade = lerp(1.0, 0.34, wLaunch)
@@ -780,7 +799,9 @@ export default function OpticalObservatoryCanvas({
       wK.mat.uniforms.uBoost.value = lerp(0.35, 1.0, gqaBoost)
       wV.mat.uniforms.uBoost.value = lerp(0.35, 1.0, gqaBoost)
       ropeRings.forEach((ring, ri) => {
-        ;(ring.material as THREE.MeshBasicMaterial).opacity = wAttnB * 0.85 * spireFade
+        const rOp = wAttnB * 0.85 * spireFade
+        ;(ring.material as THREE.MeshBasicMaterial).opacity = rOp
+        ring.visible = rOp > 0.008
         ring.rotation.z = elapsed * (0.45 + ri * 0.2)
       })
 
@@ -788,7 +809,9 @@ export default function OpticalObservatoryCanvas({
       arcLines.forEach(({ line, mat, keyIdx }) => {
         const w = row.weights[keyIdx]
         const active = w !== null
-        mat.opacity = wAttnC * (active ? 0.28 + (w ?? 0) * 0.72 : 0.04) * spireFade
+        const arcOp = wAttnC * (active ? 0.34 + (w ?? 0) * 0.66 : 0.06) * spireFade
+        mat.opacity = arcOp
+        line.visible = arcOp > 0.008
         mat.color.set(
           isDark
             ? active
@@ -797,7 +820,9 @@ export default function OpticalObservatoryCanvas({
                 : TENSOR_ROLES.act.color.dark
               : '#465066'
             : active
-              ? TENSOR_ROLES.weight.color.light
+              ? keyIdx === 3 || keyIdx === 1
+                ? TENSOR_ROLES.adapter.color.light
+                : TENSOR_ROLES.weight.color.light
               : '#B8B1A2',
         )
         // Redraw curve subtly from active query
@@ -814,8 +839,9 @@ export default function OpticalObservatoryCanvas({
 
       // Causal Mask Wall shatters/slides depending on mask mode
       const wallTargetOp =
-        wAttnC * (st.maskMode === 'bidirectional' ? 0.0 : st.maskMode === 'sliding' ? 0.45 : 0.78)
-      maskWallMat.uniforms.uOpacity.value = wallTargetOp * spireFade
+        wAttnC * (st.maskMode === 'bidirectional' ? 0.0 : st.maskMode === 'sliding' ? 0.45 : 0.78) * spireFade
+      maskWallMat.uniforms.uOpacity.value = wallTargetOp
+      maskWall.visible = wallTargetOp > 0.008
       maskWall.position.x = st.maskMode === 'sliding' ? 0.4 : 1.15
 
       // Act 5 Dense SwiGLU vs Sparse MoE Expert Gallery
@@ -827,7 +853,9 @@ export default function OpticalObservatoryCanvas({
         st.moeTokenIdx === 0 ? [1, 5] : st.moeTokenIdx === 1 ? [0, 4] : [2, 6]
       moeExperts.forEach((exp, ei) => {
         const isLit = activePair.includes(ei)
-        exp.mat.uniforms.uOpacity.value = wFfn * moeActive * (isLit ? 0.96 : 0.32) * spireFade
+        const eOp = wFfn * moeActive * (isLit ? 0.96 : 0.32) * spireFade
+        exp.mat.uniforms.uOpacity.value = eOp
+        exp.mesh.visible = eOp > 0.008
         exp.mat.uniforms.uBoost.value = isLit ? 1.0 : 0.15
         exp.mesh.position.z = isLit ? 0.25 : -0.15
       })
@@ -835,6 +863,7 @@ export default function OpticalObservatoryCanvas({
       // Act 6: 28-Layer Instanced Stack + Cascade Wave
       const stackOp = wDepth * (st.familyMorph === 'vision' ? 0.4 : 0.86) * spireFade
       layerInstMat.opacity = stackOp
+      layerStack.visible = stackOp > 0.008
       const totalL = 28
       for (let l = 0; l < totalL; l++) {
         const ly = 4.2 - (l / (totalL - 1)) * 8.4
@@ -859,6 +888,7 @@ export default function OpticalObservatoryCanvas({
       // Act 6 Family Morph: ViT patch grid & VLM projector bridge
       const showVit = wDepth * (st.familyMorph === 'vision' || st.familyMorph === 'vlm' ? 1 : 0)
       vitMorphMat.opacity = showVit * 0.9 * spireFade
+      vitMorphGrid.visible = vitMorphMat.opacity > 0.008
       for (let g = 0; g < 64; g++) {
         const gx = (g % 8 - 3.5) * 0.34
         const gy = (Math.floor(g / 8) - 3.5) * 0.34
@@ -868,11 +898,17 @@ export default function OpticalObservatoryCanvas({
         vitMorphGrid.setMatrixAt(g, dummy.matrix)
       }
       vitMorphGrid.instanceMatrix.needsUpdate = true
-      vlmBridge.mat.uniforms.uOpacity.value = wDepth * (st.familyMorph === 'vlm' ? 0.95 : 0) * spireFade
-      ghostMat.opacity = wDepth * (st.compareScale ? 0.42 : 0)
+      const vlmOp = wDepth * (st.familyMorph === 'vlm' ? 0.95 : 0) * spireFade
+      vlmBridge.mat.uniforms.uOpacity.value = vlmOp
+      vlmBridge.mesh.visible = vlmOp > 0.008
+      const ghOp = wDepth * (st.compareScale ? 0.42 : 0)
+      ghostMat.opacity = ghOp
+      scaleGhosts.visible = ghOp > 0.008
 
       // Act 7: Instanced 3D Logit Skyline ("Paris" = 71.4% winner rockets upward!)
-      logitBarMat.opacity = wLogits * 0.94 * spireFade
+      const lgOp = wLogits * 0.94 * spireFade
+      logitBarMat.opacity = lgOp
+      logitSkyline.visible = lgOp > 0.008
       const barBaseH = [3.65, 0.72, 0.42, 0.38, 0.32]
       for (let i = 0; i < LOGIT_COUNT; i++) {
         const rowX = (i - LOGIT_COUNT / 2) * 0.165
@@ -917,9 +953,10 @@ export default function OpticalObservatoryCanvas({
       }
       maskWallMat.uniforms.uTime.value = elapsed
 
-      // Continuous glowing signal packets along conduit spline
+      // Continuous glowing signal packets along conduit spline (always wrap strictly into [0, 1))
       for (let i = 0; i < PACKET_COUNT; i++) {
-        const u = ((i / PACKET_COUNT) + elapsed * (st.reducedMotion ? 0 : 0.12)) % 1
+        const rawU = (i / PACKET_COUNT) + elapsed * (st.reducedMotion ? 0 : 0.12)
+        const u = Math.min(0.9999, ((rawU % 1) + 1) % 1)
         conduitPath.getPointAt(u, tmpPt)
         dummy.position.copy(tmpPt)
         const s = (0.75 + 0.35 * Math.sin(elapsed * 4 + i)) * spireFade

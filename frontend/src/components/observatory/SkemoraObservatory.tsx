@@ -136,10 +136,56 @@ export default function SkemoraObservatory({
     return () => mq.removeEventListener?.('change', onChange)
   }, [])
 
-  // Single scrubbed GSAP ScrollTrigger master timeline + Lenis smooth scroll synced to gsap.ticker
+  // Single DOM-anchored progress mapping + Lenis smooth scroll synced to gsap.ticker.
+  // Anchors each OBSERVATORY_ACTS envelope directly to the actual DOM position of #act-hero .. #act-launch
+  // so every card, rail dot, Telemetry HUD readout, and 3D camera beat stays 100% in sync at any viewport size.
   useEffect(() => {
     const el = rootRef.current
     if (!el || typeof window === 'undefined') return
+
+    const computeDomProgress = (): number => {
+      const vh = Math.max(1, window.innerHeight)
+      const scrollY = window.scrollY || document.documentElement.scrollTop || 0
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh)
+      if (scrollY <= 2) return 0
+      if (scrollY >= maxScroll - 2) return 1
+
+      // Build anchor scrollY -> canonical act progress pairs
+      const anchors: Array<{ y: number; p: number }> = []
+      OBSERVATORY_ACTS.forEach((act, i) => {
+        const sec = actRefs.current[i]
+        if (!sec) return
+        const rect = sec.getBoundingClientRect()
+        const absTop = rect.top + scrollY
+        if (i === 0) {
+          anchors.push({ y: 0, p: 0 })
+        } else if (i === OBSERVATORY_ACTS.length - 1) {
+          anchors.push({ y: Math.max(1, absTop - vh * 0.55), p: act.start })
+        } else {
+          const midY = absTop + rect.height * 0.5 - vh * 0.5
+          anchors.push({ y: Math.max(1, midY), p: (act.start + act.end) * 0.5 })
+        }
+      })
+      anchors.push({ y: maxScroll, p: 1 })
+      anchors.sort((a, b) => a.y - b.y)
+
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const a = anchors[i]
+        const b = anchors[i + 1]
+        if (scrollY <= b.y) {
+          const span = Math.max(1, b.y - a.y)
+          const t = Math.max(0, Math.min(1, (scrollY - a.y) / span))
+          return a.p + (b.p - a.p) * t
+        }
+      }
+      return 1
+    }
+
+    const syncProgress = () => {
+      const next = computeDomProgress()
+      progressRef.current = next
+      setProgress(next)
+    }
 
     let lenis: Lenis | null = null
     let tickerFn: ((t: number) => void) | null = null
@@ -151,7 +197,10 @@ export default function SkemoraObservatory({
           easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           smoothWheel: true,
         })
-        lenis.on('scroll', ScrollTrigger.update)
+        lenis.on('scroll', () => {
+          ScrollTrigger.update()
+          syncProgress()
+        })
         tickerFn = (time: number) => {
           lenis?.raf(time * 1000)
         }
@@ -167,13 +216,16 @@ export default function SkemoraObservatory({
       start: 'top top',
       end: 'bottom bottom',
       scrub: reducedMotion ? false : 0.75,
-      onUpdate: self => {
-        progressRef.current = self.progress
-        setProgress(self.progress)
-      },
+      onUpdate: syncProgress,
     })
 
+    window.addEventListener('scroll', syncProgress, { passive: true })
+    window.addEventListener('resize', syncProgress, { passive: true })
+    syncProgress()
+
     return () => {
+      window.removeEventListener('scroll', syncProgress)
+      window.removeEventListener('resize', syncProgress)
       st.kill()
       if (tickerFn) gsap.ticker.remove(tickerFn)
       lenis?.destroy()
@@ -413,8 +465,9 @@ export default function SkemoraObservatory({
 
       {/* Bottom-right Live Tensor Telemetry HUD + Human ↔ Matrix Optical Lens Toggle */}
       <aside
-        className={`obs-telemetry-hud is-${activeAct.role}${hudOpen ? ' is-expanded' : ''}`}
+        className={`obs-telemetry-hud is-${activeAct.role}${hudOpen ? ' is-expanded' : ''}${activeAct.index === 8 ? ' is-hidden' : ''}`}
         aria-label="Live tensor telemetry"
+        aria-hidden={activeAct.index === 8}
       >
         <div className="obs-hud-head">
           <button
