@@ -902,10 +902,11 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--surface-0);
-  padding: 10px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  overflow: visible;
 }
 .obs-probe-head {
   display: flex;
@@ -1483,5 +1484,288 @@
   .obs-launchpad { padding: 48px 16px 0; }
   .obs-search-form { flex-direction: column; align-items: stretch; }
   .obs-reticle { display: none; }
-  .cmdk-trigger span { display: none; }
+  .cmdk-trigger span,
+  .cmdk-kbd { display: none; }
+  .nav { padding: 0 10px; gap: 6px; overflow: hidden; }
+  .nav-links { gap: 5px; }
+  .nav-gallery-pill,
+  .theme-toggle { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
+  .obs-sound-btn { width: 26px; height: 26px; flex-shrink: 0; }
+}
+
+/* =========================================================================
+   New Cross-Cutting Expansions & P0 Polish Styles (Dark + Light Parity)
+   ========================================================================= */
+.obs-seg-compact button { padding: 4px 8px; font-size: 11px; }
+.obs-sub-prose { font-size: 12.5px !important; color: var(--ink-muted) !important; }
+.obs-micro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  border: 1px dashed var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+.obs-morph-trail {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+}
+
+/* Muted dashed slate masked token badge (NOT coral/amber!) */
+.obs-role-badge.is-masked {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+/* Navbar optical audio tick toggle (OFF by default) */
+.obs-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.obs-sound-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+.obs-sound-btn.is-on { border-color: var(--accent-tungsten); color: var(--accent-tungsten); background: var(--ui-primary-soft); }
+
+/* ⌘K group headings */
+.cmdk-group-lbl {
+  padding: 8px 10px 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+/* Tap-to-define Beginner Jargon Popovers */
+.obs-jargon-wrap { position: relative; display: inline; }
+.obs-jargon-btn {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--accent-tungsten);
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: help;
+}
+.obs-jargon-pop {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(240px, 72vw);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-lg);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+}
+.obs-jargon-pop strong { font-size: 11px; color: var(--accent-tungsten); }
+
+/* Ch 02 BF16 Bit Explorer */
+.obs-bf16-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+}
+.obs-bf16-head,
+.obs-bf16-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-secondary);
+}
+.obs-bf16-mem strong { color: var(--accent-tungsten); }
+.obs-bf16-bits { display: flex; flex-wrap: nowrap; gap: 5px; align-items: flex-start; overflow-x: auto; }
+.obs-bit-group { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+.obs-bit-group small { font-family: var(--font-mono); font-size: 9px; color: var(--ink-muted); }
+.obs-bit-row { display: flex; gap: 1px; }
+.obs-bit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 21px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+}
+.obs-bit.is-sign { border-color: var(--tensor-adapter); background: var(--tensor-adapter-tint); }
+.obs-bit.is-exp { border-color: var(--tensor-agg); background: var(--tensor-agg-tint); }
+.obs-bit.is-frac { border-color: var(--tensor-weight); background: var(--tensor-weight-tint); }
+.obs-bit.is-dropped { opacity: 0.25; border-style: dashed; }
+
+/* Ch 03 Custom Tokenizer Input */
+.obs-tokenizer-row { width: 100%; display: flex; gap: 6px; align-items: center; }
+.obs-tokenizer-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* Ch 05 KV Cache Collapsible Meter */
+.obs-kv-drawer {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  overflow: hidden;
+}
+.obs-kv-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 7px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+.obs-kv-toggle code { font-size: 10px; white-space: nowrap; }
+.obs-kv-body {
+  padding: 0 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.obs-kv-body input[type="range"] { width: 100%; accent-color: var(--tensor-act); cursor: pointer; }
+
+/* Ch 06 Ablation & Scale Compare Header */
+.obs-ablation-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+}
+.obs-family-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Ch 07 Autoregressive Next-Word Loop */
+.obs-loop-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+.obs-loop-btn { width: 100%; }
+.obs-loop-stream {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.obs-loop-stream strong { color: var(--accent-tungsten); font-weight: 600; }
+
+/* Ch 08 Compare Strip */
+.obs-compare-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Ephemeral 3D Hover-to-Inspect Pill */
+.obs-hover-pill {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-tungsten);
+  background: light-dark(rgba(255, 255, 255, 0.94), rgba(19, 22, 28, 0.94));
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: var(--font-mono);
+}
+.obs-hover-pill strong { font-size: 11px; color: var(--ink-primary); }
+.obs-hover-pill code { font-size: 9.5px; color: var(--ink-muted); }
+
+/* Full-Viewport SafeTensors X-Ray Modal */
+.obs-xray-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(12, 13, 16, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.obs-xray-modal {
+  width: min(520px, 100%);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--tensor-act);
+  background: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-lg);
 }

@@ -6,20 +6,48 @@ export type ProbeTab = 'range' | 'index' | 'config'
 export type MaskMode = 'causal' | 'bidirectional' | 'sliding'
 export type FfnMode = 'dense' | 'moe'
 export type FamilyMorph = 'llm' | 'moe' | 'vision' | 'vlm'
+export type Ch1Tab = 'myth' | 'learned'
+export type Ch2Tab = 'multiply' | 'bits'
+export type MemFormat = 'bf16' | 'fp8' | 'int4'
+export type AttentionHeadId = 'avg' | 'geo' | 'grammar' | 'neighbor'
+export type AblationId = 'one_weight' | 'mute_head' | 'zero_mlp'
+
+export interface CustomToken {
+  text: string
+  id: number
+  isApprox?: boolean
+}
+
+export interface HoverBlockInfo {
+  name: string
+  shape: string
+  dtype: string
+  layerIdx: number | null
+  x: number
+  y: number
+}
 
 export interface ObservatoryControlState {
   theme: 'light' | 'dark'
   lensMode: LensMode
   probeTab: ProbeTab
+  ch1Tab: Ch1Tab
+  backpropTrigger: number
   weightDial: number
+  memFormat: MemFormat
   hoveredTokenIdx: number | null
+  customTokens: CustomToken[]
   maskMode: MaskMode
+  attnHead: AttentionHeadId
+  kvContextK: number
   activeQueryIdx: number
   ffnMode: FfnMode
+  ablation: AblationId | null
   moeTokenIdx: 0 | 1 | 2
   familyMorph: FamilyMorph
   compareScale: boolean
   temperature: number
+  loopPulse: number
   localPreview: LocalSafeTensorsPreview | null
   reducedMotion: boolean
 }
@@ -192,7 +220,7 @@ export const OBSERVATORY_ACTS: ActDefinition[] = [
   },
 ]
 
-export const PROMPT_TOKENS = [
+export const PROMPT_TOKENS: readonly CustomToken[] = [
   { text: 'The', id: 785 },
   { text: 'capital', id: 6722 },
   { text: 'of', id: 315 },
@@ -200,7 +228,81 @@ export const PROMPT_TOKENS = [
   { text: 'is', id: 374 },
 ] as const
 
+export const DEFAULT_CUSTOM_PROMPT = 'The capital of France is'
 export const MATRIX_TOKENS = ['The', 'capital', 'of', 'France', 'is', 'Paris'] as const
+
+const KNOWN_QWEN_IDS: Record<string, number> = {
+  the: 785,
+  capital: 6722,
+  of: 315,
+  france: 9625,
+  is: 374,
+  paris: 12095,
+  in: 304,
+  a: 264,
+  to: 311,
+  and: 323,
+  famous: 11264,
+  for: 369,
+  eiffel: 82471,
+  tower: 14712,
+  europe: 4476,
+  ai: 15235,
+  model: 1614,
+  hello: 9707,
+  world: 1879,
+}
+
+function stableHashId(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return 1000 + (Math.abs(h) % 148000)
+}
+
+/**
+ * Lightweight client-side subword tokenizer (exact Qwen3 demo IDs for default phrase;
+ * approximate BPE-like splitting for custom text — clearly badged in UI).
+ */
+export function tokenizeCustomText(text: string): CustomToken[] {
+  const cleaned = text.trim()
+  if (!cleaned) return [...PROMPT_TOKENS]
+  if (cleaned === DEFAULT_CUSTOM_PROMPT) return [...PROMPT_TOKENS]
+
+  const pieces: string[] = []
+  const rawParts = cleaned.match(/[A-Za-z]+(?:'[A-Za-z]+)?|\d+|[^\sA-Za-z\d]/g) ?? []
+  for (const part of rawParts) {
+    if (part.includes("'")) {
+      const [stem, suffix] = part.split("'")
+      if (stem) pieces.push(stem)
+      if (suffix) pieces.push(`'${suffix}`)
+    } else if (/^\d{4,}$/.test(part)) {
+      for (let i = 0; i < part.length; i += 3) pieces.push(part.slice(i, i + 3))
+    } else if (/^[A-Za-z]+$/.test(part) && part.length > 8) {
+      const known = KNOWN_QWEN_IDS[part.toLowerCase()]
+      if (known) {
+        pieces.push(part)
+      } else {
+        const splitAt = Math.ceil(part.length * 0.55)
+        pieces.push(part.slice(0, splitAt), part.slice(splitAt))
+      }
+    } else {
+      pieces.push(part)
+    }
+    if (pieces.length >= 10) break
+  }
+
+  return pieces.slice(0, 10).map(tok => {
+    const known = KNOWN_QWEN_IDS[tok.toLowerCase()]
+    return {
+      text: tok,
+      id: known ?? stableHashId(tok),
+      isApprox: known === undefined,
+    }
+  })
+}
 
 /** Illustrative 6x4 weight window + incoming activation vector for Chapter 2 live dial. */
 export const DEMO_INPUT_VEC = [0.80, 0.50, -0.40, 0.60, 0.25, -0.30] as const
@@ -232,15 +334,103 @@ export function computeMatrixDemo(weightDial: number) {
   }
 }
 
-// Illustrative raw logits calibrated so row 4 ("is") reads: France 41%, capital 23%, is 18%, of 10%, The 8%
-export const ACT4_RAW_AFFINITY: number[][] = [
-  [2.40, 0.20, 0.15, 0.30, 0.15, 0.10],
-  [0.65, 2.00, 0.55, 1.35, 0.45, 0.70],
-  [0.15, 1.65, 1.25, 1.10, 0.35, 0.25],
-  [0.25, 1.18, 0.52, 2.25, 0.35, 1.38],
-  [0.15, 1.206, 0.373, 1.784, 0.961, 1.05], // causal -> The 8, capital 23, of 10, France 41, is 18
-  [0.18, 1.10, 0.25, 2.15, 0.92, 1.75],
+/** Real IEEE-754 BF16 encoder (upper 16 bits of float32 with round-to-nearest-even). */
+export function encodeBF16(value: number): {
+  sign: 0 | 1
+  exp: number[]
+  frac: number[]
+  approx: number
+  hex: string
+} {
+  const buf = new ArrayBuffer(4)
+  const view = new DataView(buf)
+  view.setFloat32(0, value, false)
+  const f32 = view.getUint32(0, false)
+  const lsb = (f32 >>> 16) & 1
+  const rounded = (f32 + 0x7fff + lsb) >>> 16
+  const bf16 = rounded & 0xffff
+  view.setUint32(0, bf16 << 16, false)
+  const approx = view.getFloat32(0, false)
+  const sign = ((bf16 >>> 15) & 1) as 0 | 1
+  const exp = Array.from({ length: 8 }, (_, i) => (bf16 >>> (14 - i)) & 1)
+  const frac = Array.from({ length: 7 }, (_, i) => (bf16 >>> (6 - i)) & 1)
+  return {
+    sign,
+    exp,
+    frac,
+    approx,
+    hex: `0x${bf16.toString(16).toUpperCase().padStart(4, '0')}`,
+  }
+}
+
+export const MEM_FORMATS: Array<{ id: MemFormat; label: string; bytesPerParam: number; totalGb: number; note: string }> = [
+  { id: 'bf16', label: 'BF16 (2B)', bytesPerParam: 2, totalGb: 1.19, note: '16 bits · standard training & inference' },
+  { id: 'fp8', label: 'FP8 (1B)', bytesPerParam: 1, totalGb: 0.60, note: '8 bits · ~2× smaller, minimal drift' },
+  { id: 'int4', label: 'INT4 (0.5B)', bytesPerParam: 0.5, totalGb: 0.30, note: '4 bits · ~4× smaller, fits laptops' },
 ]
+
+export function quantizeValue(value: number, fmt: MemFormat): number {
+  if (fmt === 'bf16') return encodeBF16(value).approx
+  if (fmt === 'fp8') return Math.round(value * 16) / 16
+  return Math.max(-1, Math.min(1, Math.round(value * 7) / 7))
+}
+
+export const ATTENTION_HEAD_PROFILES: Record<
+  AttentionHeadId,
+  { label: string; note: string; matrix: number[][] }
+> = {
+  avg: {
+    label: 'Avg',
+    note: 'Blended view across all 16 parallel attention heads.',
+    matrix: [
+      [2.40, 0.20, 0.15, 0.30, 0.15, 0.10],
+      [0.65, 2.00, 0.55, 1.35, 0.45, 0.70],
+      [0.15, 1.65, 1.25, 1.10, 0.35, 0.25],
+      [0.25, 1.18, 0.52, 2.25, 0.35, 1.38],
+      [0.15, 1.206, 0.373, 1.784, 0.961, 1.05], // causal -> The 8, capital 23, of 10, France 41, is 18
+      [0.18, 1.10, 0.25, 2.15, 0.92, 1.75],
+    ],
+  },
+  geo: {
+    label: 'Head 0 (Geo)',
+    note: 'Geography eye: locks tightly onto "France" and "capital".',
+    matrix: [
+      [2.1, 0.1, 0.1, 0.4, 0.1, 0.2],
+      [0.2, 2.3, 0.2, 2.1, 0.2, 0.8],
+      [0.1, 1.9, 0.6, 1.8, 0.2, 0.4],
+      [0.1, 1.8, 0.2, 2.9, 0.1, 1.6],
+      [0.0, 1.95, 0.15, 2.85, 0.35, 1.2],
+      [0.1, 1.85, 0.1, 2.95, 0.3, 1.9],
+    ],
+  },
+  grammar: {
+    label: 'Head 4 (Grammar)',
+    note: 'Syntax eye: links verb "is" back to subject "capital" & article "The".',
+    matrix: [
+      [2.8, 0.1, 0.1, 0.1, 0.1, 0.1],
+      [2.2, 1.6, 0.3, 0.3, 0.2, 0.2],
+      [0.9, 2.5, 1.1, 0.4, 0.2, 0.2],
+      [0.7, 1.3, 2.4, 1.1, 0.2, 0.4],
+      [1.45, 2.45, 0.95, 0.65, 0.75, 0.5],
+      [0.8, 1.6, 0.7, 1.1, 2.4, 0.9],
+    ],
+  },
+  neighbor: {
+    label: 'Head 11 (Prev)',
+    note: 'Local eye: tracks whichever token sits right beside it.',
+    matrix: [
+      [2.9, 0.1, 0.1, 0.1, 0.1, 0.1],
+      [2.5, 1.9, 0.1, 0.1, 0.1, 0.1],
+      [0.2, 2.8, 1.7, 0.1, 0.1, 0.1],
+      [0.1, 0.3, 2.9, 1.5, 0.1, 0.1],
+      [0.1, 0.2, 0.3, 2.9, 1.8, 0.2],
+      [0.1, 0.2, 0.2, 0.6, 2.9, 1.9],
+    ],
+  },
+}
+
+// Keep backward-compatible alias
+export const ACT4_RAW_AFFINITY: number[][] = ATTENTION_HEAD_PROFILES.avg.matrix
 
 export function isMaskAllowed(queryIdx: number, keyIdx: number, mode: MaskMode): boolean {
   if (mode === 'bidirectional') return true
@@ -265,11 +455,16 @@ export function largestRemainderPercents(weights: (number | null)[]): (number | 
   return floored
 }
 
-export function computeAct4RowPercents(queryIdx: number, mode: MaskMode): {
+export function computeAct4RowPercents(
+  queryIdx: number,
+  mode: MaskMode,
+  headId: AttentionHeadId = 'avg',
+): {
   weights: (number | null)[]
   percents: (number | null)[]
 } {
-  const raw = ACT4_RAW_AFFINITY[queryIdx] ?? ACT4_RAW_AFFINITY[4]
+  const matrix = ATTENTION_HEAD_PROFILES[headId]?.matrix ?? ATTENTION_HEAD_PROFILES.avg.matrix
+  const raw = matrix[queryIdx] ?? matrix[4]
   const allowed = raw.map((v, k) => (isMaskAllowed(queryIdx, k, mode) ? v : null))
   const valid = allowed.filter((v): v is number => v !== null)
   if (valid.length === 0) {
@@ -309,9 +504,75 @@ export function computeSoftmaxLogits(temperature: number): Array<{ token: string
   })
 }
 
+export const ABLATION_EXPERIMENTS: Record<
+  AblationId,
+  {
+    label: string
+    caption: string
+    bars: Array<{ token: string; pct: number; role: TensorSemanticRole }>
+  }
+> = {
+  one_weight: {
+    label: 'Change 1 weight',
+    caption: 'Knowledge is never stored in one single cell—changing one dial barely moves the answer.',
+    bars: [
+      { token: 'Paris', pct: 73.9, role: 'adapter' },
+      { token: 'a', pct: 11.1, role: 'act' },
+      { token: 'the', pct: 4.1, role: 'io' },
+    ],
+  },
+  mute_head: {
+    label: 'Mute 1 Attention Head',
+    caption: 'Silencing one geography head drops confidence, while other heads fill part of the gap.',
+    bars: [
+      { token: 'Paris', pct: 54.0, role: 'adapter' },
+      { token: 'France', pct: 18.0, role: 'weight' },
+      { token: 'the', pct: 12.0, role: 'io' },
+    ],
+  },
+  zero_mlp: {
+    label: 'Zero Layer 18 MLP',
+    caption: 'Wiping a mid-tower thinking room collapses factual recall—generic words take over.',
+    bars: [
+      { token: 'Paris', pct: 19.0, role: 'adapter' },
+      { token: 'the', pct: 34.0, role: 'io' },
+      { token: 'a', pct: 28.0, role: 'act' },
+    ],
+  },
+}
+
+export const SCALE_COMPARISONS = [
+  { name: 'Qwen3-0.6B', params: '0.6B', heightRatio: 1.0, layers: 28, mem: '1.19 GB' },
+  { name: 'Qwen3-30B-A3B', params: '30.5B', heightRatio: 1.68, layers: 48, mem: '61 GB' },
+  { name: 'DeepSeek-V3', params: '671B', heightRatio: 2.38, layers: 61, mem: '1.34 TB' },
+] as const
+
+export const NEXT_WORD_LOOP_TOKENS = ['Paris', ',', 'famous', 'for', 'the', 'Eiffel', 'Tower.'] as const
+export const NEXT_WORD_LOOP_ALT = ['a', 'city', 'built', 'around', 'the', 'Seine', 'River.'] as const
+
+export const QUICK_COMPARE_PAIRS = [
+  { label: 'Compare Qwen3 vs DeepSeek-V3 →', a: 'Qwen/Qwen3-0.6B', b: 'deepseek-ai/DeepSeek-V3' },
+  { label: 'Compare ViT-Base vs Qwen2.5-VL →', a: 'google/vit-base-patch16-224', b: 'Qwen/Qwen2.5-VL-7B-Instruct' },
+] as const
+
+export const JARGON_GLOSSARY: Record<string, string> = {
+  Tensor: 'A grid of numbers (row, table, or cube) that stores weights or moving word signals.',
+  'Dot Product': 'Multiply each matching pair of numbers together, then add all products into one total.',
+  Token: 'A word piece (whole word, stem, or punctuation) mapped to a dictionary integer ID.',
+  RMSNorm: 'A volume leveler that rescales wild activation spikes so numbers stay calm layer after layer.',
+  RoPE: 'Rotary Position Embedding: gently rotates Query & Key vectors so attention senses word order.',
+  'KV Cache': 'Saved Keys & Values from earlier tokens so the model never re-reads the full chat on each word.',
+  SwiGLU: 'A smooth gated thinking filter that widens signals 3×, filters facts, and narrows back down.',
+  MoE: 'Mixture of Experts: routes each token to only a few specialist MLP rooms instead of running all of them.',
+  Softmax: 'Turns raw scores into probabilities that are all positive and add up to exactly 100%.',
+  Temperature: 'Controls randomness: low T locks onto the top pick; high T spreads odds to creative surprises.',
+  BF16: 'Brain Float 16: a compact 2-byte decimal format (1 sign, 8 exponent, 7 fraction bits) built for AI.',
+  SafeTensors: 'A fast, safe file format whose tiny header lists every tensor name, shape, and offset with zero executable code.',
+}
+
 /** Deterministic illustrative 24-dim normalized embedding sparkline per prompt token. */
-export function tokenFingerprint(tokenIdx: number): number[] {
-  const seed = [785, 6722, 315, 9625, 374][tokenIdx] ?? 785
+export function tokenFingerprint(tokenIdx: number, customSeed?: number): number[] {
+  const seed = customSeed ?? ([785, 6722, 315, 9625, 374][tokenIdx] ?? 785)
   return Array.from({ length: 24 }, (_, k) => {
     const v = Math.sin(seed * 0.017 + k * 0.87) * Math.cos(k * 0.43 + tokenIdx * 1.1)
     return Math.max(-1, Math.min(1, v))

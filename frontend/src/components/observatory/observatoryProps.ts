@@ -8,6 +8,8 @@ import {
   DEMO_DIAL_COL,
   DEMO_INPUT_VEC,
   PROMPT_TOKENS,
+  SCALE_COMPARISONS,
+  type CustomToken,
 } from './observatoryData'
 import { createShowcaseTextPlane, ShowcaseResources } from './showcaseShader'
 
@@ -80,7 +82,46 @@ export interface Ch1CodeRig {
   particles: THREE.InstancedMesh
   partMat: THREE.MeshBasicMaterial
   partCount: number
+  backpropWave: THREE.Mesh
+  backpropMat: THREE.MeshBasicMaterial
+  morphCanvas: HTMLCanvasElement
+  morphTex: THREE.CanvasTexture
+  morphMat: THREE.MeshBasicMaterial
+  morphMesh: THREE.Mesh
+  lastMorphStep: number
   h: number
+}
+
+function paintMorphCard(canvas: HTMLCanvasElement, stepIdx: number, isDark: boolean) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const words = ['banana', 'city', 'London', 'Paris']
+  const w = canvas.width
+  const h = canvas.height
+  ctx.clearRect(0, 0, w, h)
+  ctx.fillStyle = isDark ? 'rgba(19, 22, 28, 0.94)' : 'rgba(255, 255, 255, 0.96)'
+  ctx.beginPath()
+  ctx.roundRect(6, 6, w - 12, h - 12, 22)
+  ctx.fill()
+  ctx.strokeStyle = stepIdx >= 3 ? (isDark ? '#38D3E8' : '#0B7285') : (isDark ? '#FB7185' : '#BE123C')
+  ctx.lineWidth = 5
+  ctx.stroke()
+
+  ctx.font = `600 22px ${MONO}`
+  ctx.fillStyle = isDark ? '#F5A623' : '#B45309'
+  ctx.textAlign = 'left'
+  ctx.fillText('TRAINING · ILLUSTRATION', 34, 48)
+
+  const cur = words[Math.min(3, Math.max(0, stepIdx))]
+  ctx.font = `700 64px ${SANS}`
+  ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
+  ctx.textAlign = 'center'
+  ctx.fillText(`"${cur}"`, w / 2, h / 2 + 12)
+
+  ctx.font = `500 22px ${MONO}`
+  ctx.fillStyle = isDark ? '#A4AEBE' : '#5E6574'
+  const trail = words.map((wd, i) => (i === stepIdx ? `[${wd}]` : wd)).join(' → ')
+  ctx.fillText(trail, w / 2, h - 34)
 }
 
 export function buildCh1CodeRig(reg: ShowcaseResources, anchor: THREE.Vector3, isDark: boolean): Ch1CodeRig {
@@ -156,8 +197,66 @@ export function buildCh1CodeRig(reg: ShowcaseResources, anchor: THREE.Vector3, i
   const particles = new THREE.InstancedMesh(reg.trackGeo(new THREE.BoxGeometry(1.15, 1.15, 1.15)), partMat, partCount)
   particles.renderOrder = 15
   group.add(particles)
+
+  // Red/Amber backward error wave bar sweeping UP the tower during "How It Learned"
+  const backpropMat = reg.trackMat(
+    new THREE.MeshBasicMaterial({
+      color: isDark ? '#FB7185' : '#BE123C',
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    }),
+  )
+  const backpropWave = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(82, 2.2)), backpropMat)
+  backpropWave.position.set(22, -40, -6)
+  backpropWave.renderOrder = 14
+  group.add(backpropWave)
+
+  // Floating illustration preview card morphing banana -> city -> London -> Paris
+  const morphCanvas = document.createElement('canvas')
+  morphCanvas.width = 640
+  morphCanvas.height = 240
+  paintMorphCard(morphCanvas, 0, isDark)
+  const morphTex = reg.trackTex(new THREE.CanvasTexture(morphCanvas))
+  morphTex.colorSpace = THREE.SRGBColorSpace
+  morphTex.anisotropy = 8
+  const morphMat = reg.trackMat(
+    new THREE.MeshBasicMaterial({ map: morphTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }),
+  )
+  const morphMesh = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(38, 14.2)), morphMat)
+  morphMesh.position.set(0, 0, 2.2)
+  morphMesh.rotation.y = 0.14
+  morphMesh.renderOrder = 18
+  group.add(morphMesh)
+
   group.visible = false
-  return { group, cardMat, scanBar, scanMat, particles, partMat, partCount, h }
+  return {
+    group,
+    cardMat,
+    scanBar,
+    scanMat,
+    particles,
+    partMat,
+    partCount,
+    backpropWave,
+    backpropMat,
+    morphCanvas,
+    morphTex,
+    morphMat,
+    morphMesh,
+    lastMorphStep: 0,
+    h,
+  }
+}
+
+export function updateCh1MorphCard(rig: Ch1CodeRig, stepIdx: number, isDark: boolean) {
+  if (rig.lastMorphStep === stepIdx) return
+  paintMorphCard(rig.morphCanvas, stepIdx, isDark)
+  rig.morphTex.needsUpdate = true
+  rig.lastMorphStep = stepIdx
 }
 
 /* -------------------------------------------------------------------------
@@ -285,7 +384,7 @@ function paintCh2OutNode(canvas: HTMLCanvasElement, output: number, isDark: bool
 export function buildCh2MatrixRig(reg: ShowcaseResources, anchor: THREE.Vector3, dial: number, isDark: boolean): Ch2MatrixRig {
   const group = new THREE.Group()
   group.position.copy(anchor)
-  group.rotation.set(0.05, -0.14, 0) // genuine 8° 3D physical wafer perspective!
+  group.rotation.set(0.04, -0.09, 0) // crisp subtle 5° 3D physical wafer perspective
 
   const w = 34
   const h = 15.2
@@ -305,6 +404,7 @@ export function buildCh2MatrixRig(reg: ShowcaseResources, anchor: THREE.Vector3,
   )
   const wafer = new THREE.Mesh(reg.trackGeo(new RoundedBoxGeometry(w, h, d, 2, 0.72)), waferMat)
   wafer.renderOrder = 8
+  wafer.userData.hoverMeta = { name: 'W_Q · q_proj', shape: '[2048, 1024]', dtype: 'BF16', layerIdx: 0 }
   group.add(wafer)
 
   // High-DPI face texture mounted directly flush on the 3D wafer front face
@@ -321,6 +421,7 @@ export function buildCh2MatrixRig(reg: ShowcaseResources, anchor: THREE.Vector3,
   const face = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(w - 1.4, h - 1.3)), faceMat)
   face.position.set(0, 0, d * 0.5 + 0.04)
   face.renderOrder = 9
+  face.userData.hoverMeta = { name: 'W_Q · Click for 16-bit view', shape: '[2048, 1024]', dtype: 'BF16', layerIdx: 0, openBits: true }
   group.add(face)
 
   // 6 Floating 3D Beveled Cyan INPUT tiles above top bevel + vertical dot-product beams into row 1
@@ -496,7 +597,7 @@ export function updateCh2MatrixDial(rig: Ch2MatrixRig, dial: number, isDark: boo
 }
 
 /* -------------------------------------------------------------------------
- * 4. Ch 03 — Enlarged Token Lookup Beams + Piano-Key Rows on W_E
+ * 4. Ch 03 — Dynamic Custom Token Lookup Beams + Piano-Key Rows on W_E (Amber active, ZERO red crosshair!)
  * ------------------------------------------------------------------------- */
 export interface Ch3LookupRig {
   group: THREE.Group
@@ -505,29 +606,44 @@ export interface Ch3LookupRig {
   keyMats: THREE.MeshBasicMaterial[]
   beamMats: THREE.MeshBasicMaterial[]
   tokenXs: number[]
+  weBlk: { x: number; y: number; z: number; dx: number; dy: number; dz: number }
+  tokenKey: string
+  entries: THREE.Object3D[]
 }
 
-export function buildCh3LookupRig(reg: ShowcaseResources, weBlk: { x: number; y: number; z: number; dx: number; dy: number; dz: number }, isDark: boolean): Ch3LookupRig {
-  const group = new THREE.Group()
-  const mats: Ch3LookupRig['mats'] = []
-  const tileMats: THREE.MeshBasicMaterial[] = []
-  const keyMats: THREE.MeshBasicMaterial[] = []
-  const beamMats: THREE.MeshBasicMaterial[] = []
-  const tokenXs: number[] = []
+function populateCh3Rig(
+  reg: ShowcaseResources,
+  rig: Ch3LookupRig,
+  tokens: readonly CustomToken[],
+  isDark: boolean,
+) {
+  for (const obj of rig.entries) rig.group.remove(obj)
+  rig.entries = []
+  rig.mats = []
+  rig.tileMats = []
+  rig.keyMats = []
+  rig.beamMats = []
+  rig.tokenXs = []
+
+  const list = tokens.length > 0 ? tokens.slice(0, 10) : [...PROMPT_TOKENS]
+  const n = list.length
+  const weBlk = rig.weBlk
   const topY = weBlk.y + weBlk.dy * 0.5
-  const tileY = topY + 6.4
-  const span = weBlk.dx * 0.72
+  const tileY = topY + 5.6
+  const span = weBlk.dx * (n > 6 ? 0.88 : 0.74)
   const zFront = weBlk.z + weBlk.dz * 0.5 + 0.45
+  const activeCol = TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'] // Tungsten Amber (never harsh red crosshair!)
+  const normalCol = TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
 
-  PROMPT_TOKENS.forEach((tok, i) => {
-    const tx = weBlk.x - span * 0.5 + (i / 4) * span
-    tokenXs.push(tx)
-    const rowY = weBlk.y + weBlk.dy * (0.34 - i * 0.17)
-    const isSel = i === 3
-    const col = isSel ? TENSOR_ROLES.adapter.color[isDark ? 'dark' : 'light'] : TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
+  list.forEach((tok, i) => {
+    const tx = n === 1 ? weBlk.x : weBlk.x - span * 0.5 + (i / (n - 1)) * span
+    rig.tokenXs.push(tx)
+    const rowY = weBlk.y + weBlk.dy * (0.38 - (i / Math.max(1, n - 1)) * 0.76)
+    const isSel = i === Math.min(3, n - 1)
+    const col = isSel ? activeCol : normalCol
 
-    const lbl = createShowcaseTextPlane(reg, `${tok.text}  #${tok.id}`, {
-      height: 2.35,
+    const lbl = createShowcaseTextPlane(reg, n > 6 ? tok.text : `${tok.text}  #${tok.id}`, {
+      height: n > 7 ? 1.85 : 2.25,
       color: isDark ? '#F0F2F5' : '#14161A',
       bg: isDark ? 'rgba(13, 20, 28, 0.94)' : 'rgba(255, 255, 255, 0.96)',
       border: col,
@@ -540,37 +656,66 @@ export function buildCh3LookupRig(reg: ShowcaseResources, weBlk: { x: number; y:
       lbl.renderOrder = 14
       const lm = lbl.material as THREE.MeshBasicMaterial
       lm.opacity = 0
-      group.add(lbl)
-      tileMats.push(lm)
-      mats.push({ mat: lm, max: 0.98 })
+      rig.group.add(lbl)
+      rig.entries.push(lbl)
+      rig.tileMats.push(lm)
+      rig.mats.push({ mat: lm, max: 0.98 })
     }
 
-    // Illuminated glowing piano-key row strip on W_E front face!
+    // Soft glowing piano-key row strip on W_E front face (Amber active, Cyan others)
     const km = reg.trackMat(
       new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
     )
-    const key = new THREE.Mesh(reg.trackGeo(new THREE.BoxGeometry(weBlk.dx * 0.92, 0.52, 0.5)), km)
+    const key = new THREE.Mesh(reg.trackGeo(new THREE.BoxGeometry(weBlk.dx * 0.90, 0.42, 0.46)), km)
     key.position.set(weBlk.x, rowY, zFront - 0.18)
     key.renderOrder = 8
-    group.add(key)
-    keyMats.push(km)
-    mats.push({ mat: km, max: 0.85 })
+    rig.group.add(key)
+    rig.entries.push(key)
+    rig.keyMats.push(km)
+    rig.mats.push({ mat: km, max: 0.78 })
 
-    // Vertical Cyan lookup beam dropping from token tile into its W_E row
-    const bLen = tileY - 1.2 - rowY
+    // Clean vertical lookup beam dropping from token tile into its W_E row
+    const bLen = Math.max(0.5, tileY - 1.2 - rowY)
     const bm = reg.trackMat(
       new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
     )
-    const beam = new THREE.Mesh(reg.trackGeo(new THREE.CylinderGeometry(0.14, 0.14, bLen, 8, 1)), bm)
+    const beam = new THREE.Mesh(reg.trackGeo(new THREE.CylinderGeometry(0.13, 0.13, bLen, 8, 1)), bm)
     beam.position.set(tx, rowY + bLen * 0.5, zFront + 0.08)
     beam.renderOrder = 9
-    group.add(beam)
-    beamMats.push(bm)
-    mats.push({ mat: bm, max: 0.72 })
+    rig.group.add(beam)
+    rig.entries.push(beam)
+    rig.beamMats.push(bm)
+    rig.mats.push({ mat: bm, max: 0.72 })
   })
+  rig.tokenKey = list.map(t => `${t.text}:${t.id}`).join('|')
+}
 
-  group.visible = false
-  return { group, mats, tileMats, keyMats, beamMats, tokenXs }
+export function buildCh3LookupRig(reg: ShowcaseResources, weBlk: { x: number; y: number; z: number; dx: number; dy: number; dz: number }, isDark: boolean): Ch3LookupRig {
+  const rig: Ch3LookupRig = {
+    group: new THREE.Group(),
+    mats: [],
+    tileMats: [],
+    keyMats: [],
+    beamMats: [],
+    tokenXs: [],
+    weBlk,
+    tokenKey: '',
+    entries: [],
+  }
+  populateCh3Rig(reg, rig, PROMPT_TOKENS, isDark)
+  rig.group.visible = false
+  return rig
+}
+
+export function syncCh3LookupTokens(
+  reg: ShowcaseResources,
+  rig: Ch3LookupRig,
+  tokens: readonly CustomToken[],
+  isDark: boolean,
+) {
+  const key = tokens.map(t => `${t.text}:${t.id}`).join('|')
+  if (key === rig.tokenKey) return
+  populateCh3Rig(reg, rig, tokens, isDark)
 }
 
 /* -------------------------------------------------------------------------
@@ -918,4 +1063,106 @@ export function updateCh7Skyline(rig: Ch7SkylineRig, temp: number, wSky: number,
   rig.fieldMat.opacity = wSky * (isDark ? 0.34 : 0.28)
   rig.floorMat.opacity = wSky * (isDark ? 0.45 : 0.52)
   rig.lastTemp = temp
+}
+
+/* -------------------------------------------------------------------------
+ * 8. Ch 06 — Proportional Scale Ghost Silhouettes (Qwen3-30B-A3B & DeepSeek-V3 671B)
+ * ------------------------------------------------------------------------- */
+export interface ScaleGhostRig {
+  group: THREE.Group
+  mats: Array<{ mat: THREE.Material & { opacity: number }; max: number }>
+  labels: THREE.Mesh[]
+}
+
+export function buildScaleGhostRig(reg: ShowcaseResources, bounds: THREE.Box3, isDark: boolean): ScaleGhostRig {
+  const group = new THREE.Group()
+  const mats: ScaleGhostRig['mats'] = []
+  const labels: THREE.Mesh[] = []
+  const sz = bounds.getSize(new THREE.Vector3())
+  const baseW = Math.max(24, sz.x * 0.82)
+  const baseH = Math.max(60, sz.y)
+  const baseD = Math.max(12, sz.z * 0.75)
+
+  const ghosts = [
+    { item: SCALE_COMPARISONS[1], xOff: bounds.max.x + 42, wMul: 1.32, col: TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'] },
+    { item: SCALE_COMPARISONS[2], xOff: bounds.max.x + 108, wMul: 1.66, col: TENSOR_ROLES.adapter.color[isDark ? 'dark' : 'light'] },
+  ]
+
+  ghosts.forEach(g => {
+    const gw = baseW * g.wMul
+    const gh = baseH * g.item.heightRatio
+    const edges = reg.trackGeo(new THREE.EdgesGeometry(new THREE.BoxGeometry(gw, gh, baseD)))
+    const lm = reg.trackMat(
+      new THREE.LineBasicMaterial({ color: g.col, transparent: true, opacity: 0, depthWrite: false }),
+    )
+    const wire = new THREE.LineSegments(edges, lm)
+    wire.position.set(g.xOff, bounds.min.y + gh * 0.5, bounds.min.z)
+    group.add(wire)
+    mats.push({ mat: lm, max: 0.65 })
+
+    const lbl = createShowcaseTextPlane(reg, `${g.item.name} · ${g.item.params}`, {
+      height: 8.4,
+      color: isDark ? '#F0F2F5' : '#14161A',
+      bg: isDark ? 'rgba(13, 18, 26, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+      border: g.col,
+      weight: 700,
+      mono: true,
+      align: 'center',
+    })
+    if (lbl) {
+      lbl.position.set(g.xOff, bounds.min.y + gh + 8.5, bounds.min.z + 2)
+      lbl.renderOrder = 14
+      const bm = lbl.material as THREE.MeshBasicMaterial
+      bm.opacity = 0
+      bm.depthTest = false
+      group.add(lbl)
+      labels.push(lbl)
+      mats.push({ mat: bm, max: 0.94 })
+    }
+  })
+
+  group.visible = false
+  return { group, mats, labels }
+}
+
+/* -------------------------------------------------------------------------
+ * 9. Ch 05 — Growing Cyan KV Cache Stack Bar next to W_K / W_V
+ * ------------------------------------------------------------------------- */
+export interface KvCacheRig {
+  group: THREE.Group
+  fillMesh: THREE.Mesh
+  fillMat: THREE.MeshStandardMaterial
+  frameMat: THREE.LineBasicMaterial
+  maxH: number
+}
+
+export function buildKvCacheRig(reg: ShowcaseResources, anchor: THREE.Vector3, isDark: boolean): KvCacheRig {
+  const group = new THREE.Group()
+  group.position.copy(anchor)
+  const maxH = 14
+  const cyan = TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
+
+  const edges = reg.trackGeo(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.2, maxH, 2.2)))
+  const frameMat = reg.trackMat(
+    new THREE.LineBasicMaterial({ color: cyan, transparent: true, opacity: 0, depthWrite: false }),
+  )
+  const frame = new THREE.LineSegments(edges, frameMat)
+  frame.position.y = maxH * 0.5
+  group.add(frame)
+
+  const fillMat = reg.trackMat(
+    new THREE.MeshStandardMaterial({
+      color: cyan,
+      emissive: cyan,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0,
+      roughness: 0.25,
+    }),
+  )
+  const fillMesh = new THREE.Mesh(reg.trackGeo(new THREE.BoxGeometry(2.6, 1, 1.8)), fillMat)
+  fillMesh.position.y = 0.5
+  group.add(fillMesh)
+  group.visible = false
+  return { group, fillMesh, fillMat, frameMat, maxH }
 }

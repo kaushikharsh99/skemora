@@ -368,6 +368,11 @@ export default function DiagramView({ model }: { model: string }) {
       if (exp) setExpandedIds(new Set(exp.split(',').filter(Boolean)))
       const collapsed = params.get('collapsed')
       if (collapsed) setCollapsedIds(new Set(collapsed.split(',').filter(Boolean)))
+      const cmp = params.get('compare')
+      if (cmp) {
+        setCompareModel(cmp)
+        setShowCompareModal(true)
+      }
     } catch {
       // Ignore URL parsing errors
     }

@@ -20,24 +20,37 @@ import {
   UploadIcon,
 } from '../../shared/ui/Icons'
 import {
-  ACT4_RAW_AFFINITY,
+  ABLATION_EXPERIMENTS,
+  ATTENTION_HEAD_PROFILES,
   computeAct4RowPercents,
   computeMatrixDemo,
   computeSoftmaxLogits,
+  DEFAULT_CUSTOM_PROMPT,
   DEMO_INPUT_VEC,
   getActiveAct,
   isMaskAllowed,
   MATRIX_TOKENS,
+  NEXT_WORD_LOOP_ALT,
+  NEXT_WORD_LOOP_TOKENS,
   OBSERVATORY_ACTS,
   PROBE_TAB_DATA,
-  PROMPT_TOKENS,
+  QUICK_COMPARE_PAIRS,
+  tokenizeCustomText,
   tokenFingerprint,
+  type AblationId,
+  type AttentionHeadId,
+  type Ch1Tab,
+  type Ch2Tab,
   type FamilyMorph,
   type FfnMode,
+  type HoverBlockInfo,
   type MaskMode,
+  type MemFormat,
   type ObservatoryControlState,
   type ProbeTab,
 } from './observatoryData'
+import { observatoryAudio } from './observatoryAudio'
+import { BF16BitExplorer, JargonTerm } from './ObservatoryUI'
 import '../../styles/observatory.css'
 
 const AtlasObservatoryCanvas = lazy(() => import('./AtlasObservatoryCanvas'))
@@ -45,7 +58,7 @@ const AtlasObservatoryCanvas = lazy(() => import('./AtlasObservatoryCanvas'))
 gsap.registerPlugin(ScrollTrigger)
 
 interface SkemoraObservatoryProps {
-  onSelect: (id: string, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3 }) => void
+  onSelect: (id: string, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3; compare?: string }) => void
   onOpenGallery: () => void
   onOpenTheme?: () => void
   cleanModelId: (raw: string) => string | null
@@ -98,16 +111,32 @@ export default function SkemoraObservatory({
   const [progress, setProgress] = useState(0)
   const [launchVisible, setLaunchVisible] = useState(false)
   const [probeTab, setProbeTab] = useState<ProbeTab>('range')
+  const [ch1Tab, setCh1Tab] = useState<Ch1Tab>('myth')
+  const [backpropTrigger, setBackpropTrigger] = useState(0)
+  const [ch2Tab, setCh2Tab] = useState<Ch2Tab>('multiply')
+  const [memFormat, setMemFormat] = useState<MemFormat>('bf16')
   const [weightDial, setWeightDial] = useState(0.42)
+  const [customSentence, setCustomSentence] = useState(DEFAULT_CUSTOM_PROMPT)
   const [hoveredTokenIdx, setHoveredTokenIdx] = useState<number | null>(null)
   const [selectedTokenIdx, setSelectedTokenIdx] = useState<number>(3) // "France"
   const [maskMode, setMaskMode] = useState<MaskMode>('causal')
+  const [attnHead, setAttnHead] = useState<AttentionHeadId>('avg')
+  const [kvOpen, setKvOpen] = useState(false)
+  const [kvContextK, setKvContextK] = useState(4)
   const [activeQueryIdx, setActiveQueryIdx] = useState(4) // "is"
   const [ffnMode, setFfnMode] = useState<FfnMode>('dense')
+  const [ablation, setAblation] = useState<AblationId | null>(null)
+  const [showAblationPanel, setShowAblationPanel] = useState(false)
+  const [compareScale, setCompareScale] = useState(false)
   const [moeTokenIdx, setMoeTokenIdx] = useState<0 | 1 | 2>(0)
   const [familyMorph, setFamilyMorph] = useState<FamilyMorph>('llm')
   const [temperature, setTemperature] = useState(1.0)
+  const [loopRunning, setLoopRunning] = useState(false)
+  const [loopTokens, setLoopTokens] = useState<string[]>([])
+  const [loopPulse, setLoopPulse] = useState(0)
+  const [hoverBlock, setHoverBlock] = useState<HoverBlockInfo | null>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
+  const loopTimerRef = useRef<number | null>(null)
 
   // Search & local SafeTensors drag-and-drop state
   const [q, setQ] = useState('')
@@ -244,18 +273,53 @@ export default function SkemoraObservatory({
     })
   }, [reducedMotion])
 
+  // Sync active chapter cleanly into URL hash (#ch=01..08) & listen for ⌘K chapter jumps
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const hash = activeActIdx >= 1 ? `#ch=${String(activeActIdx).padStart(2, '0')}` : ''
+    const currentHash = window.location.hash
+    if (hash !== currentHash && !(activeActIdx === 0 && !currentHash)) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`)
+    }
+  }, [activeActIdx])
+
+  useEffect(() => {
+    const onJumpEvt = (e: Event) => {
+      const idxVal = (e as CustomEvent<number>).detail
+      if (typeof idxVal === 'number') jumpToAct(idxVal)
+    }
+    window.addEventListener('skemora:jump-act', onJumpEvt)
+    // Restore initial #ch=XX deep-link once mounted
+    const match = /^#ch=0?([1-8])$/.exec(window.location.hash)
+    if (match) {
+      const targetAct = Number(match[1])
+      window.setTimeout(() => jumpToAct(targetAct), 180)
+    }
+    return () => window.removeEventListener('skemora:jump-act', onJumpEvt)
+  }, [jumpToAct])
+
+  // Cleanup autoregressive typing timer on unmount
+  useEffect(() => {
+    return () => {
+      if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current)
+    }
+  }, [])
+
   // Optional ← / → keyboard chapter stepping (never steals keys from form controls)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+      if (target?.closest('[role="dialog"]')) return
       if (target?.isContentEditable || target?.getAttribute('role') === 'slider') return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'ArrowRight') {
         e.preventDefault()
+        observatoryAudio.tick('step')
         jumpToAct(activeActIdx + 1)
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
+        observatoryAudio.tick('step')
         jumpToAct(activeActIdx - 1)
       }
     }
@@ -336,25 +400,49 @@ export default function SkemoraObservatory({
     [onSelect],
   )
 
-  const launchPendingLocal = useCallback(async () => {
+  const launchPendingLocal = useCallback(async (view?: '2d' | '3d') => {
     if (!pendingFiles) return
     try {
       const localId = await registerLocalCheckpointFiles(pendingFiles)
       setLocalPreview(null)
       setPendingFiles(null)
-      onSelect(localId)
+      onSelect(localId, view ? { view } : undefined)
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Could not register local SafeTensors file.')
     }
   }, [pendingFiles, onSelect])
 
+  const startNextWordLoop = useCallback(() => {
+    if (loopTimerRef.current !== null) window.clearTimeout(loopTimerRef.current)
+    const seq = temperature >= 1.35 ? NEXT_WORD_LOOP_ALT : NEXT_WORD_LOOP_TOKENS
+    setLoopRunning(true)
+    setLoopTokens([])
+    let step = 0
+    const advance = () => {
+      step += 1
+      setLoopTokens(seq.slice(0, step))
+      setLoopPulse(v => v + 1)
+      observatoryAudio.tick('token')
+      if (step < seq.length) {
+        loopTimerRef.current = window.setTimeout(advance, 560)
+      } else {
+        setLoopRunning(false)
+        loopTimerRef.current = null
+      }
+    }
+    advance()
+  }, [temperature])
+
+  const customTokens = useMemo(() => tokenizeCustomText(customSentence), [customSentence])
+  const hasApproxTokens = useMemo(() => customTokens.some(t => t.isApprox), [customTokens])
+
   const act4Row = useMemo(
-    () => computeAct4RowPercents(activeQueryIdx, maskMode),
-    [activeQueryIdx, maskMode],
+    () => computeAct4RowPercents(activeQueryIdx, maskMode, attnHead),
+    [activeQueryIdx, maskMode, attnHead],
   )
   const act4Matrix = useMemo(
-    () => ACT4_RAW_AFFINITY.map((_, r) => computeAct4RowPercents(r, maskMode)),
-    [maskMode],
+    () => ATTENTION_HEAD_PROFILES[attnHead].matrix.map((_, r) => computeAct4RowPercents(r, maskMode, attnHead)),
+    [maskMode, attnHead],
   )
   const matrixDemo = useMemo(() => computeMatrixDemo(weightDial), [weightDial])
 
@@ -368,43 +456,66 @@ export default function SkemoraObservatory({
       theme,
       lensMode: 'human',
       probeTab,
+      ch1Tab,
+      backpropTrigger,
       weightDial,
-      hoveredTokenIdx: hoveredTokenIdx ?? selectedTokenIdx,
+      memFormat,
+      hoveredTokenIdx: Math.min(Math.max(0, customTokens.length - 1), hoveredTokenIdx ?? selectedTokenIdx),
+      customTokens,
       maskMode,
+      attnHead,
+      kvContextK,
       activeQueryIdx,
       ffnMode,
+      ablation,
       moeTokenIdx,
       familyMorph,
-      compareScale: false,
+      compareScale,
       temperature,
+      loopPulse,
       localPreview,
       reducedMotion,
     }),
     [
       theme,
       probeTab,
+      ch1Tab,
+      backpropTrigger,
       weightDial,
+      memFormat,
       hoveredTokenIdx,
       selectedTokenIdx,
+      customTokens,
       maskMode,
+      attnHead,
+      kvContextK,
       activeQueryIdx,
       ffnMode,
+      ablation,
       moeTokenIdx,
       familyMorph,
+      compareScale,
       temperature,
+      loopPulse,
       localPreview,
       reducedMotion,
     ],
   )
 
+  const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.025) / 0.06))
+  const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.892) / 0.048))
   const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
   const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
   const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
-  const activeEmbedIdx = hoveredTokenIdx !== null ? hoveredTokenIdx : selectedTokenIdx
-  const embedBars = useMemo(() => tokenFingerprint(activeEmbedIdx), [activeEmbedIdx])
+  const activeEmbedIdx = Math.min(Math.max(0, customTokens.length - 1), hoveredTokenIdx !== null ? hoveredTokenIdx : selectedTokenIdx)
+  const embedBars = useMemo(
+    () => tokenFingerprint(activeEmbedIdx, customTokens[activeEmbedIdx]?.id),
+    [activeEmbedIdx, customTokens],
+  )
   const liveSoftmax = useMemo(() => computeSoftmaxLogits(temperature), [temperature])
   const activeCascadeLayer = Math.min(27, Math.floor(depthLocal * 27.99))
   const isParisBlocked = !isMaskAllowed(activeQueryIdx, 5, maskMode)
+  const kvTotalGiB = (kvContextK * 1024 * 112) / (1024 * 1024)
 
   const renderPinnedChapterCard = () => {
     switch (activeActIdx) {
@@ -413,14 +524,51 @@ export default function SkemoraObservatory({
           <article className="obs-card obs-panel" aria-labelledby="ch-title-1">
             <span className="obs-card-kicker">01 · What Is Inside?</span>
             <h2 id="ch-title-1">Not <code>if / else</code> code. <em className="obs-italic">Just numbers.</em></h2>
-            <p>
-              Nobody wrote rules for every question you could ask. Inside the model are zero Python branches—just <strong>596 million learned decimal numbers</strong> packed into stacked blue blocks.
-            </p>
-            <pre className="obs-code-sample" aria-label="Rule-based code replaced by weights">
-              <span className="is-kw">if</span> prompt == <span className="is-str">&quot;capital of France&quot;</span>:{'\n'}
-              {'    '}<span className="is-kw">return</span> <span className="is-str">&quot;Paris&quot;</span>{'\n'}
-              <span className="is-kw">elif</span> ... <span className="is-cmt">// would need endless rules</span>
-            </pre>
+            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Chapter 1 explanation view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={ch1Tab === 'myth'}
+                className={ch1Tab === 'myth' ? 'is-active' : ''}
+                onClick={() => { setCh1Tab('myth'); observatoryAudio.tick('toggle') }}
+              >
+                The Myth
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={ch1Tab === 'learned'}
+                className={ch1Tab === 'learned' ? 'is-active' : ''}
+                onClick={() => { setCh1Tab('learned'); setBackpropTrigger(v => v + 1); observatoryAudio.tick('toggle') }}
+              >
+                How It Learned
+              </button>
+            </div>
+            {ch1Tab === 'myth' ? (
+              <>
+                <p>
+                  Nobody wrote rules for every question you could ask. Inside the model are zero Python branches—just <strong>596 million learned decimal numbers</strong> packed into <JargonTerm term="Tensor">tensor</JargonTerm> blocks.
+                </p>
+                <pre className="obs-code-sample" aria-label="Rule-based code replaced by weights">
+                  <span className="is-kw">if</span> prompt == <span className="is-str">&quot;capital of France&quot;</span>:{'\n'}
+                  {'    '}<span className="is-kw">return</span> <span className="is-str">&quot;Paris&quot;</span>{'\n'}
+                  <span className="is-kw">elif</span> ... <span className="is-cmt">// would need endless rules</span>
+                </pre>
+              </>
+            ) : (
+              <>
+                <p>
+                  Nobody typed these 596 million numbers. During training, the model guesses wrong, an error wave travels backward nudging every dial slightly, and over trillions of words noise becomes knowledge.
+                </p>
+                <p className="obs-sub-prose">
+                  When you chat, the dials are frozen—answering only reads them.
+                </p>
+                <div className="obs-morph-trail">
+                  <span className="obs-micro-badge">illustration</span>
+                  <span>banana → city → London → <strong>Paris</strong></span>
+                </div>
+              </>
+            )}
             <div className="obs-stat-pair">
               <div className="obs-stat-tile">
                 <strong>596.05M</strong>
@@ -438,9 +586,26 @@ export default function SkemoraObservatory({
           <article className="obs-card obs-panel" aria-labelledby="ch-title-2">
             <span className="obs-card-kicker">02 · Inside One Block</span>
             <h2 id="ch-title-2">Multiply, add, and <em className="obs-italic">move on.</em></h2>
-            <p>
-              Each cell on this zoomed-in blue slab holds one learned number. Incoming word values multiply across a row and add up into a single signal.
-            </p>
+            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Chapter 2 matrix view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={ch2Tab === 'multiply'}
+                className={ch2Tab === 'multiply' ? 'is-active' : ''}
+                onClick={() => { setCh2Tab('multiply'); observatoryAudio.tick('toggle') }}
+              >
+                Multiply &amp; Add
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={ch2Tab === 'bits'}
+                className={ch2Tab === 'bits' ? 'is-active' : ''}
+                onClick={() => { setCh2Tab('bits'); observatoryAudio.tick('toggle') }}
+              >
+                Inside 1 Number (16 Bits)
+              </button>
+            </div>
             <div className="obs-temp-row">
               <label htmlFor="obs-weight-dial">
                 Turn a weight dial <code>w = {fmtSigned(matrixDemo.dialVal)}</code>
@@ -452,16 +617,33 @@ export default function SkemoraObservatory({
                 max="1"
                 step="0.02"
                 value={weightDial}
-                onChange={e => setWeightDial(parseFloat(e.target.value))}
+                onChange={e => {
+                  setWeightDial(parseFloat(e.target.value))
+                  observatoryAudio.tick('dial')
+                }}
               />
             </div>
-            <div className="obs-dial-equation">
-              <span>x[{DEMO_INPUT_VEC[2].toFixed(2)}] × w[{fmtSigned(matrixDemo.dialVal)}] = {fmtSigned(matrixDemo.dialProduct)}</span>
-              <span className="obs-dial-out">sum → {fmtSigned(matrixDemo.output)}</span>
-            </div>
-            <span className="obs-micro-note">
-              Illustrative 6×4 window · cell texture zooms live on the 3D slab
-            </span>
+            {ch2Tab === 'multiply' ? (
+              <>
+                <p>
+                  Each cell on this zoomed-in slab holds one learned number. Incoming word values take a <JargonTerm term="Dot Product">dot product</JargonTerm> across a row into one signal.
+                </p>
+                <div className="obs-dial-equation">
+                  <span>x[{DEMO_INPUT_VEC[2].toFixed(2)}] × w[{fmtSigned(matrixDemo.dialVal)}] = {fmtSigned(matrixDemo.dialProduct)}</span>
+                  <span className="obs-dial-out">sum → {fmtSigned(matrixDemo.output)}</span>
+                </div>
+                <span className="obs-micro-note">
+                  Click the glowing 3D wafer or tab above to split this dial into 16 <JargonTerm term="BF16">BF16</JargonTerm> bits
+                </span>
+              </>
+            ) : (
+              <>
+                <BF16BitExplorer value={matrixDemo.dialVal} memFormat={memFormat} onMemFormatChange={setMemFormat} />
+                <p className="obs-sub-prose">
+                  Every dial is 16 switches (2 bytes). 596M × 2 bytes ≈ <strong>1.19 GB</strong>. Shrinking bits fits AI on smaller GPUs.
+                </p>
+              </>
+            )}
           </article>
         )
       case 3:
@@ -470,16 +652,35 @@ export default function SkemoraObservatory({
             <span className="obs-card-kicker">03 · Words Become Coordinates</span>
             <h2 id="ch-title-3">AI reads <em className="obs-italic">coordinates.</em></h2>
             <p>
-              Your sentence splits into 5 pieces called <strong>tokens</strong>. Each token looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
+              Your sentence splits into <JargonTerm term="Token">tokens</JargonTerm>. Each looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
             </p>
-            <div className="obs-token-strip" role="group" aria-label="Click or hover prompt tokens">
-              {PROMPT_TOKENS.map((t, i) => (
+            <div className="obs-tokenizer-row">
+              <input
+                type="text"
+                className="obs-tokenizer-input"
+                aria-label="Try your own words tokenizer"
+                placeholder="Try typing any phrase..."
+                value={customSentence}
+                onChange={e => setCustomSentence(e.target.value)}
+              />
+              {customSentence !== DEFAULT_CUSTOM_PROMPT && (
                 <button
-                  key={t.text}
+                  type="button"
+                  className="obs-quick-chip"
+                  onClick={() => { setCustomSentence(DEFAULT_CUSTOM_PROMPT); setSelectedTokenIdx(3); observatoryAudio.tick('toggle') }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className="obs-token-strip" role="group" aria-label="Click or hover prompt tokens">
+              {customTokens.map((t, i) => (
+                <button
+                  key={`${t.text}-${i}`}
                   type="button"
                   aria-pressed={activeEmbedIdx === i}
                   className={`obs-token-chip${activeEmbedIdx === i ? ' is-active' : ''}`}
-                  onClick={() => setSelectedTokenIdx(i)}
+                  onClick={() => { setSelectedTokenIdx(i); observatoryAudio.tick('toggle') }}
                   onMouseEnter={() => setHoveredTokenIdx(i)}
                   onMouseLeave={() => setHoveredTokenIdx(null)}
                   onFocus={() => setHoveredTokenIdx(i)}
@@ -492,8 +693,8 @@ export default function SkemoraObservatory({
             </div>
             <div className="obs-mini-viz" aria-label="Illustrative token embedding fingerprint">
               <div className="obs-mini-head">
-                <span>Vector <code>{PROMPT_TOKENS[activeEmbedIdx].text}</code> · 24 of 1,024 dims</span>
-                <span>cos(France, Paris) ≈ 0.84</span>
+                <span>Vector <code>{customTokens[activeEmbedIdx]?.text}</code> · 24 of 1,024 dims</span>
+                <span>{hasApproxTokens ? 'approx. BPE split' : 'cos(France, Paris) ≈ 0.84'}</span>
               </div>
               <div className="obs-spark-bars">
                 {embedBars.map((v, i) => (
@@ -513,11 +714,11 @@ export default function SkemoraObservatory({
             <span className="obs-card-kicker">04 · Balance &amp; Memory Highway</span>
             <h2 id="ch-title-4">Keep every signal <em className="obs-italic">balanced.</em></h2>
             <p>
-              Before each step, an amber volume leveler (<strong>RMSNorm</strong>) calms wild number spikes, while a clean cyan bypass lane carries an untouched copy right past so earlier context is never lost.
+              Before each step, an amber volume leveler (<JargonTerm term="RMSNorm">RMSNorm</JargonTerm>) calms wild number spikes, while a clean cyan bypass lane carries an untouched copy right past so earlier context is never lost.
             </p>
             <div className="obs-mini-viz" aria-label="Scroll-synced RMSNorm leveling indicator">
               <div className="obs-mini-head">
-                <span>Signal balance</span>
+                <span>Signal balance · <code>input_layernorm.weight</code></span>
                 <span>RMS: {(1 + (1 - normLocal) * 2.1).toFixed(2)} → 1.00</span>
               </div>
               <div className="obs-norm-eq">
@@ -543,25 +744,32 @@ export default function SkemoraObservatory({
             <span className="obs-card-kicker">05 · How Words Compare Notes</span>
             <h2 id="ch-title-5">Every word looks back—<em className="obs-italic">never ahead.</em></h2>
             <p>
-              Inside attention, each token asks a <strong>Query</strong>, advertises a <strong>Key</strong>, and passes a <strong>Value</strong>—rotated by amber position rings (<strong>RoPE</strong>). Switch the mask wall to update the 3D blocks live.
+              Tokens ask a <strong>Query</strong>, advertise a <strong>Key</strong>, and pass a <strong>Value</strong>—rotated by amber <JargonTerm term="RoPE">RoPE</JargonTerm> rings across <strong>16 parallel eyes</strong>.
             </p>
 
-            <div className="obs-seg" role="tablist" aria-label="Attention mask mode">
+            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Attention mask mode">
               {(['causal', 'bidirectional', 'sliding'] as MaskMode[]).map(m => (
-                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => setMaskMode(m)}>
+                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => { setMaskMode(m); observatoryAudio.tick('toggle') }}>
                   {m === 'causal' ? 'Causal' : m === 'bidirectional' ? 'Bidirectional' : 'Sliding (w=3)'}
                 </button>
               ))}
             </div>
 
-            <div className="obs-curiosity-row">
-              <button type="button" className="obs-quick-chip" onClick={() => { setMaskMode('causal'); setActiveQueryIdx(4) }}>
-                Follow &ldquo;is&rdquo; →
-              </button>
-              <button type="button" className="obs-quick-chip" onClick={() => setActiveQueryIdx(5)}>
-                Why is &ldquo;Paris&rdquo; {isParisBlocked ? 'blocked?' : 'unlocked?'} →
-              </button>
+            <div className="obs-curiosity-row" role="tablist" aria-label="Attention head specialization">
+              {(Object.keys(ATTENTION_HEAD_PROFILES) as AttentionHeadId[]).map(hId => (
+                <button
+                  key={hId}
+                  type="button"
+                  role="tab"
+                  aria-selected={attnHead === hId}
+                  className={`obs-quick-chip${attnHead === hId ? ' is-active' : ''}`}
+                  onClick={() => { setAttnHead(hId); observatoryAudio.tick('toggle') }}
+                >
+                  {ATTENTION_HEAD_PROFILES[hId].label}
+                </button>
+              ))}
             </div>
+            <span className="obs-micro-note">{ATTENTION_HEAD_PROFILES[attnHead].note}</span>
 
             <div className="obs-attn-matrix" role="grid" aria-label="Interactive attention score matrix">
               <div className="obs-attn-row obs-attn-head" role="row">
@@ -576,7 +784,7 @@ export default function SkemoraObservatory({
                     type="button"
                     role="rowheader"
                     className={`obs-attn-row-lbl${r === activeQueryIdx ? ' is-active' : ''}`}
-                    onClick={() => setActiveQueryIdx(r)}
+                    onClick={() => { setActiveQueryIdx(r); observatoryAudio.tick('toggle') }}
                   >
                     {MATRIX_TOKENS[r]}
                   </button>
@@ -591,7 +799,7 @@ export default function SkemoraObservatory({
                         role="gridcell"
                         className={`obs-attn-cell${isMasked ? ' is-masked' : ''}${isRow ? ' is-row' : ''}`}
                         style={isMasked ? undefined : { backgroundColor: `color-mix(in srgb, var(--tensor-adapter) ${Math.round(alpha * 100)}%, transparent)` }}
-                        onClick={() => setActiveQueryIdx(r)}
+                        onClick={() => { setActiveQueryIdx(r); observatoryAudio.tick('toggle') }}
                         aria-label={isMasked ? `${MATRIX_TOKENS[r]} cannot attend to ${MATRIX_TOKENS[c]}` : `${MATRIX_TOKENS[r]} to ${MATRIX_TOKENS[c]} ${pct}%`}
                       >
                         {isMasked ? '—' : `${pct}%`}
@@ -611,7 +819,35 @@ export default function SkemoraObservatory({
                 ) : null,
               )}
               {isParisBlocked && (
-                <span className="obs-role-badge is-agg">Paris masked</span>
+                <span className="obs-role-badge is-masked">Paris masked</span>
+              )}
+            </div>
+
+            <div className="obs-kv-drawer">
+              <button
+                type="button"
+                className="obs-kv-toggle"
+                aria-expanded={kvOpen}
+                onClick={() => { setKvOpen(v => !v); observatoryAudio.tick('toggle') }}
+              >
+                <span>Why long chats eat memory (<JargonTerm term="KV Cache">KV Cache</JargonTerm>)</span>
+                <code>{kvTotalGiB.toFixed(2)} GiB @ {kvContextK}K {kvOpen ? '▾' : '▸'}</code>
+              </button>
+              {kvOpen && (
+                <div className="obs-kv-body">
+                  <input
+                    type="range"
+                    aria-label="Context length in thousands of tokens"
+                    min="1"
+                    max="40"
+                    step="1"
+                    value={kvContextK}
+                    onChange={e => { setKvContextK(Number(e.target.value)); observatoryAudio.tick('dial') }}
+                  />
+                  <span className="obs-micro-note">
+                    Qwen3-0.6B: <code>112.0 KiB/token</code> × {kvContextK}K = <strong>{kvTotalGiB.toFixed(2)} GiB</strong> (28L BF16). Saves past Keys &amp; Values so AI skips re-reading.
+                  </span>
+                </div>
               )}
             </div>
           </article>
@@ -622,30 +858,97 @@ export default function SkemoraObservatory({
             <span className="obs-card-kicker">06 · Thinking Room &amp; All 28 Layers</span>
             <h2 id="ch-title-6">Think wide—then repeat <em className="obs-italic">28 times.</em></h2>
             <p>
-              After comparing words, each layer expands every token <strong>3× wider</strong> to process facts (or routes it to specialist experts in MoE models). Then the whole cycle repeats across all 28 floors.
+              Each layer widens signals <strong>3×</strong> inside a <JargonTerm term="SwiGLU">SwiGLU</JargonTerm> room (or routes to <JargonTerm term="MoE">MoE</JargonTerm> specialists), repeating across all 28 floors.
             </p>
-            <div className="obs-seg" role="tablist" aria-label="FFN architecture mode">
-              <button type="button" role="tab" aria-selected={ffnMode === 'dense'} className={ffnMode === 'dense' ? 'is-active' : ''} onClick={() => setFfnMode('dense')}>
-                Dense FFN (Qwen3)
+            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="FFN architecture mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!showAblationPanel && ffnMode === 'dense'}
+                className={!showAblationPanel && ffnMode === 'dense' ? 'is-active' : ''}
+                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('dense'); observatoryAudio.tick('toggle') }}
+              >
+                Dense FFN
               </button>
-              <button type="button" role="tab" aria-selected={ffnMode === 'moe'} className={ffnMode === 'moe' ? 'is-active' : ''} onClick={() => setFfnMode('moe')}>
-                Sparse MoE (DeepSeek)
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!showAblationPanel && ffnMode === 'moe'}
+                className={!showAblationPanel && ffnMode === 'moe' ? 'is-active' : ''}
+                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('moe'); observatoryAudio.tick('toggle') }}
+              >
+                Sparse MoE
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showAblationPanel}
+                className={showAblationPanel ? 'is-active' : ''}
+                onClick={() => { setShowAblationPanel(true); setAblation(prev => prev ?? 'one_weight'); observatoryAudio.tick('toggle') }}
+              >
+                Break a Layer
               </button>
             </div>
-            {ffnMode === 'moe' && (
+
+            {showAblationPanel ? (
+              <div className="obs-ablation-box">
+                <div className="obs-curiosity-row">
+                  {(Object.keys(ABLATION_EXPERIMENTS) as AblationId[]).map(aid => (
+                    <button
+                      key={aid}
+                      type="button"
+                      className={`obs-quick-chip${ablation === aid ? ' is-active' : ''}`}
+                      onClick={() => { setAblation(aid); observatoryAudio.tick('toggle') }}
+                    >
+                      {ABLATION_EXPERIMENTS[aid].label}
+                    </button>
+                  ))}
+                </div>
+                {ablation && (
+                  <>
+                    <div className="obs-logit-bars">
+                      {ABLATION_EXPERIMENTS[ablation].bars.map(b => (
+                        <div key={b.token} className="obs-logit-row">
+                          <span className="obs-logit-tok">{b.token}</span>
+                          <div className="obs-logit-track">
+                            <div className={`obs-logit-fill is-${b.role}`} style={{ width: `${b.pct}%` }} />
+                          </div>
+                          <code>{b.pct.toFixed(1)}%</code>
+                        </div>
+                      ))}
+                    </div>
+                    <span className="obs-micro-note">
+                      <span className="obs-micro-badge">illustrative ablation</span> {ABLATION_EXPERIMENTS[ablation].caption}
+                    </span>
+                  </>
+                )}
+              </div>
+            ) : ffnMode === 'moe' ? (
               <div className="obs-curiosity-row" role="group" aria-label="Route token to MoE specialists">
                 {(['France', 'capital', 'is'] as const).map((tok, ti) => (
                   <button
                     key={tok}
                     type="button"
                     className={`obs-quick-chip${moeTokenIdx === ti ? ' is-active' : ''}`}
-                    onClick={() => setMoeTokenIdx(ti as 0 | 1 | 2)}
+                    onClick={() => { setMoeTokenIdx(ti as 0 | 1 | 2); observatoryAudio.tick('toggle') }}
                   >
                     Route &ldquo;{tok}&rdquo;
                   </button>
                 ))}
               </div>
-            )}
+            ) : null}
+
+            <div className="obs-family-head">
+              <span className="obs-micro-note">Live 3D architecture</span>
+              <button
+                type="button"
+                aria-pressed={compareScale}
+                className={`obs-quick-chip${compareScale ? ' is-active' : ''}`}
+                onClick={() => { setCompareScale(v => !v); observatoryAudio.tick('toggle') }}
+              >
+                Compare Scale {compareScale ? 'ON' : 'OFF'}
+              </button>
+            </div>
             <div className="obs-family-grid" role="tablist" aria-label="Switch live 3D architecture family">
               {FAMILY_MORPH_ITEMS.map(item => (
                 <button
@@ -654,7 +957,7 @@ export default function SkemoraObservatory({
                   role="tab"
                   aria-selected={familyMorph === item.id}
                   className={`obs-family-btn${familyMorph === item.id ? ' is-active' : ''}`}
-                  onClick={() => setFamilyMorph(item.id)}
+                  onClick={() => { setFamilyMorph(item.id); observatoryAudio.tick('toggle') }}
                 >
                   {item.label}
                 </button>
@@ -682,7 +985,7 @@ export default function SkemoraObservatory({
             <span className="obs-card-kicker">07 · The Next-Word Guess</span>
             <h2 id="ch-title-7">151,936 candidates. <em className="obs-italic">One winner.</em></h2>
             <p>
-              At the end of layer 28, the model scores every word in its dictionary. Drag <strong>Temperature</strong> low for safe top picks, or high to spread odds across creative surprises.
+              At layer 28, <JargonTerm term="Softmax">Softmax</JargonTerm> scores every dictionary token. Drag <JargonTerm term="Temperature">Temperature</JargonTerm> low for safe picks, or high for creative surprises.
             </p>
             <div className="obs-temp-row">
               <label htmlFor="obs-temp-slider">Temperature / Creativity <code>T = {temperature.toFixed(2)}</code></label>
@@ -693,7 +996,7 @@ export default function SkemoraObservatory({
                 max="2.0"
                 step="0.05"
                 value={temperature}
-                onChange={e => setTemperature(parseFloat(e.target.value))}
+                onChange={e => { setTemperature(parseFloat(e.target.value)); observatoryAudio.tick('dial') }}
               />
             </div>
             <div className="obs-logit-bars" role="list" aria-label="Illustrative next-token probabilities">
@@ -706,6 +1009,25 @@ export default function SkemoraObservatory({
                   <code>{item.pct.toFixed(1)}%</code>
                 </div>
               ))}
+            </div>
+            <div className="obs-loop-box">
+              <button
+                type="button"
+                className="obs-btn-ghost obs-loop-btn"
+                onClick={startNextWordLoop}
+                disabled={loopRunning}
+              >
+                {loopRunning ? 'Generating…' : 'Run Next-Word Loop ▶'}
+              </button>
+              <div className="obs-loop-stream" aria-live="polite">
+                <span>The capital of France is</span>
+                {loopTokens.map((tok, i) => (
+                  <strong key={`${tok}-${i}`}>{tok.startsWith(',') ? tok : ` ${tok}`}</strong>
+                ))}
+              </div>
+              <span className="obs-micro-note">
+                Pick one word, glue it to the end, and run the whole machine again.
+              </span>
             </div>
           </article>
         )
@@ -740,13 +1062,71 @@ export default function SkemoraObservatory({
         aria-hidden="true"
       />
 
-      {/* PINNED FULL-VIEWPORT LIVE 3D TENSOR ATLAS ENGINE */}
-      <div className="obs-sticky-stage" aria-hidden="true">
+      {/* PINNED FULL-VIEWPORT LIVE 3D TENSOR ATLAS ENGINE (fades out cleanly before Ch 08!) */}
+      <div className="obs-sticky-stage" style={{ opacity: stageFade }} aria-hidden="true">
         <Suspense fallback={<div className="obs-stage-loading" />}>
-          <AtlasObservatoryCanvas progressRef={progressRef} state={observatoryState} />
+          <AtlasObservatoryCanvas
+            progressRef={progressRef}
+            state={observatoryState}
+            onHoverBlock={setHoverBlock}
+            onClickBlock={info => {
+              if (info.openBits) {
+                setCh2Tab('bits')
+                observatoryAudio.tick('toggle')
+              } else if (activeActIdx < 8) {
+                onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })
+              }
+            }}
+          />
         </Suspense>
         <div className="obs-film-grain" />
       </div>
+
+      {/* Ephemeral cursor-anchored 3D block hover-to-inspect pill (vanishes immediately on leave!) */}
+      {hoverBlock && activeActIdx < 8 && (
+        <div
+          className="obs-hover-pill"
+          style={{ left: Math.min(window.innerWidth - 260, hoverBlock.x + 14), top: Math.max(66, hoverBlock.y - 36) }}
+          role="status"
+        >
+          <strong>{hoverBlock.name}</strong>
+          <code>{hoverBlock.shape || hoverBlock.dtype} · Click to open</code>
+        </div>
+      )}
+
+      {/* Full-viewport SafeTensors X-Ray overlay (works from ANY chapter!) */}
+      {localPreview && (
+        <div className="obs-xray-backdrop" role="dialog" aria-modal="true" aria-label="Local SafeTensors header inspection">
+          <div className="obs-xray-modal obs-panel">
+            <div className="obs-local-preview-head">
+              <span className="obs-role-pip is-act" />
+              <strong>{localPreview.fileName}</strong>
+              <button type="button" aria-label="Dismiss preview" onClick={() => { setLocalPreview(null); setPendingFiles(null) }}>
+                <CloseIcon size={14} />
+              </button>
+            </div>
+            <p className="obs-local-meta">
+              Header {fmtBytes(localPreview.headerBytes)} / {fmtBytes(localPreview.fileBytes)} · {localPreview.tensorCount} tensors · {localPreview.dtypes.join(', ')}
+            </p>
+            <div className="obs-local-keys">
+              {localPreview.topKeys.map(tk => (
+                <div key={tk.name} className="obs-local-key-row">
+                  <code>{tk.name}</code>
+                  <span>{tk.dtype} [{tk.shape.join(', ')}]</span>
+                </div>
+              ))}
+            </div>
+            <div className="obs-launch-ctas">
+              <button type="button" className="obs-btn-cta" onClick={() => void launchPendingLocal('3d')}>
+                Inspect in 3D Atlas →
+              </button>
+              <button type="button" className="obs-btn-bone" onClick={() => void launchPendingLocal('2d')}>
+                Inspect in 2D Graph →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Seamless left reading-lane protection scrim (keeps right 44%-100% completely unobstructed) */}
       <div className="obs-left-scrim" aria-hidden="true" />
@@ -807,7 +1187,7 @@ export default function SkemoraObservatory({
           }}
           className="obs-act obs-act-hero"
         >
-          <div className="obs-hero-col">
+          <div className="obs-hero-col" style={{ opacity: heroFade, transform: `translateY(${Math.round((1 - heroFade) * -18)}px)` }}>
             <h1 className="obs-display-h1">
               What lives inside an <em className="obs-italic">AI model?</em>
             </h1>
@@ -912,32 +1292,6 @@ export default function SkemoraObservatory({
 
             {err && <p className="obs-error" role="alert">{err}</p>}
 
-            {localPreview && (
-              <div className="obs-local-preview obs-panel">
-                <div className="obs-local-preview-head">
-                  <span className="obs-role-pip is-act" />
-                  <strong>{localPreview.fileName}</strong>
-                  <button type="button" aria-label="Dismiss preview" onClick={() => { setLocalPreview(null); setPendingFiles(null) }}>
-                    <CloseIcon size={13} />
-                  </button>
-                </div>
-                <p className="obs-local-meta">
-                  Header {fmtBytes(localPreview.headerBytes)} / {fmtBytes(localPreview.fileBytes)} · {localPreview.tensorCount} tensors · {localPreview.dtypes.join(', ')}
-                </p>
-                <div className="obs-local-keys">
-                  {localPreview.topKeys.map(tk => (
-                    <div key={tk.name} className="obs-local-key-row">
-                      <code>{tk.name}</code>
-                      <span>{tk.dtype} [{tk.shape.join(', ')}]</span>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" className="obs-btn-cta" onClick={() => void launchPendingLocal()}>
-                  Open in Studio →
-                </button>
-              </div>
-            )}
-
             <button type="button" className="obs-scroll-prompt" onClick={() => jumpToAct(1)}>
               Scroll to explore <span aria-hidden="true">↓</span>
             </button>
@@ -961,7 +1315,7 @@ export default function SkemoraObservatory({
                 <span className="obs-card-kicker">08 · Real Files, Zero Backend</span>
                 <h2 className="obs-display-h2">Every block you flew through <em className="obs-italic">is real.</em></h2>
                 <p className="obs-launch-sub">
-                  Skemora reads only the tiny <code>18 KB</code> SafeTensors header prefix in your browser—mapping real shapes without downloading gigabytes of weights.
+                  Skemora reads only the tiny <code>18 KB</code> <JargonTerm term="SafeTensors">SafeTensors</JargonTerm> header prefix in your browser—mapping real shapes without downloading gigabytes of weights.
                 </p>
                 <div className="obs-launch-ctas" style={{ marginTop: 18 }}>
                   <button type="button" className="obs-btn-cta" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })}>
@@ -997,6 +1351,19 @@ export default function SkemoraObservatory({
                   ))}
                 </div>
               </div>
+            </div>
+
+            <div className="obs-compare-strip" aria-label="Quick architecture comparisons">
+              {QUICK_COMPARE_PAIRS.map(pair => (
+                <button
+                  key={pair.a + pair.b}
+                  type="button"
+                  className="obs-quick-chip"
+                  onClick={() => onSelect(pair.a, { view: '2d', compare: pair.b })}
+                >
+                  {pair.label}
+                </button>
+              ))}
             </div>
 
             <div className="obs-launch-toolbar">

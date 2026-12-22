@@ -18,6 +18,8 @@ import {
 } from './shared/ui/Icons'
 
 import { GALLERY_MODELS } from './data/galleryModels'
+import { OBSERVATORY_ACTS, QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
+import { observatoryAudio } from './components/observatory/observatoryAudio'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -66,7 +68,16 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false)
   const [cmdQuery, setCmdQuery] = useState('')
   const [cmdResults, setCmdResults] = useState<Array<{ id: string; label: string; org?: string }>>([])
+  const [soundOn, setSoundOn] = useState(false)
   const cmdInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    observatoryAudio.setEnabled(soundOn)
+  }, [soundOn])
+
+  useEffect(() => {
+    return () => observatoryAudio.dispose()
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -121,7 +132,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const selectModel = (id: string | null, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3 }) => {
+  const selectModel = (id: string | null, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3; compare?: string }) => {
     setRoute({ model: id, view: 'home' })
     const url = new URL(window.location.href)
     if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
@@ -131,10 +142,13 @@ export default function App() {
       else url.searchParams.delete('view')
       if (opts?.preset) url.searchParams.set('preset', String(opts.preset))
       else url.searchParams.delete('preset')
+      if (opts?.compare) url.searchParams.set('compare', opts.compare)
+      else url.searchParams.delete('compare')
     } else {
       url.searchParams.delete('model')
       url.searchParams.delete('view')
       url.searchParams.delete('preset')
+      url.searchParams.delete('compare')
       url.searchParams.delete('layer')
       url.searchParams.delete('vlayer')
       url.searchParams.delete('stage')
@@ -145,6 +159,22 @@ export default function App() {
     }
     window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
     if (!id) window.scrollTo({ top: 0, behavior: 'auto' })
+  }
+
+  const jumpHomeChapter = (actIndex: number) => {
+    setCmdOpen(false)
+    setCmdQuery('')
+    const hash = `#ch=${String(actIndex).padStart(2, '0')}`
+    if (model || view !== 'home') {
+      setRoute({ model: null, view: 'home' })
+      window.history.pushState(null, '', `/${hash}`)
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('skemora:jump-act', { detail: actIndex }))
+      }, 120)
+    } else {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`)
+      window.dispatchEvent(new CustomEvent('skemora:jump-act', { detail: actIndex }))
+    }
   }
 
   const openView = (nextView: 'gallery' | 'theme') => {
@@ -198,6 +228,34 @@ export default function App() {
             <GridIcon size={13} />
             <span>Gallery</span>
             <span className="nav-gallery-count">{GALLERY_MODELS.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`obs-sound-btn${soundOn ? ' is-on' : ''}`}
+            onClick={() => {
+              const next = !soundOn
+              setSoundOn(next)
+              observatoryAudio.setEnabled(next)
+              if (next) observatoryAudio.tick('toggle')
+            }}
+            aria-label={soundOn ? 'Mute optical sound ticks' : 'Enable subtle optical sound ticks'}
+            aria-pressed={soundOn}
+            title={soundOn ? 'Optical ticks: ON' : 'Optical ticks: OFF'}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              {soundOn ? (
+                <>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </>
+              ) : (
+                <>
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </>
+              )}
+            </svg>
           </button>
           <button
             type="button"
@@ -272,6 +330,51 @@ export default function App() {
               </button>
             </form>
             <ul className="cmdk-list" role="listbox" aria-label="Command palette results">
+              {!cmdQuery.trim() && (
+                <>
+                  <li className="cmdk-group-lbl">Chapters</li>
+                  {OBSERVATORY_ACTS.slice(1).map(act => (
+                    <li key={act.id}>
+                      <button type="button" className="cmdk-item" onClick={() => jumpHomeChapter(act.index)}>
+                        <strong>{act.num} · {act.shortLabel}</strong>
+                        <code>#ch={act.num}</code>
+                      </button>
+                    </li>
+                  ))}
+                  <li className="cmdk-group-lbl">Quick actions</li>
+                  {QUICK_COMPARE_PAIRS.map(pair => (
+                    <li key={pair.a + pair.b}>
+                      <button
+                        type="button"
+                        className="cmdk-item"
+                        onClick={() => {
+                          setCmdOpen(false)
+                          setCmdQuery('')
+                          selectModel(pair.a, { compare: pair.b })
+                        }}
+                      >
+                        <strong>{pair.label.replace(' →', '')}</strong>
+                        <code>Compare</code>
+                      </button>
+                    </li>
+                  ))}
+                  <li>
+                    <button
+                      type="button"
+                      className="cmdk-item"
+                      onClick={() => {
+                        setCmdOpen(false)
+                        setCmdQuery('')
+                        openView('gallery')
+                      }}
+                    >
+                      <strong>Open Model Gallery</strong>
+                      <code>{GALLERY_MODELS.length} models</code>
+                    </button>
+                  </li>
+                  <li className="cmdk-group-lbl">Curated models</li>
+                </>
+              )}
               {cmdResults.map(item => (
                 <li key={item.id}>
                   <button
