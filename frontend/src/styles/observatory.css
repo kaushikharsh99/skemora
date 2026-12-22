@@ -365,6 +365,144 @@
 .obs-role-badge.is-vision { border-color: var(--tensor-vision); background: var(--tensor-vision-tint); }
 .obs-role-badge.is-adapter { border-color: var(--tensor-adapter); background: var(--tensor-adapter-tint); }
 
+/* ---- Pinned Safe Viewport Card Zone (Chapters 1–7 NEVER clip under navbar!) ---- */
+.obs-pinned-cards {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 20px 40px 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms var(--ease-snap), visibility 220ms var(--ease-snap);
+}
+.obs-pinned-cards.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.obs-pinned-slot {
+  position: relative;
+  width: 100%;
+  max-width: 472px;
+  max-height: calc(100svh - 104px);
+  display: flex;
+  align-items: center;
+}
+.obs-pinned-card-wrap {
+  width: 100%;
+  max-height: calc(100svh - 104px);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+/* Invisible Scroll Spacer Anchors (preserve smooth scroll timing + jumpToAct) */
+.obs-act-spacer {
+  min-height: 92svh;
+  pointer-events: none;
+}
+.obs-act-spacer-tall {
+  min-height: 138svh;
+}
+
+/* Chapter 1 subtle pseudo-code block inside card */
+.obs-code-sample {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  overflow-x: auto;
+  white-space: pre;
+}
+.obs-code-sample .is-kw { color: var(--tensor-agg); }
+.obs-code-sample .is-str { color: var(--tensor-act); }
+.obs-code-sample .is-cmt { color: var(--ink-muted); }
+
+.obs-stat-pair {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.obs-stat-tile {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.obs-stat-tile strong {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-display);
+  font-variant-numeric: tabular-nums;
+}
+.obs-stat-tile small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+/* Chapter 2 live Weight Dial + Dot Product readout */
+.obs-dial-equation {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-warm);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+.obs-dial-out {
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--tensor-act);
+  background: var(--tensor-act-tint);
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+/* Chapter 8 Skemora Reveal Card + Inline Search */
+.obs-reveal-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+  align-items: start;
+}
+.obs-reveal-probe {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ---- Scrolling 8-Act Narrative Track ---- */
 .obs-acts-track {
   position: relative;
@@ -375,7 +513,7 @@
   min-height: 98svh;
   display: flex;
   align-items: center;
-  padding: 96px 40px 48px;
+  padding: 88px 40px 48px;
   max-width: 1440px;
   margin: 0 auto;
   pointer-events: none;
@@ -387,8 +525,8 @@
 
 .obs-act-hero {
   min-height: calc(100svh - 56px);
-  padding-top: 32px;
-  padding-bottom: 48px;
+  padding-top: 76px;
+  padding-bottom: 44px;
 }
 
 /* Editorial Hero Column (Left, uncropped live 3D spire on right!) */
@@ -983,12 +1121,6 @@
   border-radius: 3px;
   background: var(--surface-2);
   overflow: hidden;
-  transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
-}
-.obs-telemetry-hud.is-hidden {
-  opacity: 0;
-  transform: translateY(14px);
-  pointer-events: none;
 }
 .obs-logit-fill { height: 100%; border-radius: 3px; background: var(--tensor-weight); }
 .obs-logit-fill.is-adapter { background: var(--tensor-adapter); }
@@ -1202,12 +1334,6 @@
   background: var(--surface-1);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-  transition: opacity 220ms var(--ease-snap), transform 220ms var(--ease-snap);
-}
-.obs-telemetry-hud.is-hidden {
-  opacity: 0;
-  transform: translateY(14px);
-  pointer-events: none;
 }
 .cmdk-input-row {
   display: flex;
@@ -1254,10 +1380,39 @@
 @media (max-width: 1024px) {
   .obs-launch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .obs-field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .obs-reveal-grid { grid-template-columns: 1fr; }
   .obs-chapter-rail { right: 8px; }
 }
 
 @media (max-width: 720px) {
+  .obs-pinned-cards {
+    top: auto;
+    bottom: 66px;
+    left: 0;
+    right: 0;
+    padding: 0 12px;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .obs-pinned-slot,
+  .obs-pinned-card-wrap {
+    max-width: 100%;
+    max-height: 46svh;
+  }
+  .obs-pinned-card-wrap .obs-card,
+  .obs-pinned-card-wrap .obs-card-wide {
+    padding: 13px 14px;
+    gap: 8px;
+  }
+  .obs-pinned-card-wrap .obs-card h2 {
+    font-size: 20px;
+  }
+  .obs-pinned-card-wrap .obs-card p {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .obs-act-spacer { min-height: 96svh; }
+  .obs-act-spacer-tall { min-height: 128svh; }
   .obs-act {
     align-items: flex-end;
     padding: 36svh 14px 96px;
@@ -1265,12 +1420,14 @@
   }
   .obs-act-hero {
     align-items: flex-start;
-    padding: 20px 14px 86px;
+    padding: 72px 14px 86px;
     min-height: calc(100svh - 56px);
   }
+  .obs-reveal-grid { grid-template-columns: 1fr; }
   .obs-hero-col {
     width: 100%;
-    padding: 18px 16px;
+    gap: 11px;
+    padding: 15px 15px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-subtle);
     background: light-dark(rgba(247, 245, 240, 0.86), rgba(12, 13, 16, 0.84));

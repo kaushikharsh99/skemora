@@ -153,10 +153,18 @@
   --space-16: 64px;
   --space-20: 80px;
   --space-24: 96px;
+  /* Scrollbars (explicit per-theme fallback for WebKit pseudo-elements) */
+  --scroll-track: #EFECE5;
+  --scroll-thumb: rgba(20, 22, 26, 0.24);
+  --scroll-thumb-hover: rgba(20, 22, 26, 0.42);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+
+  --scroll-track: #0C0D10;
+  --scroll-thumb: rgba(240, 242, 245, 0.22);
+  --scroll-thumb-hover: rgba(242, 169, 59, 0.55);
 
   /* Darkroom Graphite — Neutral Matte Carbon (ZERO olive, ZERO muddy brown) */
   --surface-0: #0C0D10;
@@ -269,7 +277,7 @@ textarea {
 /* Global theme-aware thin custom scrollbars — ZERO bright white OS scrollbars in Dark Mode */
 * {
   scrollbar-width: thin;
-  scrollbar-color: light-dark(rgba(20, 22, 26, 0.24), rgba(240, 242, 245, 0.22)) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 html,
@@ -284,18 +292,18 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: light-dark(#EFECE5, #0C0D10);
+  background: var(--scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: light-dark(rgba(20, 22, 26, 0.24), rgba(240, 242, 245, 0.22));
+  background: var(--scroll-thumb);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: light-dark(rgba(20, 22, 26, 0.42), rgba(242, 169, 59, 0.55));
+  background: var(--scroll-thumb-hover);
   border: 2px solid transparent;
   background-clip: content-box;
 }

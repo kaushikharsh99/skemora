@@ -11,6 +11,7 @@ export interface ObservatoryControlState {
   theme: 'light' | 'dark'
   lensMode: LensMode
   probeTab: ProbeTab
+  weightDial: number
   hoveredTokenIdx: number | null
   maskMode: MaskMode
   activeQueryIdx: number
@@ -32,6 +33,7 @@ export interface ActDefinition {
   end: number
   role: TensorSemanticRole
   humanName: string
+  humanHint: string
   matrixKey: string
   dtype: string
   shape: string
@@ -39,6 +41,10 @@ export interface ActDefinition {
   specs: string
 }
 
+/**
+ * Hero (00) + 8 focused beginner chapters (01–08).
+ * Progress bands strictly match AtlasObservatoryCanvas.tsx camera & prop cues.
+ */
 export const OBSERVATORY_ACTS: ActDefinition[] = [
   {
     id: 'act-hero',
@@ -46,9 +52,10 @@ export const OBSERVATORY_ACTS: ActDefinition[] = [
     num: '00',
     shortLabel: 'Overview',
     start: 0.0,
-    end: 0.10,
+    end: 0.09,
     role: 'weight',
     humanName: 'Full Qwen3-0.6B Spire',
+    humanHint: '596M learned numbers arranged in 28 repeating floors',
     matrixKey: 'Qwen/Qwen3-0.6B (tied)',
     dtype: 'BF16',
     shape: '596.05M unique · 28L',
@@ -56,29 +63,47 @@ export const OBSERVATORY_ACTS: ActDefinition[] = [
     specs: 'H=1,024 · 16Q:8KV · d_head=128 · I=3,072 · V=151,936',
   },
   {
-    id: 'act-vault',
+    id: 'act-numbers',
     index: 1,
     num: '01',
-    shortLabel: 'Header Slice',
-    start: 0.10,
-    end: 0.22,
-    role: 'act',
-    humanName: 'Table of Contents Wafer',
-    matrixKey: 'safetensors.header_json',
-    dtype: 'UTF-8',
-    shape: '18,431 B / 14.2 GB',
-    equation: 'N = readUint64LE(0..8) → JSON.parse(8..8+N)',
-    specs: 'format: safetensors · header_cap: 100 MB · zero holes/no overlap · row-major LE',
+    shortLabel: 'Just Numbers',
+    start: 0.09,
+    end: 0.19,
+    role: 'weight',
+    humanName: 'Stored Numbers, Not Rules',
+    humanHint: 'No hand-written if/else branches—just decimal dials',
+    matrixKey: 'model.parameters (unique)',
+    dtype: 'BF16',
+    shape: '596,049,920 dials',
+    equation: 'y = f(x; θ) where θ ∈ BF16^{596.05M}',
+    specs: 'Unique: 596.05M · Non-embed: 440.47M · Tied W_E: 155.58M',
+  },
+  {
+    id: 'act-matrix',
+    index: 2,
+    num: '02',
+    shortLabel: 'Matrix Math',
+    start: 0.19,
+    end: 0.33,
+    role: 'weight',
+    humanName: 'Grid of Multiply-and-Add Dials',
+    humanHint: 'Incoming word numbers multiply row weights and sum up',
+    matrixKey: 'model.layers.0.self_attn.q_proj.weight',
+    dtype: 'BF16',
+    shape: '[2048, 1024] (16 heads)',
+    equation: 'y_i = Σ_j x_j · W_{i,j}',
+    specs: 'Head 0 slice: [128, 1024] · 2× wider than K/V (GQA 2:1)',
   },
   {
     id: 'act-embed',
-    index: 2,
-    num: '02',
+    index: 3,
+    num: '03',
     shortLabel: 'Coordinates',
-    start: 0.22,
-    end: 0.35,
-    role: 'weight',
-    humanName: 'Dictionary Lookup',
+    start: 0.33,
+    end: 0.44,
+    role: 'act',
+    humanName: 'Word-to-Coordinate Lookup',
+    humanHint: 'Each word pulls one list of 1,024 numbers onto the stream',
     matrixKey: 'model.embed_tokens.weight',
     dtype: 'BF16',
     shape: '[151936, 1024]',
@@ -87,93 +112,83 @@ export const OBSERVATORY_ACTS: ActDefinition[] = [
   },
   {
     id: 'act-norm',
-    index: 3,
-    num: '03',
+    index: 4,
+    num: '04',
     shortLabel: 'Balance',
-    start: 0.35,
-    end: 0.46,
+    start: 0.44,
+    end: 0.54,
     role: 'agg',
-    humanName: 'Volume Leveler + Skip Rail',
+    humanName: 'Signal Leveler + Memory Rail',
+    humanHint: 'Levels wild spikes while keeping an untouched copy flowing past',
     matrixKey: 'model.layers.0.input_layernorm.weight',
     dtype: 'BF16',
     shape: '[1024]',
     equation: 'h = x / sqrt(mean(x^2) + eps) * gamma',
-    specs: '4,096 FLOPs/tok (4 ops/elem) · eps=1e-6 · post_attention_layernorm kept on RMSNorm 2',
+    specs: '4,096 FLOPs/tok (4 ops/elem) · eps=1e-6 · RMSNorm 1 only',
   },
   {
     id: 'act-attn',
-    index: 4,
-    num: '04',
+    index: 5,
+    num: '05',
     shortLabel: 'Attention',
-    start: 0.46,
-    end: 0.64,
+    start: 0.54,
+    end: 0.70,
     role: 'agg',
     humanName: 'Context Mixer & Mask Wall',
+    humanHint: 'Words compare notes with earlier words—never peeking ahead',
     matrixKey: 'model.layers.0.self_attn.*',
     dtype: 'BF16',
     shape: '[1, 16, 5, 5]',
     equation: 'Softmax(Q·K^T / sqrt(128) + M_causal) · V',
-    specs: 'GQA 16Q:8KV (2:1) · RoPE theta=1,000,000 · KV cache: 112.0 KiB/tok across 28L (BF16)',
+    specs: 'GQA 16Q:8KV (2:1) · RoPE theta=1,000,000 · KV cache: 112.0 KiB/tok (28L BF16)',
   },
   {
     id: 'act-ffn',
-    index: 5,
-    num: '05',
-    shortLabel: 'Think / MoE',
-    start: 0.64,
-    end: 0.76,
-    role: 'adapter',
-    humanName: 'SwiGLU Workbench & Router',
-    matrixKey: 'model.layers.0.mlp.*',
-    dtype: 'BF16',
-    shape: '[3072, 1024] × 2 + [1024, 3072]',
-    equation: 'W_down · (SiLU(W_gate · h) ⊗ (W_up · h))',
-    specs: '15.731M params/layer total · 9.437M MLP · 3× fan-out · post_attention_layernorm on RMSNorm 2',
-  },
-  {
-    id: 'act-depth',
     index: 6,
     num: '06',
-    shortLabel: '28 Layers',
-    start: 0.76,
-    end: 0.87,
-    role: 'vision',
-    humanName: 'Stacked Floors & Families',
-    matrixKey: 'model.layers[0..27]',
+    shortLabel: 'Think & Depth',
+    start: 0.70,
+    end: 0.82,
+    role: 'adapter',
+    humanName: 'Thinking Room & 28 Floors',
+    humanHint: 'Widens 3× to digest facts, then repeats across all 28 layers',
+    matrixKey: 'model.layers[0..27].mlp.*',
     dtype: 'BF16',
-    shape: '440.47M non-embed body',
-    equation: 'H_{l+1} = H_l + FFN(Attn(H_l))  ∀ l ∈ [0..27]',
-    specs: 'Unique: 596.05M · Non-embed: 440.47M · Tied W_E: 155.58M',
+    shape: '[3072, 1024] × 2 + [1024, 3072]',
+    equation: 'H_{l+1} = H_l + W_down(SiLU(W_gate·h) ⊗ (W_up·h))',
+    specs: '15.731M params/layer · 9.437M MLP · 440.47M non-embed body',
   },
   {
     id: 'act-logits',
     index: 7,
     num: '07',
-    shortLabel: 'Winner',
-    start: 0.87,
-    end: 0.94,
+    shortLabel: 'Next Word',
+    start: 0.82,
+    end: 0.91,
     role: 'adapter',
     humanName: 'Next-Word Scoreboard',
+    humanHint: 'Scores every word in the dictionary and picks the strongest',
     matrixKey: 'lm_head.weight (tied to W_E)',
     dtype: 'BF16',
     shape: '[151936, 1024] → [151936]',
-    equation: 'P(w | prompt) = Softmax(RMSNorm(h_28) · W_E^T)',
-    specs: 'tie_word_embeddings: true · Top: "Paris" 71.4% (illustrative prompt preview)',
+    equation: 'P(w | prompt) = Softmax(RMSNorm(h_28) · W_E^T / T)',
+    specs: 'tie_word_embeddings: true · 596.05M unique total · Temperature T reshapes tail',
   },
   {
     id: 'act-launch',
     index: 8,
     num: '08',
-    shortLabel: 'Explore',
-    start: 0.94,
+    shortLabel: 'Real Files',
+    start: 0.91,
     end: 1.0,
     role: 'io',
-    humanName: 'Inspection Launchpad',
-    matrixKey: '57 verified checkpoints',
-    dtype: 'CLIENT',
-    shape: '18 families · 268 subfamilies',
-    equation: 'Zero backend · File.slice + HTTP Range headers',
-    specs: 'Open any public Hugging Face repo or local .safetensors shard',
+    humanName: 'SafeTensors Header Reader',
+    humanHint: 'Reads only the tiny table of contents to draw real shapes fast',
+    matrixKey: 'safetensors.header_json',
+    dtype: 'UTF-8',
+    shape: '18,431 B / 14.2 GB',
+    equation: 'N = readUint64LE(0..8) → JSON.parse(8..8+N)',
+    specs: 'Zero backend · File.slice + HTTP Range headers · header cap 100 MB',
   },
 ]
 
@@ -186,6 +201,36 @@ export const PROMPT_TOKENS = [
 ] as const
 
 export const MATRIX_TOKENS = ['The', 'capital', 'of', 'France', 'is', 'Paris'] as const
+
+/** Illustrative 6x4 weight window + incoming activation vector for Chapter 2 live dial. */
+export const DEMO_INPUT_VEC = [0.80, 0.50, -0.40, 0.60, 0.25, -0.30] as const
+export const DEMO_WEIGHT_BASE: number[][] = [
+  [0.18, -0.44, 0.62, 0.11, -0.28, 0.39],
+  [0.36, 0.52, 0.42, -0.24, 0.18, 0.31], // row 1 (active), col 2 controlled by Weight Dial!
+  [-0.51, 0.29, -0.14, 0.67, 0.08, -0.43],
+  [0.24, 0.16, -0.58, 0.33, 0.49, 0.12],
+]
+export const DEMO_ACTIVE_ROW = 1
+export const DEMO_DIAL_COL = 2
+
+export function computeMatrixDemo(weightDial: number) {
+  const clamped = Math.max(-1, Math.min(1, weightDial))
+  const rows = DEMO_WEIGHT_BASE.map((r, ri) =>
+    r.map((v, ci) => (ri === DEMO_ACTIVE_ROW && ci === DEMO_DIAL_COL ? clamped : v)),
+  )
+  const activeRow = rows[DEMO_ACTIVE_ROW]
+  const products = activeRow.map((w, ci) => w * DEMO_INPUT_VEC[ci])
+  const output = products.reduce((sum, p) => sum + p, 0)
+  return {
+    rows,
+    activeRow,
+    products,
+    output,
+    dialVal: clamped,
+    dialInput: DEMO_INPUT_VEC[DEMO_DIAL_COL],
+    dialProduct: clamped * DEMO_INPUT_VEC[DEMO_DIAL_COL],
+  }
+}
 
 // Illustrative raw logits calibrated so row 4 ("is") reads: France 41%, capital 23%, is 18%, of 10%, The 8%
 export const ACT4_RAW_AFFINITY: number[][] = [
@@ -272,14 +317,6 @@ export function tokenFingerprint(tokenIdx: number): number[] {
     return Math.max(-1, Math.min(1, v))
   })
 }
-
-export const ACT7_LOGITS = [
-  { token: 'Paris', pct: 74.0, role: 'adapter' as TensorSemanticRole },
-  { token: 'a', pct: 11.0, role: 'act' as TensorSemanticRole },
-  { token: 'known', pct: 6.0, role: 'weight' as TensorSemanticRole },
-  { token: 'located', pct: 5.0, role: 'agg' as TensorSemanticRole },
-  { token: 'the', pct: 4.0, role: 'io' as TensorSemanticRole },
-] as const
 
 export const PROBE_TAB_DATA: Record<
   ProbeTab,

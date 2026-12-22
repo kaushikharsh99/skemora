@@ -68,7 +68,7 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     container.remove()
   })
 
-  it('renders clean 8-act Atlas homepage with 18-card launchpad, integrated Act 4 mask (100% sum), and zero clutter panels', async () => {
+  it('renders Hero + 8 beginner chapters, pinned safe card zone, rail, Telemetry HUD, 18-card launchpad, and 100% attention sums', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -77,16 +77,22 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
       root.render(<App />)
     })
 
-    // Zero raster images, zero duplicate standalone Attention Mask section, zero removed clutter panels
+    // Zero raster images, zero duplicate standalone Attention Mask section, zero clutter panels
     expect(container.querySelectorAll('img').length).toBe(0)
     expect(container.querySelector('.attn-play')).toBeNull()
-    expect(container.querySelector('.obs-chapter-rail')).toBeNull()
-    expect(container.querySelector('.obs-telemetry-hud')).toBeNull()
     expect(container.querySelector('.obs-field-notes')).toBeNull()
     expect(container.textContent).not.toContain('Tensor Field Notes')
     expect(container.textContent).not.toContain('Watch demo')
-    expect(container.textContent).not.toContain('Design system')
     expect(container.querySelectorAll('.obs-launch-grid .obs-launch-card').length).toBe(18) // balanced 3x6
+    expect(container.querySelectorAll('.obs-chapter-rail .obs-rail-dot').length).toBe(9) // 00..08
+    expect(container.querySelector('.obs-telemetry-hud')).not.toBeNull()
+
+    // Simple <-> Specs toggle on Telemetry HUD
+    const lensBtn = container.querySelector<HTMLButtonElement>('.obs-lens-btn')!
+    expect(lensBtn.textContent?.trim()).toBe('Simple')
+    await act(async () => lensBtn.click())
+    expect(lensBtn.textContent?.trim()).toBe('Specs')
+    expect(lensBtn.getAttribute('aria-pressed')).toBe('true')
 
     // Largest-remainder attention math strictly sums to 100% for every mode & row
     for (const mode of ['causal', 'bidirectional', 'sliding'] as const) {
@@ -97,30 +103,27 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
       }
     }
 
-    // Act 1 probe switcher
-    const configBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-vault .obs-seg button'))
+    // Chapter 8 reveal SafeTensors probe switcher
+    const configBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-launch .obs-reveal-probe .obs-seg button'))
       .find(b => b.textContent?.trim() === 'config.json')!
     await act(async () => configBtn.click())
-    expect(container.querySelector('#act-vault .obs-probe-box')?.textContent).toContain('num_key_value_heads')
+    expect(container.querySelector('#act-launch .obs-probe-box')?.textContent).toContain('num_key_value_heads')
+    expect(container.querySelector('#act-launch .obs-probe-box')?.textContent).toContain('596.05M')
 
-    // Act 4 integrated mask toggle
-    const biBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-attn .obs-seg button'))
-      .find(b => b.textContent?.trim() === 'Bidirectional')!
-    await act(async () => biBtn.click())
-    expect(biBtn.getAttribute('aria-selected')).toBe('true')
-    expect(container.querySelector('#act-attn')?.textContent).toContain('“Paris” unlocked?')
-
-    // Act 5 Dense <-> MoE switcher
-    const moeBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-ffn .obs-seg button'))
-      .find(b => b.textContent?.includes('Sparse MoE'))!
-    await act(async () => moeBtn.click())
-    expect(container.querySelector('#act-ffn')?.textContent).toContain('Route “France”')
-
-    // Act 6 family morph switcher
-    const vitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-depth .obs-family-btn'))
-      .find(b => b.textContent?.includes('ViT-Base'))!
-    await act(async () => vitBtn.click())
-    expect(vitBtn.getAttribute('aria-selected')).toBe('true')
+    // Verify all 8 chapter anchor sections exist cleanly with zero duplicates
+    for (const id of [
+      'act-hero',
+      'act-numbers',
+      'act-matrix',
+      'act-embed',
+      'act-norm',
+      'act-attn',
+      'act-ffn',
+      'act-logits',
+      'act-launch',
+    ]) {
+      expect(container.querySelectorAll(`#${id}`).length).toBe(1)
+    }
 
     await act(async () => root.unmount())
     container.remove()

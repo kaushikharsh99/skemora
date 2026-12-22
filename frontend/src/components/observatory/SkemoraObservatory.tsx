@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useTheme } from '../../theme'
 import { searchModels } from '../../shared/api/api'
 import {
@@ -22,7 +22,10 @@ import {
 import {
   ACT4_RAW_AFFINITY,
   computeAct4RowPercents,
+  computeMatrixDemo,
   computeSoftmaxLogits,
+  DEMO_INPUT_VEC,
+  getActiveAct,
   isMaskAllowed,
   MATRIX_TOKENS,
   OBSERVATORY_ACTS,
@@ -31,6 +34,7 @@ import {
   tokenFingerprint,
   type FamilyMorph,
   type FfnMode,
+  type LensMode,
   type MaskMode,
   type ObservatoryControlState,
   type ProbeTab,
@@ -57,10 +61,10 @@ const HERO_QUICK_PICKS = [
 ] as const
 
 const FAMILY_MORPH_ITEMS: Array<{ id: FamilyMorph; label: string; note: string; targetId: string }> = [
-  { id: 'llm', label: 'LLM · Qwen3', note: '28 stacked GQA + SwiGLU decoder blocks', targetId: 'Qwen/Qwen3-0.6B' },
-  { id: 'moe', label: 'MoE · DeepSeek-V2', note: 'MLA latent attention + 64 routed + 2 shared experts', targetId: 'deepseek-ai/DeepSeek-V2-Lite' },
-  { id: 'vision', label: 'Vision · ViT-Base', note: '12-layer bidirectional patch encoder', targetId: 'google/vit-base-patch16-224' },
-  { id: 'vlm', label: 'VLM · Qwen2.5-VL', note: 'Vision tower bridged via spatial merger to LLM', targetId: 'Qwen/Qwen2.5-VL-7B-Instruct' },
+  { id: 'llm', label: 'LLM · Qwen3', note: '28 stacked attention + thinking layers', targetId: 'Qwen/Qwen3-0.6B' },
+  { id: 'moe', label: 'MoE · DeepSeek-V2', note: 'Latent attention + 64 routed specialists', targetId: 'deepseek-ai/DeepSeek-V2-Lite' },
+  { id: 'vision', label: 'Vision · ViT-Base', note: '12 bidirectional image-patch layers', targetId: 'google/vit-base-patch16-224' },
+  { id: 'vlm', label: 'VLM · Qwen2.5-VL', note: 'Vision tower bridged into a language model', targetId: 'Qwen/Qwen2.5-VL-7B-Instruct' },
 ]
 
 function fmtBytes(n: number): string {
@@ -70,9 +74,14 @@ function fmtBytes(n: number): string {
   return `${n} B`
 }
 
+function fmtSigned(v: number): string {
+  return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`
+}
+
 /**
- * Pure-code 8-Act Homepage powered directly by Skemora's REAL Centralized 3D Tensor Atlas Engine.
- * Focused strictly on the picture-accurate live 3D architecture — zero clutter panels.
+ * Skemora Tungsten Optical Studio Homepage:
+ * Hero (00) + 8 focused beginner chapters (01–08) backed by the live 3D Tensor Atlas.
+ * Chapters 1–7 render inside a pinned safe viewport zone so cards NEVER clip under the navbar.
  */
 export default function SkemoraObservatory({
   onSelect,
@@ -88,7 +97,11 @@ export default function SkemoraObservatory({
   const localFileRef = useRef<HTMLInputElement>(null)
 
   const [progress, setProgress] = useState(0)
+  const [launchVisible, setLaunchVisible] = useState(false)
+  const [lensMode, setLensMode] = useState<LensMode>('human')
+  const [hudOpen, setHudOpen] = useState(false)
   const [probeTab, setProbeTab] = useState<ProbeTab>('range')
+  const [weightDial, setWeightDial] = useState(0.42)
   const [hoveredTokenIdx, setHoveredTokenIdx] = useState<number | null>(null)
   const [maskMode, setMaskMode] = useState<MaskMode>('causal')
   const [activeQueryIdx, setActiveQueryIdx] = useState(4) // "is"
@@ -111,6 +124,10 @@ export default function SkemoraObservatory({
 
   // Launchpad filter
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'llm' | 'vision' | 'vlm'>('all')
+
+  const activeAct = useMemo(() => getActiveAct(progress), [progress])
+  const activeActIdx = activeAct.index
+  const showPinnedCard = activeActIdx >= 1 && activeActIdx <= 7 && !launchVisible
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -167,6 +184,11 @@ export default function SkemoraObservatory({
       const next = computeDomProgress()
       progressRef.current = next
       setProgress(next)
+      const launchEl = actRefs.current[8]
+      if (launchEl) {
+        const rect = launchEl.getBoundingClientRect()
+        setLaunchVisible(rect.top < window.innerHeight * 0.72)
+      }
     }
 
     let lenis: Lenis | null = null
@@ -175,7 +197,7 @@ export default function SkemoraObservatory({
     if (!reducedMotion && typeof window.requestAnimationFrame === 'function') {
       try {
         lenis = new Lenis({
-          duration: 1.05,
+          duration: 1.0,
           easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           smoothWheel: true,
         })
@@ -197,7 +219,7 @@ export default function SkemoraObservatory({
       trigger: el,
       start: 'top top',
       end: 'bottom bottom',
-      scrub: reducedMotion ? false : 0.75,
+      scrub: reducedMotion ? false : 0.7,
       onUpdate: syncProgress,
     })
 
@@ -213,6 +235,35 @@ export default function SkemoraObservatory({
       lenis?.destroy()
     }
   }, [reducedMotion])
+
+  const jumpToAct = useCallback((actIndex: number) => {
+    const clamped = Math.max(0, Math.min(OBSERVATORY_ACTS.length - 1, actIndex))
+    const el = actRefs.current[clamped]
+    if (!el || typeof el.scrollIntoView !== 'function') return
+    el.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: clamped === 8 ? 'start' : 'center',
+    })
+  }, [reducedMotion])
+
+  // Optional ← / → keyboard chapter stepping (never steals keys from form controls)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+      if (target?.isContentEditable || target?.getAttribute('role') === 'slider') return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        jumpToAct(activeActIdx + 1)
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        jumpToAct(activeActIdx - 1)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeActIdx, jumpToAct])
 
   // Search autocomplete
   useEffect(() => {
@@ -299,13 +350,6 @@ export default function SkemoraObservatory({
     }
   }, [pendingFiles, onSelect])
 
-  const jumpToAct = (actIndex: number) => {
-    const el = actRefs.current[actIndex]
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' })
-    }
-  }
-
   const act4Row = useMemo(
     () => computeAct4RowPercents(activeQueryIdx, maskMode),
     [activeQueryIdx, maskMode],
@@ -314,6 +358,7 @@ export default function SkemoraObservatory({
     () => ACT4_RAW_AFFINITY.map((_, r) => computeAct4RowPercents(r, maskMode)),
     [maskMode],
   )
+  const matrixDemo = useMemo(() => computeMatrixDemo(weightDial), [weightDial])
 
   const visibleExamples = useMemo(() => {
     if (categoryFilter === 'all') return EXAMPLES
@@ -323,8 +368,9 @@ export default function SkemoraObservatory({
   const observatoryState: ObservatoryControlState = useMemo(
     () => ({
       theme,
-      lensMode: 'human',
+      lensMode,
       probeTab,
+      weightDial,
       hoveredTokenIdx,
       maskMode,
       activeQueryIdx,
@@ -338,7 +384,9 @@ export default function SkemoraObservatory({
     }),
     [
       theme,
+      lensMode,
       probeTab,
+      weightDial,
       hoveredTokenIdx,
       maskMode,
       activeQueryIdx,
@@ -351,16 +399,335 @@ export default function SkemoraObservatory({
     ],
   )
 
-  const embedLocal = Math.max(0, Math.min(1, (progress - 0.22) / 0.13))
-  const normLocal = Math.max(0, Math.min(1, (progress - 0.35) / 0.11))
-  const ffnLocal = Math.max(0, Math.min(1, (progress - 0.64) / 0.12))
-  const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.11))
+  const embedLocal = Math.max(0, Math.min(1, (progress - 0.33) / 0.11))
+  const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
+  const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
+  const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
   const activeEmbedIdx = hoveredTokenIdx !== null ? hoveredTokenIdx : Math.min(4, Math.floor(embedLocal * 5))
   const embedBars = useMemo(() => tokenFingerprint(activeEmbedIdx), [activeEmbedIdx])
   const liveSoftmax = useMemo(() => computeSoftmaxLogits(temperature), [temperature])
   const activeCascadeLayer = Math.min(27, Math.floor(depthLocal * 27.99))
-
   const isParisBlocked = !isMaskAllowed(activeQueryIdx, 5, maskMode)
+
+  const renderPinnedChapterCard = () => {
+    switch (activeActIdx) {
+      case 1:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-1">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '01 · model.parameters (BF16)' : '01 · What Is Inside?'}
+            </span>
+            <h2 id="ch-title-1">Not <code>if / else</code> code. <em className="obs-italic">Just numbers.</em></h2>
+            <p>
+              Nobody wrote rules for every question you could ask. Inside the model are zero Python branches—just <strong>596 million learned decimal numbers</strong> packed into stacked blue blocks.
+            </p>
+            <pre className="obs-code-sample" aria-label="Rule-based code replaced by weights">
+              <span className="is-kw">if</span> prompt == <span className="is-str">&quot;capital of France&quot;</span>:{'\n'}
+              {'    '}<span className="is-kw">return</span> <span className="is-str">&quot;Paris&quot;</span>{'\n'}
+              <span className="is-kw">elif</span> ... <span className="is-cmt">// would need endless rules</span>
+            </pre>
+            <div className="obs-stat-pair">
+              <div className="obs-stat-tile">
+                <strong>596.05M</strong>
+                <small>unique decimal dials</small>
+              </div>
+              <div className="obs-stat-tile">
+                <strong>28 layers</strong>
+                <small>repeating weight blocks</small>
+              </div>
+            </div>
+          </article>
+        )
+      case 2:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-2">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '02 · layers.0.self_attn.q_proj [2048, 1024]' : '02 · Inside One Block'}
+            </span>
+            <h2 id="ch-title-2">Multiply, add, and <em className="obs-italic">move on.</em></h2>
+            <p>
+              Each cell on this zoomed-in blue slab holds one learned number. Incoming word values multiply across a row and add up into a single signal.
+            </p>
+            <div className="obs-temp-row">
+              <label htmlFor="obs-weight-dial">
+                Turn a weight dial <code>w = {fmtSigned(matrixDemo.dialVal)}</code>
+              </label>
+              <input
+                id="obs-weight-dial"
+                type="range"
+                min="-1"
+                max="1"
+                step="0.02"
+                value={weightDial}
+                onChange={e => setWeightDial(parseFloat(e.target.value))}
+              />
+            </div>
+            <div className="obs-dial-equation">
+              <span>x[{DEMO_INPUT_VEC[2].toFixed(2)}] × w[{fmtSigned(matrixDemo.dialVal)}] = {fmtSigned(matrixDemo.dialProduct)}</span>
+              <span className="obs-dial-out">sum → {fmtSigned(matrixDemo.output)}</span>
+            </div>
+            <span className="obs-micro-note">
+              Illustrative 6×4 window · cell texture zooms live on the 3D slab
+            </span>
+          </article>
+        )
+      case 3:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-3">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '03 · model.embed_tokens.weight [151936, 1024]' : '03 · Words Become Coordinates'}
+            </span>
+            <h2 id="ch-title-3">AI reads <em className="obs-italic">coordinates.</em></h2>
+            <p>
+              Your sentence splits into 5 pieces called <strong>tokens</strong>. Each token looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
+            </p>
+            <div className="obs-token-strip" role="group" aria-label="Hover or focus prompt tokens">
+              {PROMPT_TOKENS.map((t, i) => (
+                <button
+                  key={t.text}
+                  type="button"
+                  className={`obs-token-chip${activeEmbedIdx === i ? ' is-active' : ''}`}
+                  onMouseEnter={() => setHoveredTokenIdx(i)}
+                  onMouseLeave={() => setHoveredTokenIdx(null)}
+                  onFocus={() => setHoveredTokenIdx(i)}
+                  onBlur={() => setHoveredTokenIdx(null)}
+                >
+                  <strong>{t.text}</strong>
+                  <small>{t.id}</small>
+                </button>
+              ))}
+            </div>
+            <div className="obs-mini-viz" aria-label="Illustrative token embedding fingerprint">
+              <div className="obs-mini-head">
+                <span>Vector <code>{PROMPT_TOKENS[activeEmbedIdx].text}</code> · 24 of 1,024 dims</span>
+                <span>cos(France, Paris) ≈ 0.84</span>
+              </div>
+              <div className="obs-spark-bars">
+                {embedBars.map((v, i) => (
+                  <span
+                    key={i}
+                    className={v >= 0 ? 'is-pos' : 'is-neg'}
+                    style={{ height: `${Math.round(Math.abs(v) * 100)}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </article>
+        )
+      case 4:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-4">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '04 · layers.0.input_layernorm.weight [1024]' : '04 · Balance & Memory Highway'}
+            </span>
+            <h2 id="ch-title-4">Keep every signal <em className="obs-italic">balanced.</em></h2>
+            <p>
+              Before each step, an amber volume leveler (<strong>RMSNorm</strong>) calms wild number spikes, while a clean cyan bypass lane carries an untouched copy right past so earlier context is never lost.
+            </p>
+            <div className="obs-mini-viz" aria-label="Scroll-synced RMSNorm leveling indicator">
+              <div className="obs-mini-head">
+                <span>Signal balance</span>
+                <span>RMS: {(1 + (1 - normLocal) * 2.1).toFixed(2)} → 1.00</span>
+              </div>
+              <div className="obs-norm-eq">
+                {[0.95, 0.24, 1.0, 0.30, 0.86, 0.18, 0.78, 0.42].map((spiky, i) => {
+                  const h = spiky + (0.52 - spiky) * normLocal
+                  return (
+                    <span
+                      key={i}
+                      style={{
+                        height: `${Math.round(h * 100)}%`,
+                        background: normLocal > 0.6 ? 'var(--tensor-act)' : 'var(--tensor-agg)',
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          </article>
+        )
+      case 5:
+        return (
+          <article className="obs-card obs-card-wide obs-panel" aria-labelledby="ch-title-5">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '05 · GQA 16Q:8KV · QK-Norm · RoPE θ=1M' : '05 · How Words Compare Notes'}
+            </span>
+            <h2 id="ch-title-5">Every word looks back—<em className="obs-italic">never ahead.</em></h2>
+            <p>
+              Inside attention, each token asks a <strong>Query</strong>, advertises a <strong>Key</strong>, and passes a <strong>Value</strong>—rotated by amber position rings (<strong>RoPE</strong>). Switch the mask wall to update the 3D blocks live.
+            </p>
+
+            <div className="obs-seg" role="tablist" aria-label="Attention mask mode">
+              {(['causal', 'bidirectional', 'sliding'] as MaskMode[]).map(m => (
+                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => setMaskMode(m)}>
+                  {m === 'causal' ? 'Causal' : m === 'bidirectional' ? 'Bidirectional' : 'Sliding (w=3)'}
+                </button>
+              ))}
+            </div>
+
+            <div className="obs-curiosity-row">
+              <button type="button" className="obs-quick-chip" onClick={() => { setMaskMode('causal'); setActiveQueryIdx(4) }}>
+                Follow &ldquo;is&rdquo; →
+              </button>
+              <button type="button" className="obs-quick-chip" onClick={() => setActiveQueryIdx(5)}>
+                Why is &ldquo;Paris&rdquo; {isParisBlocked ? 'blocked?' : 'unlocked?'} →
+              </button>
+            </div>
+
+            <div className="obs-attn-matrix" role="grid" aria-label="Interactive attention score matrix">
+              <div className="obs-attn-row obs-attn-head" role="row">
+                <span role="columnheader" />
+                {MATRIX_TOKENS.map(tok => (
+                  <span key={`col-${tok}`} role="columnheader" className="obs-attn-axis">{tok}</span>
+                ))}
+              </div>
+              {act4Matrix.map((rowData, r) => (
+                <div key={`row-${MATRIX_TOKENS[r]}`} className="obs-attn-row" role="row">
+                  <button
+                    type="button"
+                    role="rowheader"
+                    className={`obs-attn-row-lbl${r === activeQueryIdx ? ' is-active' : ''}`}
+                    onClick={() => setActiveQueryIdx(r)}
+                  >
+                    {MATRIX_TOKENS[r]}
+                  </button>
+                  {rowData.percents.map((pct, c) => {
+                    const isRow = r === activeQueryIdx
+                    const isMasked = pct === null
+                    const alpha = isMasked ? 0 : Math.min(0.92, 0.16 + (rowData.weights[c] ?? 0) * 1.35)
+                    return (
+                      <button
+                        key={`cell-${r}-${c}`}
+                        type="button"
+                        role="gridcell"
+                        className={`obs-attn-cell${isMasked ? ' is-masked' : ''}${isRow ? ' is-row' : ''}`}
+                        style={isMasked ? undefined : { backgroundColor: `color-mix(in srgb, var(--tensor-adapter) ${Math.round(alpha * 100)}%, transparent)` }}
+                        onClick={() => setActiveQueryIdx(r)}
+                        aria-label={isMasked ? `${MATRIX_TOKENS[r]} cannot attend to ${MATRIX_TOKENS[c]}` : `${MATRIX_TOKENS[r]} to ${MATRIX_TOKENS[c]} ${pct}%`}
+                      >
+                        {isMasked ? '—' : `${pct}%`}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+
+            <div className="obs-attn-chips">
+              {act4Row.percents.map((pct, k) =>
+                pct !== null ? (
+                  <span key={MATRIX_TOKENS[k]} className="obs-role-badge is-act">
+                    {MATRIX_TOKENS[k]} {pct}%
+                  </span>
+                ) : null,
+              )}
+              {isParisBlocked && (
+                <span className="obs-role-badge is-agg">Paris masked</span>
+              )}
+            </div>
+          </article>
+        )
+      case 6:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-6">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '06 · layers[0..27].mlp · SwiGLU 3×' : '06 · Thinking Room & All 28 Layers'}
+            </span>
+            <h2 id="ch-title-6">Think wide—then repeat <em className="obs-italic">28 times.</em></h2>
+            <p>
+              After comparing words, each layer expands every token <strong>3× wider</strong> to process facts (or routes it to specialist experts in MoE models). Then the whole cycle repeats across all 28 floors.
+            </p>
+            <div className="obs-seg" role="tablist" aria-label="FFN architecture mode">
+              <button type="button" role="tab" aria-selected={ffnMode === 'dense'} className={ffnMode === 'dense' ? 'is-active' : ''} onClick={() => setFfnMode('dense')}>
+                Dense FFN (Qwen3)
+              </button>
+              <button type="button" role="tab" aria-selected={ffnMode === 'moe'} className={ffnMode === 'moe' ? 'is-active' : ''} onClick={() => setFfnMode('moe')}>
+                Sparse MoE (DeepSeek)
+              </button>
+            </div>
+            {ffnMode === 'moe' && (
+              <div className="obs-curiosity-row" role="group" aria-label="Route token to MoE specialists">
+                {(['France', 'capital', 'is'] as const).map((tok, ti) => (
+                  <button
+                    key={tok}
+                    type="button"
+                    className={`obs-quick-chip${moeTokenIdx === ti ? ' is-active' : ''}`}
+                    onClick={() => setMoeTokenIdx(ti as 0 | 1 | 2)}
+                  >
+                    Route &ldquo;{tok}&rdquo;
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="obs-family-grid" role="tablist" aria-label="Switch live 3D architecture family">
+              {FAMILY_MORPH_ITEMS.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={familyMorph === item.id}
+                  className={`obs-family-btn${familyMorph === item.id ? ' is-active' : ''}`}
+                  onClick={() => setFamilyMorph(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="obs-mini-viz" aria-label="28-layer scroll cascade progress">
+              <div className="obs-mini-head">
+                <span>Layer wave · {ffnMode === 'moe' ? 'MoE routed' : `SiLU x = ${(-2.5 + ffnLocal * 5.0).toFixed(1)}`}</span>
+                <span>L{String(activeCascadeLayer).padStart(2, '0')} / L27</span>
+              </div>
+              <div className="obs-layer-strip">
+                {Array.from({ length: 28 }, (_, li) => (
+                  <span
+                    key={li}
+                    className={li === activeCascadeLayer ? 'is-active' : li < activeCascadeLayer ? 'is-done' : ''}
+                  />
+                ))}
+              </div>
+            </div>
+          </article>
+        )
+      case 7:
+        return (
+          <article className="obs-card obs-panel" aria-labelledby="ch-title-7">
+            <span className="obs-card-kicker">
+              {lensMode === 'matrix' ? '07 · lm_head.weight (tied W_E) · [151936]' : '07 · The Next-Word Guess'}
+            </span>
+            <h2 id="ch-title-7">151,936 candidates. <em className="obs-italic">One winner.</em></h2>
+            <p>
+              At the end of layer 28, the model scores every word in its dictionary. Drag <strong>Temperature</strong> low for safe top picks, or high to spread odds across creative surprises.
+            </p>
+            <div className="obs-temp-row">
+              <label htmlFor="obs-temp-slider">Temperature / Creativity <code>T = {temperature.toFixed(2)}</code></label>
+              <input
+                id="obs-temp-slider"
+                type="range"
+                min="0.2"
+                max="2.0"
+                step="0.05"
+                value={temperature}
+                onChange={e => setTemperature(parseFloat(e.target.value))}
+              />
+            </div>
+            <div className="obs-logit-bars" role="list" aria-label="Illustrative next-token probabilities">
+              {liveSoftmax.map(item => (
+                <div key={item.token} className="obs-logit-row" role="listitem">
+                  <span className="obs-logit-tok">{item.token}</span>
+                  <div className="obs-logit-track">
+                    <div className={`obs-logit-fill is-${item.role}`} style={{ width: `${item.pct}%` }} />
+                  </div>
+                  <code>{item.pct.toFixed(1)}%</code>
+                </div>
+              ))}
+            </div>
+          </article>
+        )
+      default:
+        return null
+    }
+  }
 
   return (
     <main
@@ -388,12 +755,110 @@ export default function SkemoraObservatory({
         aria-hidden="true"
       />
 
-      {/* PINNED FULL-VIEWPORT REAL CENTRALIZED 3D TENSOR ATLAS ENGINE */}
+      {/* PINNED FULL-VIEWPORT LIVE 3D TENSOR ATLAS ENGINE */}
       <div className="obs-sticky-stage" aria-hidden="true">
         <Suspense fallback={<div className="obs-stage-loading" />}>
           <AtlasObservatoryCanvas progressRef={progressRef} state={observatoryState} />
         </Suspense>
         <div className="obs-film-grain" />
+      </div>
+
+      {/* RIGHT-SIDE CHAPTER SCRUBBER RAIL (00–08 + ↑/↓ arrows) */}
+      <aside className="obs-chapter-rail" aria-label="Chapter navigation">
+        <button
+          type="button"
+          className="obs-rail-arrow"
+          aria-label="Previous chapter"
+          disabled={activeActIdx <= 0}
+          onClick={() => jumpToAct(activeActIdx - 1)}
+        >
+          ↑
+        </button>
+        <div className="obs-rail-dots">
+          {OBSERVATORY_ACTS.map(act => (
+            <button
+              key={act.id}
+              type="button"
+              className={`obs-rail-dot${activeActIdx === act.index ? ' is-active' : ''}`}
+              aria-label={`Jump to chapter ${act.num}: ${act.shortLabel}`}
+              aria-current={activeActIdx === act.index ? 'step' : undefined}
+              title={`${act.num} · ${act.shortLabel}`}
+              onClick={() => jumpToAct(act.index)}
+            >
+              <span className="obs-rail-num">{act.num}</span>
+              <span className="obs-rail-pip" />
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="obs-rail-arrow"
+          aria-label="Next chapter"
+          disabled={activeActIdx >= OBSERVATORY_ACTS.length - 1}
+          onClick={() => jumpToAct(activeActIdx + 1)}
+        >
+          ↓
+        </button>
+      </aside>
+
+      {/* BOTTOM-RIGHT COMPACT TELEMETRY HUD + Simple ↔ Specs TOGGLE */}
+      <aside
+        className={`obs-telemetry-hud${launchVisible || activeActIdx === 8 ? ' is-hidden' : ''}`}
+        aria-label="Active tensor telemetry"
+      >
+        <div className="obs-hud-head">
+          <button
+            type="button"
+            className="obs-hud-toggle"
+            aria-expanded={hudOpen}
+            onClick={() => setHudOpen(o => !o)}
+          >
+            <span className={`obs-role-pip is-${activeAct.role}`} aria-hidden="true" />
+            <span className="obs-hud-lines">
+              <strong>{lensMode === 'matrix' ? activeAct.matrixKey : activeAct.humanName}</strong>
+              <small>
+                {lensMode === 'matrix'
+                  ? `${activeAct.dtype} · ${activeAct.shape}`
+                  : activeAct.humanHint}
+              </small>
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`obs-lens-btn${lensMode === 'matrix' ? ' is-matrix' : ''}`}
+            aria-pressed={lensMode === 'matrix'}
+            onClick={() => setLensMode(m => (m === 'human' ? 'matrix' : 'human'))}
+          >
+            {lensMode === 'matrix' ? 'Specs' : 'Simple'}
+          </button>
+        </div>
+        {hudOpen && (
+          <div className="obs-hud-detail">
+            <code>{activeAct.equation}</code>
+            <p>{activeAct.specs}</p>
+            <span className="obs-hud-honest">cell texture: illustrative · tensor shapes: verified</span>
+          </div>
+        )}
+      </aside>
+
+      {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (ZERO navbar clipping!) */}
+      <div className={`obs-pinned-cards${showPinnedCard ? ' is-visible' : ''}`}>
+        <div className="obs-pinned-slot">
+          <AnimatePresence mode="wait" initial={false}>
+            {showPinnedCard && (
+              <motion.div
+                key={`pinned-act-${activeActIdx}`}
+                className="obs-pinned-card-wrap"
+                initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reducedMotion ? 0 : -10 }}
+                transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {renderPinnedChapterCard()}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Full-hero drag-and-drop overlay */}
@@ -407,7 +872,7 @@ export default function SkemoraObservatory({
         </div>
       )}
 
-      {/* Hidden local file input shared by Hero */}
+      {/* Hidden local file input shared by Hero & Launchpad */}
       <input
         ref={localFileRef}
         type="file"
@@ -421,7 +886,7 @@ export default function SkemoraObservatory({
       />
 
       {/* =================================================================
-          SCROLLING 8-ACT NARRATIVE TRACK (strict left lane, crisp copy)
+          SCROLLING TRACK: Hero + 7 scroll spacer anchors + Ch 8 Launchpad
           ================================================================= */}
       <div className="obs-acts-track">
         {/* ACT 0 — HERO */}
@@ -437,7 +902,7 @@ export default function SkemoraObservatory({
               What lives inside an <em className="obs-italic">AI model?</em>
             </h1>
             <p className="obs-hero-copy">
-              Scroll straight inside a live, picture-accurate 3D tensor atlas of <strong>Qwen3-0.6B</strong>—or paste any Hugging Face model to map its weights.
+              Scroll straight inside a live 3D map of <strong>Qwen3-0.6B</strong>—or paste any Hugging Face model to inspect its real layers.
             </p>
 
             {/* Front-Door Search & Explore */}
@@ -569,352 +1034,58 @@ export default function SkemoraObservatory({
           </div>
         </section>
 
-        {/* ACT 1 — OPENING THE VAULT */}
-        <section id="act-vault" ref={el => { actRefs.current[1] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">01 · SafeTensors Header</span>
-            <h2>Peek inside <em className="obs-italic">without downloading.</em></h2>
-            <p>
-              Every <code>.safetensors</code> file opens with an 8-byte length prefix and JSON table of contents. We fetch only that tiny header to map exact shapes immediately.
-            </p>
-            <div className="obs-seg" role="tablist" aria-label="Header probe mode">
-              {(['range', 'index', 'config'] as ProbeTab[]).map(t => (
-                <button key={t} type="button" role="tab" aria-selected={probeTab === t} className={probeTab === t ? 'is-active' : ''} onClick={() => setProbeTab(t)}>
-                  {t === 'range' ? 'Range slice' : t === 'index' ? 'index.json' : 'config.json'}
-                </button>
-              ))}
-            </div>
-            <div className="obs-probe-box">
-              <div className="obs-probe-head">
-                <small>{PROBE_TAB_DATA[probeTab].badge}</small>
-                <code>{PROBE_TAB_DATA[probeTab].headerBytes}</code>
-              </div>
-              {PROBE_TAB_DATA[probeTab].rows.map(r => (
-                <div key={r.key} className="obs-probe-row">
-                  <code>{r.key}</code>
-                  <span className={`obs-role-badge is-${r.role}`}>{r.dtype} {r.shape}</span>
-                </div>
-              ))}
-            </div>
-          </motion.article>
-        </section>
+        {/* Scroll Anchor Spacers for Chapters 1–7 (cards stay safely pinned inside viewport!) */}
+        <section id="act-numbers" ref={el => { actRefs.current[1] = el }} className="obs-act-spacer" aria-label="Chapter 1: Just Numbers" />
+        <section id="act-matrix" ref={el => { actRefs.current[2] = el }} className="obs-act-spacer" aria-label="Chapter 2: Matrix Math" />
+        <section id="act-embed" ref={el => { actRefs.current[3] = el }} className="obs-act-spacer" aria-label="Chapter 3: Word Coordinates" />
+        <section id="act-norm" ref={el => { actRefs.current[4] = el }} className="obs-act-spacer" aria-label="Chapter 4: Balance and Skip Highway" />
+        <section id="act-attn" ref={el => { actRefs.current[5] = el }} className="obs-act-spacer obs-act-spacer-tall" aria-label="Chapter 5: Q, K, V and Attention Mask" />
+        <section id="act-ffn" ref={el => { actRefs.current[6] = el }} className="obs-act-spacer obs-act-spacer-tall" aria-label="Chapter 6: Thinking Room and 28 Layers" />
+        <section id="act-logits" ref={el => { actRefs.current[7] = el }} className="obs-act-spacer" aria-label="Chapter 7: Next-Word Guess" />
 
-        {/* ACT 2 — WORDS BECOME COORDINATES */}
-        <section id="act-embed" ref={el => { actRefs.current[2] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">02 · Token Embeddings</span>
-            <h2>AI reads <em className="obs-italic">coordinates.</em></h2>
-            <p>
-              <strong>&ldquo;The capital of France is&rdquo;</strong> splits into five token IDs. Each ID pulls a 1,024-number row from <code>W_E [151,936 × 1,024]</code> onto the residual stream.
-            </p>
-            <div className="obs-token-strip" role="group" aria-label="Hover or focus prompt tokens">
-              {PROMPT_TOKENS.map((t, i) => (
-                <button
-                  key={t.text}
-                  type="button"
-                  className={`obs-token-chip${activeEmbedIdx === i ? ' is-active' : ''}`}
-                  onMouseEnter={() => setHoveredTokenIdx(i)}
-                  onMouseLeave={() => setHoveredTokenIdx(null)}
-                  onFocus={() => setHoveredTokenIdx(i)}
-                  onBlur={() => setHoveredTokenIdx(null)}
-                >
-                  <strong>{t.text}</strong>
-                  <small>{t.id}</small>
-                </button>
-              ))}
-            </div>
-            <div className="obs-mini-viz" aria-label="Illustrative token embedding fingerprint">
-              <div className="obs-mini-head">
-                <span>Vector <code>{PROMPT_TOKENS[activeEmbedIdx].text}</code> · 24 of 1,024 dims</span>
-                <span>cos(France, Paris) ≈ 0.84</span>
-              </div>
-              <div className="obs-spark-bars">
-                {embedBars.map((v, i) => (
-                  <span
-                    key={i}
-                    className={v >= 0 ? 'is-pos' : 'is-neg'}
-                    style={{ height: `${Math.round(Math.abs(v) * 100)}%` }}
-                  />
-                ))}
-              </div>
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 3 — BALANCE & SKIP RAIL */}
-        <section id="act-norm" ref={el => { actRefs.current[3] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">03 · RMSNorm &amp; Skip Stream</span>
-            <h2>Keep every signal <em className="obs-italic">balanced.</em></h2>
-            <p>
-              <code>input_layernorm</code> rescales each token vector before attention while the cyan residual stream carries an untouched copy right past the layer.
-            </p>
-            <div className="obs-mini-viz" aria-label="Scroll-synced RMSNorm leveling indicator">
-              <div className="obs-mini-head">
-                <span>Channel magnitudes</span>
-                <span>RMS: {(1 + (1 - normLocal) * 2.1).toFixed(2)} → 1.00</span>
-              </div>
-              <div className="obs-norm-eq">
-                {[0.95, 0.24, 1.0, 0.30, 0.86, 0.18, 0.78, 0.42].map((spiky, i) => {
-                  const h = spiky + (0.52 - spiky) * normLocal
-                  return (
-                    <span
-                      key={i}
-                      style={{
-                        height: `${Math.round(h * 100)}%`,
-                        background: normLocal > 0.6 ? 'var(--tensor-act)' : 'var(--tensor-agg)',
-                      }}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 4 — ATTENTION & INTEGRATED MASK */}
-        <section id="act-attn" ref={el => { actRefs.current[4] = el }} className="obs-act obs-act-tall">
-          <motion.article className="obs-card obs-card-wide obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.25 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">04 · GQA 16Q:8KV · QK-Norm · RoPE</span>
-            <h2>Every word looks back—<em className="obs-italic">never ahead.</em></h2>
-            <p>
-              Tokens project into 16 <strong>Query</strong> heads sharing 8 <strong>Key/Value</strong> groups, rotated by <strong>RoPE</strong> rings. Toggle the mask below to update the live 3D attention matrices.
-            </p>
-
-            <div className="obs-seg" role="tablist" aria-label="Attention mask mode">
-              {(['causal', 'bidirectional', 'sliding'] as MaskMode[]).map(m => (
-                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => setMaskMode(m)}>
-                  {m === 'causal' ? 'Causal' : m === 'bidirectional' ? 'Bidirectional' : 'Sliding (w=3)'}
-                </button>
-              ))}
-            </div>
-
-            <div className="obs-curiosity-row">
-              <button type="button" className="obs-quick-chip" onClick={() => { setMaskMode('causal'); setActiveQueryIdx(4) }}>
-                Follow &ldquo;is&rdquo; →
-              </button>
-              <button type="button" className="obs-quick-chip" onClick={() => setActiveQueryIdx(5)}>
-                Why is &ldquo;Paris&rdquo; {isParisBlocked ? 'blocked?' : 'unlocked?'} →
-              </button>
-            </div>
-
-            <div className="obs-attn-matrix" role="grid" aria-label="Interactive attention score matrix">
-              <div className="obs-attn-row obs-attn-head" role="row">
-                <span role="columnheader" />
-                {MATRIX_TOKENS.map(tok => (
-                  <span key={`col-${tok}`} role="columnheader" className="obs-attn-axis">{tok}</span>
-                ))}
-              </div>
-              {act4Matrix.map((rowData, r) => (
-                <div key={`row-${MATRIX_TOKENS[r]}`} className="obs-attn-row" role="row">
-                  <button
-                    type="button"
-                    role="rowheader"
-                    className={`obs-attn-row-lbl${r === activeQueryIdx ? ' is-active' : ''}`}
-                    onClick={() => setActiveQueryIdx(r)}
-                  >
-                    {MATRIX_TOKENS[r]}
-                  </button>
-                  {rowData.percents.map((pct, c) => {
-                    const isRow = r === activeQueryIdx
-                    const isMasked = pct === null
-                    const alpha = isMasked ? 0 : Math.min(0.92, 0.16 + (rowData.weights[c] ?? 0) * 1.35)
-                    return (
-                      <button
-                        key={`cell-${r}-${c}`}
-                        type="button"
-                        role="gridcell"
-                        className={`obs-attn-cell${isMasked ? ' is-masked' : ''}${isRow ? ' is-row' : ''}`}
-                        style={isMasked ? undefined : { backgroundColor: `color-mix(in srgb, var(--tensor-adapter) ${Math.round(alpha * 100)}%, transparent)` }}
-                        onClick={() => setActiveQueryIdx(r)}
-                        aria-label={isMasked ? `${MATRIX_TOKENS[r]} cannot attend to ${MATRIX_TOKENS[c]}` : `${MATRIX_TOKENS[r]} to ${MATRIX_TOKENS[c]} ${pct}%`}
-                      >
-                        {isMasked ? '—' : `${pct}%`}
-                      </button>
-                    )
-                  })}
-                </div>
-              ))}
-            </div>
-
-            <div className="obs-mini-viz" aria-label="RoPE frequency spectrum">
-              <div className="obs-mini-head">
-                <span>RoPE frequencies (θ = 1,000,000)</span>
-                <span>low → high</span>
-              </div>
-              <svg viewBox="0 0 240 28" className="obs-rope-svg" aria-hidden="true">
-                <path
-                  d="M0 14 Q 30 2, 60 14 T 120 14 T 180 14 T 240 14"
-                  fill="none"
-                  stroke="var(--tensor-act)"
-                  strokeWidth="1.5"
-                  opacity="0.7"
-                />
-                <path
-                  d="M0 14 Q 10 3, 20 14 T 40 14 T 60 14 T 80 14 T 100 14 T 120 14 T 140 14 T 160 14 T 180 14 T 200 14 T 220 14 T 240 14"
-                  fill="none"
-                  stroke="var(--tensor-agg)"
-                  strokeWidth="1.5"
-                />
-              </svg>
-            </div>
-            <div className="obs-attn-chips">
-              {act4Row.percents.map((pct, k) =>
-                pct !== null ? (
-                  <span key={MATRIX_TOKENS[k]} className="obs-role-badge is-act">
-                    {MATRIX_TOKENS[k]} {pct}%
-                  </span>
-                ) : null,
-              )}
-              {isParisBlocked && (
-                <span className="obs-role-badge is-agg">Paris masked</span>
-              )}
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 5 — SWIGLU & REAL DEEPSEEK MOE */}
-        <section id="act-ffn" ref={el => { actRefs.current[5] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">05 · Feed-Forward &amp; Experts</span>
-            <h2>Think wide—<em className="obs-italic">or route to a specialist.</em></h2>
-            <p>
-              SwiGLU expands each token <strong>3× wider</strong> (<code>1,024 → 3,072 → 1,024</code>). Switch below to swap the live 3D model to <strong>DeepSeek-V2-Lite</strong> with 64 routed MoE experts.
-            </p>
-            <div className="obs-seg" role="tablist" aria-label="FFN architecture mode">
-              <button type="button" role="tab" aria-selected={ffnMode === 'dense'} className={ffnMode === 'dense' ? 'is-active' : ''} onClick={() => setFfnMode('dense')}>
-                Dense FFN (Qwen3-0.6B)
-              </button>
-              <button type="button" role="tab" aria-selected={ffnMode === 'moe'} className={ffnMode === 'moe' ? 'is-active' : ''} onClick={() => setFfnMode('moe')}>
-                Sparse MoE (DeepSeek)
-              </button>
-            </div>
-            {ffnMode === 'moe' && (
-              <div className="obs-curiosity-row" role="group" aria-label="Route token to MoE specialists">
-                {(['France', 'capital', 'is'] as const).map((tok, ti) => (
-                  <button
-                    key={tok}
-                    type="button"
-                    className={`obs-quick-chip${moeTokenIdx === ti ? ' is-active' : ''}`}
-                    onClick={() => setMoeTokenIdx(ti as 0 | 1 | 2)}
-                  >
-                    Route &ldquo;{tok}&rdquo;
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="obs-mini-viz" aria-label="SiLU gating curve">
-              <div className="obs-mini-head">
-                <span>SiLU gate: x · σ(x)</span>
-                <span>x = {(-2.5 + ffnLocal * 5.0).toFixed(1)}</span>
-              </div>
-              <svg viewBox="0 0 200 44" className="obs-rope-svg" aria-hidden="true">
-                <line x1="0" y1="34" x2="200" y2="34" stroke="var(--border-strong)" strokeWidth="1" />
-                <line x1="100" y1="4" x2="100" y2="42" stroke="var(--border-subtle)" strokeWidth="1" />
-                <path
-                  d="M4 34 C 38 35, 68 38, 100 34 C 132 29, 160 18, 196 5"
-                  fill="none"
-                  stroke="var(--tensor-adapter)"
-                  strokeWidth="2"
-                />
-                <circle
-                  cx={4 + ffnLocal * 192}
-                  cy={34 - Math.pow(ffnLocal, 1.8) * 29}
-                  r="4"
-                  fill="var(--accent-tungsten)"
-                />
-              </svg>
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 6 — DEPTH & REAL LIVE ARCHITECTURE SWITCHING */}
-        <section id="act-depth" ref={el => { actRefs.current[6] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">06 · Full Stack &amp; Families</span>
-            <h2>Repeat 28 times. <em className="obs-italic">Switch families live.</em></h2>
-            <p>
-              Pick any architecture below to rebuild the live 3D engine directly from its real Hugging Face configuration.
-            </p>
-            <div className="obs-family-grid" role="tablist" aria-label="Switch live 3D architecture family">
-              {FAMILY_MORPH_ITEMS.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={familyMorph === item.id}
-                  className={`obs-family-btn${familyMorph === item.id ? ' is-active' : ''}`}
-                  onClick={() => setFamilyMorph(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="obs-mini-viz" aria-label="28-layer scroll cascade progress">
-              <div className="obs-mini-head">
-                <span>Layer cascade</span>
-                <span>L{String(activeCascadeLayer).padStart(2, '0')} / L27</span>
-              </div>
-              <div className="obs-layer-strip">
-                {Array.from({ length: 28 }, (_, li) => (
-                  <span
-                    key={li}
-                    className={li === activeCascadeLayer ? 'is-active' : li < activeCascadeLayer ? 'is-done' : ''}
-                  />
-                ))}
-              </div>
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 7 — ONE CLEAR WINNER */}
-        <section id="act-logits" ref={el => { actRefs.current[7] = el }} className="obs-act">
-          <motion.article className="obs-card obs-panel" initial={{ opacity: 0.72, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ amount: 0.35 }} transition={{ duration: 0.35 }}>
-            <span className="obs-card-kicker">07 · Tied LM Head</span>
-            <h2>151,936 candidates. <em className="obs-italic">One winner.</em></h2>
-            <p>
-              The final vector multiplies against the tied <code>W_E</code> matrix to score every token in the vocabulary via Softmax.
-            </p>
-            <div className="obs-temp-row">
-              <label htmlFor="obs-temp-slider">Temperature <code>T = {temperature.toFixed(2)}</code></label>
-              <input
-                id="obs-temp-slider"
-                type="range"
-                min="0.2"
-                max="2.0"
-                step="0.05"
-                value={temperature}
-                onChange={e => setTemperature(parseFloat(e.target.value))}
-              />
-            </div>
-            <div className="obs-logit-bars" role="list" aria-label="Illustrative next-token probabilities">
-              {liveSoftmax.map(item => (
-                <div key={item.token} className="obs-logit-row" role="listitem">
-                  <span className="obs-logit-tok">{item.token}</span>
-                  <div className="obs-logit-track">
-                    <div className={`obs-logit-fill is-${item.role}`} style={{ width: `${item.pct}%` }} />
-                  </div>
-                  <code>{item.pct.toFixed(1)}%</code>
-                </div>
-              ))}
-            </div>
-          </motion.article>
-        </section>
-
-        {/* ACT 8 — CLEAN 18-CARD LAUNCHPAD (NO STICKERS, NO FIELD NOTES, NO DESIGN SYSTEM) */}
+        {/* CHAPTER 8 — SKEMORA REVEAL + BALANCED 18-CARD LAUNCHPAD */}
         <section id="act-launch" ref={el => { actRefs.current[8] = el }} className="obs-launchpad">
           <div className="obs-launchpad-inner">
-            <div className="obs-launch-head">
+            <div className="obs-reveal-grid">
               <div>
-                <h2 className="obs-display-h2">Inspect <em className="obs-italic">any real model.</em></h2>
+                <span className="obs-card-kicker">08 · Real Files, Zero Backend</span>
+                <h2 className="obs-display-h2">Every block you flew through <em className="obs-italic">is real.</em></h2>
+                <p className="obs-launch-sub">
+                  Skemora reads only the tiny <code>18 KB</code> SafeTensors header prefix in your browser—mapping real shapes without downloading gigabytes of weights.
+                </p>
+                <div className="obs-launch-ctas" style={{ marginTop: 18 }}>
+                  <button type="button" className="obs-btn-cta" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })}>
+                    Open Qwen3-0.6B in 3D Atlas →
+                  </button>
+                  <button type="button" className="obs-btn-bone" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '2d', preset: 3 })}>
+                    Open 2D Vector Graph →
+                  </button>
+                  <button type="button" className="obs-btn-ghost" onClick={() => localFileRef.current?.click()}>
+                    <UploadIcon size={14} /> Drop .safetensors
+                  </button>
+                </div>
               </div>
-              <div className="obs-launch-ctas">
-                <button type="button" className="obs-btn-cta" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })}>
-                  Open Qwen3-0.6B in 3D Atlas →
-                </button>
-                <button type="button" className="obs-btn-bone" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '2d', preset: 3 })}>
-                  Open 2D Vector Graph →
-                </button>
+
+              <div className="obs-reveal-probe obs-panel">
+                <div className="obs-seg" role="tablist" aria-label="Header probe mode">
+                  {(['range', 'index', 'config'] as ProbeTab[]).map(t => (
+                    <button key={t} type="button" role="tab" aria-selected={probeTab === t} className={probeTab === t ? 'is-active' : ''} onClick={() => setProbeTab(t)}>
+                      {t === 'range' ? 'Range slice' : t === 'index' ? 'index.json' : 'config.json'}
+                    </button>
+                  ))}
+                </div>
+                <div className="obs-probe-box">
+                  <div className="obs-probe-head">
+                    <small>{PROBE_TAB_DATA[probeTab].badge}</small>
+                    <code>{PROBE_TAB_DATA[probeTab].headerBytes}</code>
+                  </div>
+                  {PROBE_TAB_DATA[probeTab].rows.map(r => (
+                    <div key={r.key} className="obs-probe-row">
+                      <code>{r.key}</code>
+                      <span className={`obs-role-badge is-${r.role}`}>{r.dtype} {r.shape}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

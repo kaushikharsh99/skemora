@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { AtlasBlock, AtlasArrow, AtlasRole } from '../../visualization/diagram/atlas/core'
 import { OBSERVATORY_STAGE_PALETTE, TENSOR_ROLES } from '../../styles/tokens'
+import { computeMatrixDemo, DEMO_ACTIVE_ROW, DEMO_DIAL_COL, DEMO_INPUT_VEC } from './observatoryData'
 
 /**
  * Self-contained bespoke Homepage Showcase renderer DNA.
@@ -304,43 +305,86 @@ void main() {
   vec3 valC = val >= 0.0 ? mix(zeroC, uPos, abs(val)) : mix(zeroC, uNeg, abs(val));
   col = mix(col, valC, dotMask * dotVis);
 
+  bool isMaskedCell = false;
   if (uMask > 0.5 && front) {
     float qi = floor((1.0 - vUv.y) * cells.y);
     float kj = floor(vUv.x * cells.x);
+    float maxQ = cells.y - 1.0;
+    float maxK = cells.x - 1.0;
     bool masked = false;
     if (uMask < 1.5) masked = kj > qi;
     else if (uMask < 2.5) masked = kj > qi || (qi - kj) >= uMaskParam;
     else if (uMask < 3.5) masked = floor(qi / max(uMaskParam, 1.0)) != floor(kj / max(uMaskParam, 1.0));
     else if (uMask < 4.5) masked = !(qi < uMaskParam && kj < uMaskParam) && kj > qi;
-    if (masked) {
-      float hatch = step(0.5, fract((vUv.x - vUv.y) * cells.x * 2.5));
-      col = mix(uMaskA, uMaskB, hatch * smoothstep(4.0, 10.0, pxMin));
+    isMaskedCell = masked;
+
+    float bgLum = dot(uBg, vec3(0.299, 0.587, 0.114));
+    bool darkBg = bgLum < 0.35;
+
+    // Detect stepped boundary between allowed & masked cells (crisp optical shutter rule)
+    float edgeMask = 0.0;
+    if (uMask < 2.5) {
+      vec2 fcCell = fract(vec2(vUv.x, 1.0 - vUv.y) * cells);
+      float fwC = max(max(fw.x, fw.y), 1e-4);
+      float stroke = 0.08 + fwC * 1.1;
+      bool mR = kj + 1.0 <= maxK && ((uMask < 1.5) ? (kj + 1.0 > qi) : (kj + 1.0 > qi || (qi - (kj + 1.0)) >= uMaskParam));
+      bool mL = kj - 1.0 >= 0.0 && ((uMask < 1.5) ? (kj - 1.0 > qi) : (kj - 1.0 > qi || (qi - (kj - 1.0)) >= uMaskParam));
+      bool mU = qi - 1.0 >= 0.0 && ((uMask < 1.5) ? (kj > qi - 1.0) : (kj > qi - 1.0 || ((qi - 1.0) - kj) >= uMaskParam));
+      bool mD = qi + 1.0 <= maxQ && ((uMask < 1.5) ? (kj > qi + 1.0) : (kj > qi + 1.0 || ((qi + 1.0) - kj) >= uMaskParam));
+      if (!masked) {
+        if (mR) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, 1.0 - fcCell.x));
+        if (mL) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, fcCell.x));
+        if (mU) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, fcCell.y));
+        if (mD) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, 1.0 - fcCell.y));
+      } else {
+        if (!mL && kj > 0.0) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, fcCell.x));
+        if (!mD && qi < maxQ) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, 1.0 - fcCell.y));
+        if (!mR && kj < maxK) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, 1.0 - fcCell.x));
+        if (!mU && qi > 0.0) edgeMask = max(edgeMask, 1.0 - smoothstep(0.0, stroke, fcCell.y));
+      }
     }
+
+    if (masked) {
+      // Preserve 3D bevel lighting & Fresnel rim inside masked shutter cells instead of flat dead black chunks
+      vec3 recessed = mix(col * (darkBg ? 0.34 : 0.78), uMaskA, darkBg ? 0.52 : 0.62);
+      float diagCoord = (vUv.x + vUv.y) * max(cells.x, 4.0) * 2.2;
+      float fwD = max(fwidth(diagCoord), 1e-4);
+      float dDist = abs(fract(diagCoord) - 0.5);
+      float hatchAA = 1.0 - smoothstep(0.07, 0.07 + fwD * 1.4, dDist);
+      vec3 hatchCol = mix(recessed, uMaskB, darkBg ? 0.72 : 0.58);
+      col = mix(recessed, hatchCol, hatchAA * (darkBg ? 0.65 : 0.55));
+    } else {
+      // Subtle lift on allowed lower-triangle cells so causal structure reads effortlessly
+      col = mix(col, uColor, darkBg ? 0.14 : 0.08);
+    }
+    col = mix(col, uRuleColor, edgeMask * (darkBg ? 0.90 : 0.78));
   }
 
-  if (uFill > -0.5 && (front || topFace)) {
+  if (uFill > -0.5 && (front || topFace) && !isMaskedCell) {
     bool alongX = uFillAxis < 0.5;
     if (alongX || front) {
       float s = alongX ? vUv.x : 1.0 - vUv.y;
       float nf = alongX ? cells.x : cells.y;
       float idx = floor(s * nf);
       float cur = floor(clamp(uFill, 0.0, 0.9999) * nf);
-      if (idx > cur) col = mix(col, uBg * 0.96, 0.78);
-      else if (idx == cur) col = mix(col, vec3(1.0, 0.97, 0.80), 0.52);
-      else if (idx >= cur - 2.0) col = mix(col, vec3(1.0, 0.92, 0.58), 0.25 * (3.0 - (cur - idx)) / 3.0);
+      if (idx > cur) col = mix(col, uBg * 0.96, 0.58);
+      else if (idx == cur) col = mix(col, vec3(1.0, 0.95, 0.76), 0.24);
+      else if (idx >= cur - 2.0) col = mix(col, vec3(1.0, 0.90, 0.56), 0.12 * (3.0 - (cur - idx)) / 3.0);
     }
   }
 
-  // Pure scroll-locked optical sweep wave across the tensor face
-  if (uEnergyPulse > 0.01 && front) {
+  // Subtle scroll-locked optical sweep wave across active, unmasked tensor faces
+  if (uEnergyPulse > 0.01 && front && !isMaskedCell) {
+    float bgLumS = dot(uBg, vec3(0.299, 0.587, 0.114));
+    float sweepGain = bgLumS < 0.35 ? 0.16 : 0.07;
     float wave = exp(-pow((vUv.x - uEnergyPos) * 7.5, 2.0));
-    col += vec3(0.95, 0.72, 0.28) * wave * uEnergyPulse * 0.42;
+    col += vec3(0.95, 0.72, 0.28) * wave * uEnergyPulse * sweepGain;
   }
 
   if (front) {
     float bA = bandMask(uBandA, vUv, cells, fw);
     float bB = bandMask(uBandB, vUv, cells, fw);
-    col = mix(col, vec3(1.0, 0.84, 0.30), max(bA, bB) * 0.68);
+    col = mix(col, vec3(1.0, 0.84, 0.30), max(bA, bB) * (isMaskedCell ? 0.12 : 0.34));
   }
 
   float vis1 = smoothstep(5.0, 11.0, pxMin);
@@ -367,7 +411,7 @@ void main() {
   vec2 e = min(vUv, 1.0 - vUv) / max(fwidth(vUv), vec2(1e-5));
   float outline = 1.0 - smoothstep(0.4, 1.8, min(e.x, e.y));
   col = mix(col, uRuleColor, outline * uHighlight);
-  col = mix(col, col * 1.10 + vec3(0.05, 0.04, 0.0), uHighlight * 0.55);
+  col = mix(col, col * 1.08 + vec3(0.03, 0.025, 0.0), uHighlight * 0.28);
 
   if (uGhost > 0.5) col = mix(col, uBg, 0.62);
   col = mix(col, uBg, clamp(uDim, 0.0, 0.85));
@@ -734,4 +778,257 @@ export function createShowcaseDimCallout(
 
 export function showcaseFrontPoint(blk: AtlasBlock, u: number, vTop: number, out: THREE.Vector3): THREE.Vector3 {
   return out.set(blk.x - blk.dx / 2 + u * blk.dx, blk.y + blk.dy / 2 - vTop * blk.dy, blk.z + blk.dz / 2 + 0.06)
+}
+
+/**
+ * Chapter 1 holographic pseudo-code plate that dissolves cleanly into the 3D Cobalt spire.
+ */
+export function createCodeDissolveCanvasTexture(
+  reg: ShowcaseResources,
+  isDark: boolean,
+): THREE.CanvasTexture | null {
+  const w = 960
+  const h = 440
+  const canvas = makeCanvas(w, h)
+  const ctx = canvas?.getContext('2d')
+  if (!canvas || !ctx) return null
+
+  ctx.clearRect(0, 0, w, h)
+  ctx.fillStyle = isDark ? 'rgba(19, 22, 28, 0.90)' : 'rgba(255, 255, 255, 0.93)'
+  ctx.beginPath()
+  ctx.roundRect(8, 8, w - 16, h - 16, 22)
+  ctx.fill()
+  ctx.strokeStyle = isDark ? 'rgba(242, 169, 59, 0.55)' : 'rgba(180, 83, 9, 0.45)'
+  ctx.lineWidth = 3
+  ctx.stroke()
+
+  // Subtle corner + registration marks
+  ctx.font = `600 18px ${MONO}`
+  ctx.fillStyle = isDark ? '#F2A93B' : '#B45309'
+  ctx.fillText('RULE-BASED CODE?  NO.', 42, 54)
+
+  const lines: Array<Array<{ text: string; col: string }>> = [
+    [
+      { text: 'if ', col: isDark ? '#F5A623' : '#B45309' },
+      { text: 'prompt == ', col: isDark ? '#D0D7E2' : '#434A58' },
+      { text: '"capital of France"', col: isDark ? '#38D3E8' : '#0B7285' },
+      { text: ':', col: isDark ? '#D0D7E2' : '#434A58' },
+    ],
+    [
+      { text: '    return ', col: isDark ? '#F5A623' : '#B45309' },
+      { text: '"Paris"', col: isDark ? '#38D3E8' : '#0B7285' },
+    ],
+    [
+      { text: 'elif ', col: isDark ? '#F5A623' : '#B45309' },
+      { text: 'prompt == ', col: isDark ? '#D0D7E2' : '#434A58' },
+      { text: '"capital of Japan"', col: isDark ? '#38D3E8' : '#0B7285' },
+      { text: ':', col: isDark ? '#D0D7E2' : '#434A58' },
+    ],
+    [
+      { text: '    return ', col: isDark ? '#F5A623' : '#B45309' },
+      { text: '"Tokyo"', col: isDark ? '#38D3E8' : '#0B7285' },
+    ],
+    [
+      { text: 'else: ', col: isDark ? '#F5A623' : '#B45309' },
+      { text: '# impossible for every sentence', col: isDark ? '#7E8A9E' : '#64748B' },
+    ],
+  ]
+
+  ctx.font = `500 32px ${MONO}`
+  lines.forEach((segs, li) => {
+    let x = 44
+    const y = 128 + li * 54
+    for (const seg of segs) {
+      ctx.fillStyle = seg.col
+      ctx.fillText(seg.text, x, y)
+      x += ctx.measureText(seg.text).width
+    }
+  })
+
+  // Strike line dissolving concept
+  ctx.strokeStyle = isDark ? 'rgba(251, 113, 133, 0.72)' : 'rgba(190, 18, 60, 0.62)'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(42, 386)
+  ctx.lineTo(w - 42, 386)
+  ctx.stroke()
+
+  ctx.font = `600 22px ${SANS}`
+  ctx.fillStyle = isDark ? '#5B9AFF' : '#1D5BD6'
+  ctx.fillText('Replaced by 596,049,920 learned decimal weights →', 44, 415)
+
+  return finishTexture(reg, canvas)
+}
+
+/**
+ * Chapter 2 crisp high-DPI floating-point matrix glass lens painted directly onto W_Q front face.
+ */
+export function paintMatrixLensCanvas(
+  canvas: HTMLCanvasElement,
+  weightDial: number,
+  isDark: boolean,
+): void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const w = canvas.width
+  const h = canvas.height
+  const demo = computeMatrixDemo(weightDial)
+  const fmt = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`
+
+  ctx.clearRect(0, 0, w, h)
+
+  // Precision dark mineral glass / warm ceramic backing
+  ctx.fillStyle = isDark ? 'rgba(12, 16, 24, 0.94)' : 'rgba(252, 250, 246, 0.96)'
+  ctx.beginPath()
+  ctx.roundRect(6, 6, w - 12, h - 12, 20)
+  ctx.fill()
+  ctx.strokeStyle = isDark ? 'rgba(91, 154, 255, 0.85)' : 'rgba(29, 91, 214, 0.78)'
+  ctx.lineWidth = 4
+  ctx.stroke()
+
+  // Incoming Cyan vector strip header
+  const padL = 98
+  const padR = 178
+  const cols = DEMO_INPUT_VEC.length
+  const rows = demo.rows.length
+  const gap = 10
+  const gridW = w - padL - padR
+  const cellW = (gridW - gap * (cols - 1)) / cols
+  const cellH = 68
+
+  ctx.font = `600 18px ${MONO}`
+  ctx.fillStyle = isDark ? '#38D3E8' : '#0B7285'
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'left'
+  ctx.fillText('INPUT x', 18, 56)
+
+  DEMO_INPUT_VEC.forEach((xv, ci) => {
+    const cx = padL + ci * (cellW + gap)
+    ctx.fillStyle = isDark ? 'rgba(56, 211, 232, 0.16)' : 'rgba(11, 114, 133, 0.12)'
+    ctx.beginPath()
+    ctx.roundRect(cx, 28, cellW, 56, 10)
+    ctx.fill()
+    ctx.strokeStyle = ci === DEMO_DIAL_COL
+      ? (isDark ? '#F5A623' : '#B45309')
+      : (isDark ? 'rgba(56, 211, 232, 0.55)' : 'rgba(11, 114, 133, 0.45)')
+    ctx.lineWidth = ci === DEMO_DIAL_COL ? 3 : 2
+    ctx.stroke()
+
+    ctx.font = `650 24px ${MONO}`
+    ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
+    ctx.textAlign = 'center'
+    ctx.fillText(fmt(xv), cx + cellW / 2, 57)
+  })
+
+  // Multiply symbol divider
+  ctx.font = `600 18px ${MONO}`
+  ctx.fillStyle = isDark ? '#B0BCCC' : '#5E6574'
+  ctx.textAlign = 'left'
+  ctx.fillText('× W_Q', 18, 110)
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(20,22,26,0.12)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(padL, 108)
+  ctx.lineTo(w - 24, 108)
+  ctx.stroke()
+
+  // 6×4 Cobalt Blue glass weight cells
+  const gridTop = 128
+  demo.rows.forEach((row, ri) => {
+    const ry = gridTop + ri * (cellH + gap)
+    const isActRow = ri === DEMO_ACTIVE_ROW
+    ctx.font = `600 18px ${MONO}`
+    ctx.textAlign = 'right'
+    ctx.fillStyle = isActRow ? (isDark ? '#F5A623' : '#B45309') : (isDark ? '#7A879B' : '#7A8190')
+    ctx.fillText(`r${ri}`, padL - 16, ry + cellH / 2)
+
+    row.forEach((val, ci) => {
+      const cx = padL + ci * (cellW + gap)
+      const isDial = isActRow && ci === DEMO_DIAL_COL
+      const mag = Math.min(1, Math.abs(val))
+      let fill: string
+      if (isDial) {
+        fill = isDark ? 'rgba(245, 166, 35, 0.34)' : 'rgba(180, 83, 9, 0.18)'
+      } else if (isActRow) {
+        fill = isDark
+          ? `rgba(91, 154, 255, ${0.22 + mag * 0.24})`
+          : `rgba(29, 91, 214, ${0.12 + mag * 0.16})`
+      } else {
+        fill = isDark
+          ? `rgba(46, 92, 168, ${0.16 + mag * 0.18})`
+          : `rgba(29, 91, 214, ${0.05 + mag * 0.08})`
+      }
+      ctx.fillStyle = fill
+      ctx.beginPath()
+      ctx.roundRect(cx, ry, cellW, cellH, 10)
+      ctx.fill()
+      ctx.strokeStyle = isDial
+        ? (isDark ? '#F5A623' : '#B45309')
+        : isActRow
+          ? (isDark ? 'rgba(91, 154, 255, 0.85)' : 'rgba(29, 91, 214, 0.72)')
+          : (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(20,22,26,0.12)')
+      ctx.lineWidth = isDial ? 4 : isActRow ? 2.5 : 1.5
+      ctx.stroke()
+
+      ctx.font = `${isDial ? 700 : 600} 26px ${MONO}`
+      ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
+      ctx.textAlign = 'center'
+      ctx.fillText(fmt(val), cx + cellW / 2, ry + cellH / 2 + 1)
+    })
+
+    // Row output pill on right edge (active row glows Cyan!)
+    const outX = padL + cols * (cellW + gap) + 12
+    const outW = w - outX - 24
+    const rowSum = row.reduce((s, wv, ci) => s + wv * DEMO_INPUT_VEC[ci], 0)
+    ctx.fillStyle = isActRow
+      ? (isDark ? 'rgba(56, 211, 232, 0.24)' : 'rgba(11, 114, 133, 0.16)')
+      : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(20,22,26,0.04)')
+    ctx.beginPath()
+    ctx.roundRect(outX, ry, outW, cellH, 10)
+    ctx.fill()
+    ctx.strokeStyle = isActRow
+      ? (isDark ? '#38D3E8' : '#0B7285')
+      : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(20,22,26,0.10)')
+    ctx.lineWidth = isActRow ? 3 : 1.5
+    ctx.stroke()
+
+    ctx.font = `700 ${isActRow ? 27 : 22}px ${MONO}`
+    ctx.fillStyle = isActRow ? (isDark ? '#F0F2F5' : '#14161A') : (isDark ? '#8B98AC' : '#64748B')
+    ctx.textAlign = 'center'
+    ctx.fillText(`→ ${fmt(rowSum)}`, outX + outW / 2, ry + cellH / 2 + 1)
+  })
+
+  // Live pairwise footer strip
+  const footY = gridTop + rows * (cellH + gap) + 22
+  ctx.fillStyle = isDark ? 'rgba(27, 31, 40, 0.90)' : 'rgba(239, 236, 229, 0.92)'
+  ctx.beginPath()
+  ctx.roundRect(22, footY, w - 44, 62, 12)
+  ctx.fill()
+  ctx.font = `600 20px ${MONO}`
+  ctx.textAlign = 'left'
+  ctx.fillStyle = isDark ? '#F5A623' : '#B45309'
+  ctx.fillText(
+    `LIVE DIAL  x[2](${fmt(demo.dialInput)}) × w[1,2](${fmt(demo.dialVal)}) = ${fmt(demo.dialProduct)}`,
+    40,
+    footY + 32,
+  )
+  ctx.textAlign = 'right'
+  ctx.fillStyle = isDark ? '#38D3E8' : '#0B7285'
+  ctx.fillText(`row1 sum = ${fmt(demo.output)}`, w - 40, footY + 32)
+
+  ctx.font = `500 16px ${MONO}`
+  ctx.textAlign = 'center'
+  ctx.fillStyle = isDark ? '#8B98AC' : '#5E6574'
+  ctx.fillText('illustrative 6×4 window · zoomed from W_Q [2048, 1024]', w / 2, h - 25)
+}
+
+export function createMatrixLensCanvasTexture(
+  reg: ShowcaseResources,
+  weightDial: number,
+  isDark: boolean,
+): { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture } | null {
+  const canvas = makeCanvas(1024, 548)
+  if (!canvas) return null
+  paintMatrixLensCanvas(canvas, weightDial, isDark)
+  return { canvas, texture: finishTexture(reg, canvas) }
 }
