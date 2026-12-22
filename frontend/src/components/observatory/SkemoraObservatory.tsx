@@ -153,7 +153,7 @@ export default function SkemoraObservatory({
 
   const activeAct = useMemo(() => getActiveAct(progress), [progress])
   const activeActIdx = activeAct.index
-  const showPinnedCard = activeActIdx >= 1 && activeActIdx <= 7 && !launchVisible
+  const showPinnedCard = activeActIdx >= 1 && activeActIdx <= 7 && !launchVisible && progress < 0.902
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -213,7 +213,7 @@ export default function SkemoraObservatory({
       const launchEl = actRefs.current[8]
       if (launchEl) {
         const rect = launchEl.getBoundingClientRect()
-        setLaunchVisible(rect.top < window.innerHeight * 0.72)
+        setLaunchVisible(rect.top < window.innerHeight * 0.42 || next >= 0.902)
       }
     }
 
@@ -500,8 +500,8 @@ export default function SkemoraObservatory({
     ],
   )
 
-  const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.025) / 0.06))
-  const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.880) / 0.025))
+  const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.025) / 0.055))
+  const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.876) / 0.022))
   const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
   const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
   const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
@@ -1127,18 +1127,18 @@ export default function SkemoraObservatory({
       {/* Seamless left reading-lane protection scrim (keeps right 44%-100% completely unobstructed) */}
       <div className="obs-left-scrim" aria-hidden="true" />
 
-      {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (ZERO navbar clipping!) */}
+      {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (Cross-fade overlay: ZERO blank-left frames!) */}
       <div className={`obs-pinned-cards${showPinnedCard ? ' is-visible' : ''}`}>
         <div className="obs-pinned-slot">
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence initial={false}>
             {showPinnedCard && (
               <motion.div
                 key={`pinned-act-${activeActIdx}`}
                 className="obs-pinned-card-wrap"
-                initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
+                initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reducedMotion ? 0 : -10 }}
-                transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }}
+                transition={{ duration: reducedMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
               >
                 {renderPinnedChapterCard()}
               </motion.div>

@@ -409,10 +409,11 @@
   width: 100%;
   max-width: 472px;
   max-height: calc(100svh - 104px);
-  display: flex;
+  display: grid;
   align-items: center;
 }
 .obs-pinned-card-wrap {
+  grid-area: 1 / 1;
   width: 100%;
   max-height: calc(100svh - 104px);
   overflow-y: auto;
