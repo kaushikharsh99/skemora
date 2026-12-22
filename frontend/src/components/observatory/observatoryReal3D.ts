@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { TENSOR_ROLES } from '../../styles/tokens'
 import {
-  ATTENTION_HEAD_PROFILES,
   computeAct4RowPercents,
   computeMatrixDemo,
   computeSoftmaxLogits,
@@ -15,6 +14,7 @@ import {
   type CustomToken,
   type MaskMode,
 } from './observatoryData'
+import { createChamferedWaferMaterial } from './chamferedWaferSystem'
 import { createOpticalGlassMaterial, OpticalPacketSystem, type StreamDef } from './opticalPrimitives'
 import { createShowcaseTextPlane, ShowcaseResources } from './showcaseShader'
 
@@ -48,27 +48,23 @@ function makeCanvasTex(
 }
 
 /* =========================================================================
- * 1. CHAPTER 01 — Large Crisp 3D Frosted-Glass Code-Dissolve Slab + Amber Laser Bar + 260 Shards
+ * 1. CHAPTER 01 — Scroll-Scrubbed Architectural Code Card Folding Into Spire
+ *    NO infinite disappear loop, NO chunky square confetti flakes!
  * ========================================================================= */
 export interface CodeDissolveRig {
   group: THREE.Group
-  shaderMat: THREE.ShaderMaterial
-  laserBar: THREE.Mesh
-  laserBarMat: THREE.MeshBasicMaterial
-  laserHalo: THREE.Mesh
-  laserHaloMat: THREE.MeshBasicMaterial
-  particles: THREE.InstancedMesh
-  partMat: THREE.MeshBasicMaterial
-  backpropWave: THREE.Mesh
-  backpropMat: THREE.MeshBasicMaterial
+  cardPivot: THREE.Group
+  cardMat: THREE.MeshBasicMaterial
+  strikeMat: THREE.MeshBasicMaterial
+  strikeBar: THREE.Mesh
   morphMesh: THREE.Mesh
   morphCanvas: HTMLCanvasElement
   morphTex: THREE.CanvasTexture
   morphMat: THREE.MeshBasicMaterial
   lastMorphStep: number
-  slabH: number
   slabW: number
-  update: (t: number, op: number, isLearned: boolean, bpCycle: number, isDark: boolean) => void
+  slabH: number
+  update: (localP: number, op: number, isLearned: boolean, bpCycle: number, isDark: boolean) => void
   dispose: () => void
 }
 
@@ -81,10 +77,10 @@ function paintMorphBanner(canvas: HTMLCanvasElement, stepIdx: number, isDark: bo
   ctx.clearRect(0, 0, w, h)
   ctx.fillStyle = isDark ? 'rgba(13, 17, 25, 0.95)' : 'rgba(255, 255, 255, 0.97)'
   ctx.beginPath()
-  ctx.roundRect(6, 6, w - 12, h - 12, 24)
+  ctx.roundRect(6, 6, w - 12, h - 12, 16)
   ctx.fill()
-  ctx.strokeStyle = stepIdx >= 3 ? (isDark ? '#38D3E8' : '#0B7285') : (isDark ? '#FB7185' : '#BE123C')
-  ctx.lineWidth = 6
+  ctx.strokeStyle = stepIdx >= 3 ? (isDark ? '#38D3E8' : '#0B7285') : (isDark ? '#F5A623' : '#B45309')
+  ctx.lineWidth = 5
   ctx.stroke()
   ctx.font = `600 28px ${MONO}`
   ctx.fillStyle = isDark ? '#F5A623' : '#B45309'
@@ -99,27 +95,30 @@ function paintMorphBanner(canvas: HTMLCanvasElement, stepIdx: number, isDark: bo
   ctx.fillText(words.map((wd, i) => (i === stepIdx ? `[${wd}]` : wd)).join(' → '), w / 2, h - 42)
 }
 
-export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vector3, spireHeight: number, isDark: boolean): CodeDissolveRig {
+export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vector3, _spireHeight: number, isDark: boolean): CodeDissolveRig {
   const group = new THREE.Group()
   group.position.copy(anchor)
-  const slabW = 70
-  const slabH = 46.7
+  const slabW = 68
+  const slabH = 45.3
 
   const codeTex = makeCanvasTex(reg, 1536, 1024, (ctx, cw, ch) => {
-    ctx.fillStyle = isDark ? 'rgba(12, 16, 24, 0.94)' : 'rgba(255, 255, 255, 0.97)'
+    ctx.fillStyle = isDark ? 'rgba(13, 18, 28, 0.96)' : 'rgba(255, 255, 255, 0.98)'
     ctx.beginPath()
-    ctx.roundRect(14, 14, cw - 28, ch - 28, 36)
+    ctx.roundRect(14, 14, cw - 28, ch - 28, 20)
     ctx.fill()
-    ctx.strokeStyle = isDark ? 'rgba(245, 166, 35, 0.85)' : 'rgba(180, 83, 9, 0.78)'
-    ctx.lineWidth = 8
+    ctx.strokeStyle = isDark ? 'rgba(91, 154, 255, 0.65)' : 'rgba(29, 91, 214, 0.55)'
+    ctx.lineWidth = 6
     ctx.stroke()
 
-    ctx.fillStyle = isDark ? 'rgba(245, 166, 35, 0.14)' : 'rgba(180, 83, 9, 0.08)'
-    ctx.fillRect(20, 20, cw - 40, 104)
+    ctx.fillStyle = isDark ? 'rgba(245, 166, 35, 0.12)' : 'rgba(180, 83, 9, 0.07)'
+    ctx.fillRect(18, 18, cw - 36, 102)
+    ctx.strokeStyle = isDark ? 'rgba(245, 166, 35, 0.35)' : 'rgba(180, 83, 9, 0.28)'
+    ctx.lineWidth = 3
+    ctx.beginPath(); ctx.moveTo(18, 120); ctx.lineTo(cw - 18, 120); ctx.stroke()
 
-    ctx.font = `700 40px ${MONO}`
+    ctx.font = `700 38px ${MONO}`
     ctx.fillStyle = isDark ? '#F5A623' : '#B45309'
-    ctx.fillText('ZERO IF / ELSE RULES INSIDE', 68, 86)
+    ctx.fillText('0 RULES FOUND · HAND-WRITTEN CODE ABSENT', 64, 82)
 
     const kw = isDark ? '#F5A623' : '#B45309'
     const txt = isDark ? '#E8ECF2' : '#1E2430'
@@ -137,7 +136,7 @@ export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vecto
     ]
     ctx.font = `600 48px ${MONO}`
     lines.forEach((segs, ri) => {
-      let x = 68
+      let x = 64
       const y = 216 + ri * 98
       for (const [piece, col] of segs) {
         ctx.fillStyle = col
@@ -145,129 +144,59 @@ export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vecto
         x += ctx.measureText(piece).width
       }
     })
-    ctx.font = `700 40px ${SANS}`
+    ctx.font = `700 38px ${SANS}`
     ctx.fillStyle = isDark ? '#5B9AFF' : '#1D5BD6'
-    ctx.fillText('Dissolves into 596.05M learned weights  →', 68, ch - 68)
+    ctx.fillText('Replaced by 596,049,920 learned decimal dials  →', 64, ch - 68)
   })
 
-  const shaderMat = reg.trackMat(
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: {
-        uCodeTex: { value: codeTex },
-        uScanY: { value: 0.6 },
-        uChapterOpacity: { value: 0 },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uCodeTex;
-        uniform float uScanY;
-        uniform float uChapterOpacity;
-        varying vec2 vUv;
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-        }
-        void main() {
-          vec4 tex = texture2D(uCodeTex, vUv);
-          float band = exp(-pow((vUv.y - uScanY) * 24.0, 2.0));
-          float n = (hash(floor(vUv * vec2(84.0, 56.0))) - 0.5) * 0.09;
-          float dissolve = smoothstep(uScanY - 0.09 + n, uScanY + 0.02 + n, vUv.y);
-          vec3 col = mix(tex.rgb, vec3(0.96, 0.68, 0.16), clamp(band * 1.45, 0.0, 1.0));
-          float alpha = (tex.a * dissolve + band * 0.88) * uChapterOpacity;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
-        }
-      `,
-    }),
-  )
   const cardPivot = new THREE.Group()
-  cardPivot.rotation.set(0.02, 0.24, 0)
+  cardPivot.rotation.set(0.02, 0.22, 0)
   group.add(cardPivot)
 
-  const cardMesh = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(slabW, slabH)), shaderMat)
-  cardMesh.renderOrder = 16
-  cardPivot.add(cardMesh)
-
-  // Real 3D volumetric Tungsten Amber laser cylinder bar sweeping across code slab!
-  const laserBarMat = reg.trackMat(
+  const cardMat = reg.trackMat(
     new THREE.MeshBasicMaterial({
-      color: isDark ? 0xffe49e : 0xd97706,
+      map: codeTex,
       transparent: true,
       opacity: 0,
-      blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+      side: THREE.DoubleSide,
       depthWrite: false,
       toneMapped: false,
     }),
   )
-  const laserBar = new THREE.Mesh(reg.trackGeo(new THREE.CylinderGeometry(0.55, 0.55, slabW * 1.03, 14)), laserBarMat)
-  laserBar.rotation.z = Math.PI * 0.5
-  laserBar.position.set(0, 0, 0.8)
-  laserBar.renderOrder = 17
-  cardPivot.add(laserBar)
+  const cardMesh = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(slabW, slabH)), cardMat)
+  cardMesh.renderOrder = 16
+  cardPivot.add(cardMesh)
 
-  const laserHaloMat = reg.trackMat(
+  // Delicate Amber horizontal strike-through rule on scroll-scrubbed fold (0.42 -> 0.72)
+  const strikeMat = reg.trackMat(
     new THREE.MeshBasicMaterial({
       color: isDark ? 0xf5a623 : 0xb45309,
       transparent: true,
       opacity: 0,
-      blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: false,
       toneMapped: false,
     }),
   )
-  const laserHalo = new THREE.Mesh(reg.trackGeo(new THREE.CylinderGeometry(1.85, 1.85, slabW * 1.05, 14)), laserHaloMat)
-  laserHalo.rotation.z = Math.PI * 0.5
-  laserHalo.position.set(0, 0, 0.8)
-  laserHalo.renderOrder = 16
-  cardPivot.add(laserHalo)
+  const strikeBar = new THREE.Mesh(reg.trackGeo(new THREE.BoxGeometry(slabW * 0.90, 0.78, 0.35)), strikeMat)
+  strikeBar.position.set(0, 0.5, 0.55)
+  strikeBar.renderOrder = 17
+  cardPivot.add(strikeBar)
 
-  // 260 GPU-instanced Cobalt + Cyan micro-shards curving along cubic Bezier ribbons into the spire!
-  const partCount = 260
-  const partMat = reg.trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0,
-      blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+  // Subtle architectural back-bevel wafer behind the code card so it has crisp physical thickness
+  const backMat = reg.trackMat(
+    createChamferedWaferMaterial({
+      bodyColor: isDark ? 0x0f1624 : 0xeef1f7,
+      rimColor: isDark ? 0x5b9aff : 0x1d5bd6,
+      gridColor: isDark ? 0x2a3b5e : 0xbac7df,
+      gridDensity: [14, 9],
+      opacity: 0.32,
       depthWrite: false,
-      toneMapped: false,
     }),
   )
-  const particles = new THREE.InstancedMesh(reg.trackGeo(new THREE.BoxGeometry(1.3, 1.3, 1.3)), partMat, partCount)
-  particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-  particles.frustumCulled = false
-  particles.renderOrder = 15
-  const cWeight = new THREE.Color(TENSOR_ROLES.weight.color[isDark ? 'dark' : 'light'])
-  const cAct = new THREE.Color(TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'])
-  for (let i = 0; i < partCount; i++) {
-    particles.setColorAt(i, i % 3 === 0 ? cAct : cWeight)
-  }
-  if (particles.instanceColor) particles.instanceColor.needsUpdate = true
-  group.add(particles)
-
-  // Backward Error Wave climbing UP the spire on "How It Learned"
-  const backpropMat = reg.trackMat(
-    new THREE.MeshBasicMaterial({
-      color: isDark ? '#FB7185' : '#BE123C',
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  )
-  const backpropWave = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(132, 6.4)), backpropMat)
-  backpropWave.position.set(48, 0, -6)
-  backpropWave.renderOrder = 14
-  group.add(backpropWave)
+  const backSlab = new THREE.Mesh(reg.trackGeo(new RoundedBoxGeometry(slabW + 1.2, slabH + 1.2, 0.9, 1, 0.25)), backMat)
+  backSlab.position.z = -0.6
+  backSlab.renderOrder = 14
+  cardPivot.add(backSlab)
 
   const morphCanvas = document.createElement('canvas')
   morphCanvas.width = 760
@@ -284,33 +213,13 @@ export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vecto
   morphMesh.renderOrder = 17
   group.add(morphMesh)
 
-  const dummy = new THREE.Object3D()
-  const p0 = new THREE.Vector3()
-  const p1 = new THREE.Vector3()
-  const p2 = new THREE.Vector3()
-  const p3 = new THREE.Vector3()
-  const tmp = new THREE.Vector3()
-  const curve = new THREE.CubicBezierCurve3(p0, p1, p2, p3)
-  const seeds = Array.from({ length: partCount }, (_, i) => ({
-    u: (i * 0.6180339) % 1,
-    phase: i / partCount,
-    dy: ((i * 7) % 23 - 11) * 4.2,
-    dz: ((i * 11) % 9 - 4) * 2.4,
-    spd: 0.42 + (i % 6) * 0.07,
-  }))
-
   group.visible = false
   return {
     group,
-    shaderMat,
-    laserBar,
-    laserBarMat,
-    laserHalo,
-    laserHaloMat,
-    particles,
-    partMat,
-    backpropWave,
-    backpropMat,
+    cardPivot,
+    cardMat,
+    strikeMat,
+    strikeBar,
     morphMesh,
     morphCanvas,
     morphTex,
@@ -318,52 +227,29 @@ export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vecto
     lastMorphStep: 0,
     slabW,
     slabH,
-    update(t, op, isLearned, bpCycle, isDarkNow) {
+    update(localP, op, isLearned, bpCycle, isDarkNow) {
       group.visible = op > 0.01
       if (!group.visible) return
-      const scanY = 1.12 - ((t / 4.2) % 1) * 1.24
-      const yWorld = (scanY - 0.5) * slabH
-      const showLaser = !isLearned && scanY >= 0.0 && scanY <= 1.0
-      shaderMat.uniforms.uScanY.value = scanY
-      shaderMat.uniforms.uChapterOpacity.value = isLearned ? 0 : op
-      cardMesh.visible = !isLearned
 
-      laserBar.visible = showLaser
-      laserHalo.visible = showLaser
-      if (showLaser) {
-        const edge = Math.min(scanY / 0.1, (1 - scanY) / 0.1, 1)
-        laserBar.position.y = yWorld
-        laserHalo.position.y = yWorld
-        laserBarMat.opacity = op * 0.96 * edge
-        laserHaloMat.opacity = op * (isDarkNow ? 0.34 : 0.22) * edge
-      }
-
-      particles.visible = !isLearned
-      partMat.opacity = isLearned ? 0 : op * 0.95
       if (!isLearned) {
-        for (let i = 0; i < partCount; i++) {
-          const sd = seeds[i]
-          const u = (sd.phase + t * sd.spd) % 1
-          p0.set((sd.u - 0.5) * slabW * 0.90, yWorld, 1.0)
-          p1.set(slabW * 0.38, yWorld + sd.dy * 0.25, 14 + sd.dz * 0.4)
-          p2.set(slabW * 0.72, sd.dy * 0.72, -6 + sd.dz * 0.5)
-          p3.set(48 + sd.u * 28, sd.dy, -14)
-          curve.getPoint(u, tmp)
-          dummy.position.copy(tmp)
-          dummy.rotation.set(t + i, t * 0.8 + i, i * 0.3)
-          const sc = Math.sin(u * Math.PI) * 1.5
-          dummy.scale.setScalar(Math.max(0.01, sc))
-          dummy.updateMatrix()
-          particles.setMatrixAt(i, dummy.matrix)
-        }
-        particles.instanceMatrix.needsUpdate = true
-      }
-
-      backpropWave.visible = isLearned
-      morphMesh.visible = isLearned
-      if (isLearned) {
-        backpropMat.opacity = op * 0.86 * Math.sin(bpCycle * Math.PI)
-        backpropWave.position.y = -spireHeight * 0.46 + bpCycle * spireHeight * 0.92
+        morphMesh.visible = false
+        cardPivot.visible = true
+        // Strictly scroll-scrubbed: stays 100% SOLID & readable across 0.0..0.52,
+        // then cleanly strikes through & folds edge-on into the Cobalt spire across 0.56..0.92!
+        const strikeT = THREE.MathUtils.smoothstep(localP, 0.52, 0.68)
+        const foldT = THREE.MathUtils.smoothstep(localP, 0.66, 0.94)
+        cardPivot.scale.set(THREE.MathUtils.lerp(1.0, 0.02, foldT), 1.0, 1.0)
+        cardPivot.position.set(THREE.MathUtils.lerp(0, 38, foldT), 0, THREE.MathUtils.lerp(0, -18, foldT))
+        cardPivot.rotation.set(0.02, THREE.MathUtils.lerp(0.22, 1.38, foldT), 0)
+        const alpha = op * (1 - foldT)
+        cardMat.opacity = alpha
+        backMat.uniforms.uOpacity.value = alpha * 0.34
+        strikeBar.visible = strikeT > 0.01 && foldT < 0.98
+        strikeBar.scale.set(Math.max(0.01, strikeT), 1, 1)
+        strikeMat.opacity = alpha * 0.92
+      } else {
+        cardPivot.visible = false
+        morphMesh.visible = true
         morphMat.opacity = op * 0.97
         const stepIdx = Math.min(3, Math.floor(bpCycle * 4))
         if (this.lastMorphStep !== stepIdx) {
@@ -378,7 +264,7 @@ export function buildCodeDissolveRig(reg: ShowcaseResources, anchor: THREE.Vecto
 }
 
 /* =========================================================================
- * 2. CHAPTER 02 — True 3D Beveled Matrix Wafer + Choreographed 3.2s Multiply→Sum Cycle + 16 3D BF16 Tiles
+ * 2. CHAPTER 02 — Chamfered W_Q Wafer + Live Dot-Product Cycle + activeDotIndex Sync
  * ========================================================================= */
 export interface MatrixWafer3DRig {
   group: THREE.Group
@@ -407,6 +293,8 @@ export interface MatrixWafer3DRig {
   bitTiles: Array<{ mesh: THREE.Mesh; glassMat: THREE.ShaderMaterial; canvas: HTMLCanvasElement; tex: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial }>
   lastDial: number
   lastBitsKey: string
+  activeDotIndex: number
+  sumLanded: boolean
   update: (t: number, op: number, dial: number, showBits: boolean, px: number, py: number, isDark: boolean, isMobile?: boolean) => void
   dispose: () => void
 }
@@ -453,7 +341,7 @@ function paintMatrixFace2K(canvas: HTMLCanvasElement, dial: number, isDark: bool
           ? (isDark ? `rgba(56, 211, 232, ${0.10 + mag * 0.24})` : `rgba(29, 91, 214, ${0.07 + mag * 0.15})`)
           : (isDark ? `rgba(251, 113, 133, ${0.10 + mag * 0.24})` : `rgba(190, 18, 60, ${0.07 + mag * 0.14})`)
       ctx.beginPath()
-      ctx.roundRect(cx, ry, cw, ch, 26)
+      ctx.roundRect(cx, ry, cw, ch, 18)
       ctx.fill()
       ctx.strokeStyle = isDial
         ? (isDark ? '#F5A623' : '#B45309')
@@ -513,7 +401,7 @@ function paintBitTile(canvas: HTMLCanvasElement, bit: number, role: 'sign' | 'ex
       : (isDark ? '#5B9AFF' : '#1D5BD6')
   ctx.fillStyle = bg
   ctx.beginPath()
-  ctx.roundRect(4, 4, w - 8, h - 8, 16)
+  ctx.roundRect(4, 4, w - 8, h - 8, 12)
   ctx.fill()
   ctx.strokeStyle = bd
   ctx.lineWidth = 6
@@ -536,7 +424,7 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
 
   const w = 6.6, h = 3.6, d = 0.28
   const glassMat = createOpticalGlassMaterial(0x5b9aff, isDark ? 0x0e182a : 0x3b68bd, isDark ? 0.90 : 0.35, 2.2)
-  const waferMesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.08), glassMat)
+  const waferMesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.06), glassMat)
   waferMesh.userData.hoverMeta = { name: 'W_Q · Click for 16 BF16 bits', shape: '[2048, 1024]', dtype: 'BF16', layerIdx: 0, openBits: true }
   waferGroup.add(waferMesh)
 
@@ -553,8 +441,7 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
   faceMesh.userData.hoverMeta = waferMesh.userData.hoverMeta
   waferGroup.add(faceMesh)
 
-  // 6 floating 3D Cyan beveled INPUT chips above top bevel
-  const chipGeo = new RoundedBoxGeometry(0.84, 0.42, 0.18, 2, 0.05)
+  const chipGeo = new RoundedBoxGeometry(0.84, 0.42, 0.18, 2, 0.04)
   const chipGlass = createOpticalGlassMaterial(0x38d3e8, isDark ? 0x0b2a34 : 0xdbf3f6, 0.92)
   const dialChipGlass = createOpticalGlassMaterial(0xf5a623, isDark ? 0x3a2408 : 0xfef3c7, 0.95)
   const chipLabelMats: THREE.MeshBasicMaterial[] = []
@@ -588,13 +475,12 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
     waferGroup.add(lf)
   })
 
-  // Phase-A cell flare highlight quads & falling comet orbs for sequential multiply-and-add physics!
   const cellFlares: THREE.Mesh[] = []
   const cellFlareMats: THREE.MeshBasicMaterial[] = []
   const cometOrbs: THREE.Mesh[] = []
   const cometOrbMats: THREE.MeshBasicMaterial[] = []
   const flareGeo = new THREE.PlaneGeometry(0.95, 0.62)
-  const orbGeo = new THREE.SphereGeometry(0.11, 14, 10)
+  const orbGeo = new THREE.BoxGeometry(0.13, 0.13, 0.10)
   DEMO_INPUT_VEC.forEach((_, ci) => {
     const tx = -spanX * 0.5 + (ci / 5) * spanX
     const fm = new THREE.MeshBasicMaterial({
@@ -629,7 +515,6 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
     cometOrbMats.push(om)
   })
 
-  // Phase-B sweeping golden-cyan horizontal summation wave!
   const sumWaveMat = new THREE.MeshBasicMaterial({
     color: isDark ? 0xffe89e : 0x0b7285,
     transparent: true,
@@ -638,15 +523,13 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
     depthWrite: false,
     toneMapped: false,
   })
-  const sumWave = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), sumWaveMat)
-  sumWave.scale.set(2.4, 0.85, 0.7)
+  const sumWave = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.14), sumWaveMat)
   sumWave.renderOrder = 17
   waferGroup.add(sumWave)
 
-  // Glowing 3D row1 sum glass cube to the right of r1
   const outX = w * 0.5 + 1.18
   const outGlassMat = createOpticalGlassMaterial(0x38d3e8, isDark ? 0x0b2a34 : 0xdbf3f6, 0.94)
-  const outCube = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.84, 0.42, 2, 0.08), outGlassMat)
+  const outCube = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.84, 0.42, 2, 0.06), outGlassMat)
   outCube.position.set(outX, r1Y, 0.12)
   waferGroup.add(outCube)
 
@@ -682,7 +565,7 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
         color: col,
         speed: 0.52 + ci * 0.04,
         packetCount: 3,
-        radius: 0.030 + Math.min(0.026, Math.abs(prod) * 0.05),
+        radius: 0.028 + Math.min(0.024, Math.abs(prod) * 0.045),
         weight: Math.min(1, 0.35 + Math.abs(prod) * 1.4),
       })
     })
@@ -696,14 +579,13 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
       color: new THREE.Color(isDark ? 0x38d3e8 : 0x0b7285),
       speed: 0.65,
       packetCount: 6,
-      radius: 0.048,
+      radius: 0.046,
       weight: 1,
     })
     packets.setStreams(streams, true, isDark ? 0.18 : 0.15)
   }
   rebuildStreams(dial)
 
-  // 16 Physical 3D BF16 Glass Bit-Tiles
   const bitTiles: MatrixWafer3DRig['bitTiles'] = []
   const bGeo = new RoundedBoxGeometry(0.42, 0.64, 0.16, 2, 0.04)
   for (let i = 0; i < 16; i++) {
@@ -753,11 +635,12 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
     bitTiles,
     lastDial: dial,
     lastBitsKey: '',
+    activeDotIndex: 2,
+    sumLanded: false,
     update(t, op, dVal, showBits, px, py, isDarkNow, isMobile = false) {
       group.visible = op > 0.01
       if (!group.visible) return
-      // Continuous subtle zoom-morph during entry/exit hand-off!
-      const morphScale = THREE.MathUtils.lerp(0.62, 1.0, THREE.MathUtils.smoothstep(op, 0, 1))
+      const morphScale = THREE.MathUtils.lerp(0.58, 1.0, THREE.MathUtils.smoothstep(op, 0, 1))
       group.scale.setScalar(morphScale)
       group.rotation.set(0.08 + py * 0.04, -0.14 + px * 0.05, 0)
 
@@ -781,8 +664,9 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
       bitsGroup.visible = showBits
       if (!showBits) {
         packets.update(t, op)
-        // 3.2-second choreographed multiply -> sum -> impact cycle!
         const cyc = ((t % 3.2) + 3.2) % 3.2
+        this.activeDotIndex = cyc < 1.8 ? Math.min(5, Math.floor(cyc / 0.28)) : -1
+        this.sumLanded = cyc >= 2.55
         DEMO_INPUT_VEC.forEach((_, ci) => {
           const tx = -spanX * 0.5 + (ci / 5) * spanX
           const tStart = ci * 0.25
@@ -802,11 +686,10 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
           const strikeAge = cyc - (tStart + 0.36)
           const flare = strikeAge >= 0 && strikeAge < 0.48 ? Math.sin((strikeAge / 0.48) * Math.PI) : 0
           cellFlares[ci].visible = flare > 0.02
-          cellFlareMats[ci].opacity = op * flare * 0.52
+          cellFlareMats[ci].opacity = op * flare * 0.68
           cellFlareMats[ci].color.setHex(ci === DEMO_DIAL_COL ? (isDarkNow ? 0xf5a623 : 0xd97706) : orbCol)
         })
 
-        // Phase B (1.8s - 2.6s): Horizontal summation wave sweeping left -> right into row1 sum!
         if (cyc >= 1.8 && cyc <= 2.6) {
           const uSum = (cyc - 1.8) / 0.8
           sumWave.visible = true
@@ -818,12 +701,9 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
           sumWave.visible = false
         }
 
-        // Phase C (2.6s - 3.2s): Output cube impact bounce + Fresnel flash!
         let impact = 0
-        if (cyc >= 2.6 && cyc <= 3.2) {
-          impact = Math.sin(((cyc - 2.6) / 0.6) * Math.PI)
-        }
-        const cubeScale = 1 + impact * 0.13
+        if (cyc >= 2.6 && cyc <= 3.2) impact = Math.sin(((cyc - 2.6) / 0.6) * Math.PI)
+        const cubeScale = 1 + impact * 0.12
         outCube.scale.setScalar(cubeScale)
         outFace.scale.setScalar(cubeScale)
         outGlassMat.uniforms.uOpacity.value = 0.94 * op
@@ -867,7 +747,7 @@ export function buildMatrixWafer3DRig(dial: number, isDark: boolean): MatrixWafe
 }
 
 /* =========================================================================
- * 3. CHAPTER 03 — 3D Token Tiles + Amber Projection Tether + OpticalPacketSystem Beams + Extruding Pillars
+ * 3. CHAPTER 03 — Chamfered Token Lookup Beams + Etched-Grid [1,024] Activation Strips
  * ========================================================================= */
 export interface EmbeddingLookupRig {
   group: THREE.Group
@@ -946,23 +826,21 @@ export function buildEmbeddingLookupRig(
           this.dynamicObjs.push(lbl)
         }
 
-        // Delicate glowing Tungsten Amber vertical projection tether from selected token up to Meaning Neighborhood!
         if (isSel) {
           streams.push({
             curve: new THREE.CatmullRomCurve3([
               new THREE.Vector3(tx, tileY + 1.5, zFront + 0.6),
-              new THREE.Vector3(weBlk.x * 0.6 + tx * 0.4, tileY + 9.0, zFront + 0.2),
-              new THREE.Vector3(weBlk.x, tileY + 14.5, zFront),
+              new THREE.Vector3(weBlk.x * 0.6 + tx * 0.4, tileY + 8.5, zFront + 0.2),
+              new THREE.Vector3(weBlk.x, tileY + 13.8, zFront),
             ]),
             color: amber,
             speed: 0.42,
             packetCount: 4,
-            radius: 0.30,
-            weight: 0.72,
+            radius: 0.28,
+            weight: 0.7,
           })
         }
 
-        // Lit blazing piano-key row strip spanning W_E face
         const keyOp = isSel ? 0.95 : 0.48
         const keyMat = reg.trackMat(new THREE.MeshBasicMaterial({
           color: colHex,
@@ -978,17 +856,19 @@ export function buildEmbeddingLookupRig(
         group.add(keyStrip)
         this.dynamicObjs.push(keyStrip)
 
-        // Prominent glowing [1,024] Cyan/Amber activation pillars visibly extruding BELOW W_E!
+        // Chamfered etched-grid [1,024] activation strips matching Qwen3-0.6B wafer DNA!
         const pH = isSel ? 12.2 : 9.6
-        const pOp = isSel ? 0.96 : 0.90
-        const pilMat = createOpticalGlassMaterial(
-          isSel ? (isDarkNow ? 0xf5a623 : 0xb45309) : (isDarkNow ? 0x38d3e8 : 0x0b7285),
-          isSel ? (isDarkNow ? 0x5c3808 : 0xd97706) : (isDarkNow ? 0x0f5e70 : 0x0b7285),
-          pOp,
-          1.8,
-        )
+        const pOp = isSel ? 0.96 : 0.92
+        const pilMat = createChamferedWaferMaterial({
+          bodyColor: isSel ? (isDarkNow ? 0x6b3e09 : 0xf59e0b) : (isDarkNow ? 0x0f5060 : 0x0e7490),
+          rimColor: isSel ? (isDarkNow ? 0xf5a623 : 0xb45309) : (isDarkNow ? 0x38d3e8 : 0x06b6d4),
+          gridColor: isSel ? (isDarkNow ? 0xfad282 : 0xfef3c7) : (isDarkNow ? 0x7ce7f5 : 0xcffafe),
+          gridDensity: [2, 8],
+          opacity: pOp,
+          depthWrite: false,
+        })
         this.fadeUniforms.push({ mat: pilMat, max: pOp })
-        const pillar = new THREE.Mesh(reg.trackGeo(new RoundedBoxGeometry(2.05, 1.0, 1.6, 1, 0.2)), pilMat)
+        const pillar = new THREE.Mesh(reg.trackGeo(new RoundedBoxGeometry(2.3, 1.0, 1.4, 1, 0.14)), pilMat)
         pillar.scale.set(1, pH, 1)
         pillar.position.set(tx, botY - pH * 0.5 - 0.5, zFront - 0.1)
         pillar.renderOrder = 11
@@ -996,7 +876,6 @@ export function buildEmbeddingLookupRig(
         this.dynamicObjs.push(pillar)
         this.pillarMeshes.push({ mesh: pillar, baseTop: botY - 0.5, baseH: pH, phase: i * 0.8 })
 
-        // Vertical lookup beam straight down into W_E row + continuing down extruded pillar!
         streams.push({
           curve: new THREE.CatmullRomCurve3([
             new THREE.Vector3(tx, tileY - 1.4, zFront + 0.4),
@@ -1006,13 +885,13 @@ export function buildEmbeddingLookupRig(
           ]),
           color: isSel ? amber : cyan,
           speed: isSel ? 0.72 : 0.46 + i * 0.04,
-          packetCount: isSel ? 7 : 5,
-          radius: isSel ? 0.52 : 0.34,
+          packetCount: isSel ? 6 : 4,
+          radius: isSel ? 0.48 : 0.32,
           weight: isSel ? 1.0 : 0.62,
         })
       })
 
-      packets.setStreams(streams, true, isDarkNow ? 0.38 : 0.32)
+      packets.setStreams(streams, true, isDarkNow ? 0.36 : 0.30)
     },
     update(t, op, tokens, activeIdx, isDarkNow) {
       group.visible = op > 0.01
@@ -1021,11 +900,11 @@ export function buildEmbeddingLookupRig(
       this.fadeMats.forEach(e => { e.mat.opacity = e.max * op })
       this.fadeUniforms.forEach(e => {
         e.mat.uniforms.uOpacity.value = e.max * op
-        e.mat.uniforms.uPulse.value = 0.22 + 0.22 * Math.sin(t * 2.4)
+        e.mat.uniforms.uHighlight.value = 0.22 + 0.2 * Math.sin(t * 2.2)
       })
       const ext = THREE.MathUtils.smoothstep(op, 0.05, 0.85)
       this.pillarMeshes.forEach(pm => {
-        const ripple = 1 + 0.08 * Math.sin(t * 2.8 + pm.phase)
+        const ripple = 1 + 0.06 * Math.sin(t * 2.6 + pm.phase)
         const h = Math.max(0.2, pm.baseH * ext * ripple)
         pm.mesh.scale.set(1, h, 1)
         pm.mesh.position.y = pm.baseTop - h * 0.5
@@ -1043,218 +922,249 @@ export function buildEmbeddingLookupRig(
 }
 
 /* =========================================================================
- * 4. CHAPTER 04 — Real 3D Amber RMSNorm Torus + Spiky→Smooth Bars + Connected Bypass Conduit into '+'
+ * 4. CHAPTER 04 — Model-Native Layer 0 Chamfered Amber RMSNorm 1 Wafer +
+ *    Chamfered Rectangular Cells + Machined 45° Residual Rail into '+' Junction Wafer
+ *    ZERO cartoon orange torus! ZERO rounded cylinder rods! ZERO bent pipe!
  * ========================================================================= */
 export interface RMSNorm3DRig {
   group: THREE.Group
+  waferMat: THREE.ShaderMaterial
   inMesh: THREE.InstancedMesh
   outMesh: THREE.InstancedMesh
   inMat: THREE.MeshStandardMaterial
   outMat: THREE.MeshStandardMaterial
-  packets: OpticalPacketSystem
-  torusMat: THREE.ShaderMaterial
-  innerMat: THREE.ShaderMaterial
-  discMat: THREE.MeshBasicMaterial
-  bypassTubeMat: THREE.ShaderMaterial
-  splitMat: THREE.ShaderMaterial
+  railMat: THREE.ShaderMaterial
   plusMat: THREE.ShaderMaterial
   plusCrossMat: THREE.MeshBasicMaterial
-  threadMat: THREE.MeshBasicMaterial
+  labelMat: THREE.MeshBasicMaterial
+  outStemMat: THREE.ShaderMaterial
+  packets: OpticalPacketSystem
   update: (t: number, op: number, isDark: boolean) => void
   dispose: () => void
 }
 
+function makeHairlineLabelTex(text: string, sub: string, colorCss: string, isDark: boolean): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 640; c.height = 104
+  const ctx = c.getContext('2d')!
+  ctx.clearRect(0, 0, 640, 104)
+  ctx.strokeStyle = colorCss
+  ctx.lineWidth = 3
+  ctx.beginPath(); ctx.moveTo(220, 12); ctx.lineTo(420, 12); ctx.stroke()
+  ctx.font = `700 32px ${MONO}`
+  ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText(text, 320, 44)
+  ctx.font = `500 24px ${MONO}`
+  ctx.fillStyle = colorCss
+  ctx.fillText(sub, 320, 82)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 export function buildRMSNorm3DRig(isDark: boolean): RMSNorm3DRig {
   const group = new THREE.Group()
-  const mergePos = new THREE.Vector3(0, -2.05, 0)
-  const torusY = 0.22
+  const waferY = 0.24
+  const mergePos = new THREE.Vector3(-0.1, -2.02, 0)
 
-  // Sleek horizontal 3D Incandescent Amber optical torus aperture
-  const torusMat = createOpticalGlassMaterial(0xf5a623, isDark ? 0x3b2205 : 0xd97706, 0.94, 1.8)
-  const torus = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.088, 24, 96), torusMat)
-  torus.position.y = torusY
-  torus.rotation.x = Math.PI * 0.44
-  group.add(torus)
+  const amberRim = isDark ? 0xf5a623 : 0xb45309
+  const amberBody = isDark ? 0x623b08 : 0xe49d35
+  const cyanRim = isDark ? 0x38d3e8 : 0x0b7285
+  const cyanBody = isDark ? 0x0e4d5e : 0x0e7490
 
-  const innerMat = createOpticalGlassMaterial(0xf5a623, isDark ? 0xf5a623 : 0xb45309, 0.72)
-  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.024, 12, 84), innerMat)
-  innerRing.position.y = torusY
-  innerRing.rotation.x = Math.PI * 0.44
-  group.add(innerRing)
+  // 1) REAL Layer 0 horizontal chamfered Incandescent Amber RMSNorm 1 wafer!
+  const waferMat = createChamferedWaferMaterial({
+    bodyColor: amberBody,
+    rimColor: amberRim,
+    gridColor: isDark ? 0xfcd58b : 0xfef3c7,
+    gridDensity: [16, 4],
+    opacity: 0.96,
+  })
+  const normWafer = new THREE.Mesh(new RoundedBoxGeometry(3.9, 0.30, 1.55, 2, 0.04), waferMat)
+  normWafer.position.set(-0.1, waferY, 0)
+  group.add(normWafer)
 
-  const discMat = new THREE.MeshBasicMaterial({
-    color: isDark ? 0xf5a623 : 0xd97706,
+  // Architectural hairline label cleanly centered BELOW outStem (zero overlap with bars on desktop or mobile!)
+  const labelMat = new THREE.MeshBasicMaterial({
+    map: makeHairlineLabelTex('RMSNorm 1', 'input_layernorm · [1,024]', isDark ? '#F5A623' : '#B45309', isDark),
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.96,
     side: THREE.DoubleSide,
     depthWrite: false,
+    toneMapped: false,
   })
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.58, 64), discMat)
-  disc.position.y = torusY
-  disc.rotation.x = Math.PI * 0.44
-  group.add(disc)
+  const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 0.45), labelMat)
+  labelMesh.position.set(mergePos.x, -3.02, 0.24)
+  labelMesh.renderOrder = 16
+  group.add(labelMesh)
 
-  // 12 Upper Spiky Animated Glass Pillars + 12 Lower Balanced Uniform Pillars
-  const barGeo = new RoundedBoxGeometry(0.16, 1, 0.16, 1, 0.035)
-  const inMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.15, transparent: true, opacity: 0.94 })
+  // 2) 5 vertical chamfered activation columns x 3 depth/magnitude slices = 15 chamfered rectangular cells!
+  //    (NOT rounded rods!)
+  const cellGeo = new RoundedBoxGeometry(0.46, 1.0, 0.44, 1, 0.03)
+  const inMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.14, transparent: true, opacity: 0.94 })
   const outMat = new THREE.MeshStandardMaterial({
-    color: isDark ? 0x38d3e8 : 0x0b7285,
-    emissive: isDark ? 0x0d505e : 0x0b7285,
-    emissiveIntensity: 0.42,
-    roughness: 0.22,
+    color: cyanRim,
+    emissive: isDark ? 0x0b4c5c : 0x085a68,
+    emissiveIntensity: 0.38,
+    roughness: 0.24,
     metalness: 0.12,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
   })
-  const inMesh = new THREE.InstancedMesh(barGeo, inMat, 12)
-  const outMesh = new THREE.InstancedMesh(barGeo, outMat, 12)
+  const inMesh = new THREE.InstancedMesh(cellGeo, inMat, 15)
+  const outMesh = new THREE.InstancedMesh(cellGeo, outMat, 15)
   group.add(inMesh, outMesh)
 
-  // Exact endpoint-anchored Residual Bypass Conduit terminating DEAD CENTER inside '+' merge node!
-  const bypassStart = new THREE.Vector3(0.45, 2.15, 0)
-  const bypassCurve = new THREE.CatmullRomCurve3([
-    bypassStart.clone(),
-    new THREE.Vector3(2.35, 1.85, 0.15),
-    new THREE.Vector3(2.65, 0.00, 0.20),
-    new THREE.Vector3(2.35, -1.65, 0.15),
-    mergePos.clone(),
-  ])
-  const bypassTubeMat = createOpticalGlassMaterial(0x38d3e8, isDark ? 0x0a303b : 0x0b7285, 0.50, 2.0)
-  const bypassTube = new THREE.Mesh(new THREE.TubeGeometry(bypassCurve, 64, 0.095, 16, false), bypassTubeMat)
-  group.add(bypassTube)
-
-  // Clean glowing split-tap sphere node at top of bypass rail
-  const splitMat = createOpticalGlassMaterial(0x38d3e8, isDark ? 0x165363 : 0x0b7285, 0.96)
-  const splitCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), splitMat)
-  splitCap.position.copy(bypassStart)
-  group.add(splitCap)
-
-  // 12 slender glowing optical threads curving from bottom of lower balanced bars directly into mergePos!
-  const threadMat = new THREE.MeshBasicMaterial({
-    color: isDark ? 0x38d3e8 : 0x0b7285,
-    transparent: true,
-    opacity: 0.34,
+  // 3) Machined RECTANGULAR chamfered Cyan glass Residual Rail with 45° chamfered elbows!
+  const railMat = createChamferedWaferMaterial({
+    bodyColor: isDark ? 0x103542 : 0xc5e4eb,
+    rimColor: cyanRim,
+    gridColor: isDark ? 0x5ee0f0 : 0x0b7285,
+    gridDensity: [2, 10],
+    opacity: 0.78,
     depthWrite: false,
   })
-  for (let i = 0; i < 12; i++) {
-    const ang = (i / 12) * Math.PI * 2
-    const x = Math.cos(ang) * 0.84
-    const z = Math.sin(ang) * 0.46
-    const tCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x, torusY - 1.12, z),
-      new THREE.Vector3(x * 0.5, -1.58, z * 0.45),
-      mergePos.clone(),
-    ])
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(tCurve, 14, 0.016, 6, false), threadMat))
+  const railX = 2.48
+  const railPts = [
+    new THREE.Vector3(-0.1, 2.15, 0),
+    new THREE.Vector3(2.12, 2.15, 0),
+    new THREE.Vector3(railX, 1.79, 0),
+    new THREE.Vector3(railX, -1.66, 0),
+    new THREE.Vector3(2.12, -2.02, 0),
+    mergePos.clone(),
+  ]
+  for (let i = 0; i < railPts.length - 1; i++) {
+    const a = railPts[i]
+    const b = railPts[i + 1]
+    const d = b.clone().sub(a)
+    const len = d.length()
+    const seg = new THREE.Mesh(new RoundedBoxGeometry(0.18, len + 0.08, 0.28, 1, 0.025), railMat)
+    seg.position.copy(a).addScaledVector(d, 0.5)
+    seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())
+    group.add(seg)
   }
 
-  // Stabilized Cyan outgoing stem descending briefly beneath '+' merge node
-  const outStemCurve = new THREE.CatmullRomCurve3([
-    mergePos.clone(),
-    new THREE.Vector3(0, -2.52, 0),
-  ])
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(outStemCurve, 8, 0.075, 12, false), bypassTubeMat))
+  // Vertical Cyan feeder beams from leveled output bars straight into '+' junction wafer
+  const feederMat = new THREE.MeshBasicMaterial({ color: cyanRim, transparent: true, opacity: 0.45, depthWrite: false })
+  for (let c = 0; c < 5; c++) {
+    const x = -0.1 + (c - 2) * 0.68
+    const pts = [new THREE.Vector3(x, -0.95, 0), new THREE.Vector3(x * 0.55 - 0.05, -1.48, 0), mergePos.clone()]
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), feederMat))
+  }
 
-  // Glowing 3D '+' merge sphere ring DEAD CENTER at mergePos!
-  const plusMat = createOpticalGlassMaterial(0x38d3e8, isDark ? 0x0c3d4a : 0xdbf3f6, 0.96)
-  const plusRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.042, 14, 48), plusMat)
-  plusRing.position.copy(mergePos)
-  group.add(plusRing)
-  const plusCrossMat = new THREE.MeshBasicMaterial({ color: isDark ? 0xf0f2f5 : 0x14161a, transparent: true, opacity: 1 })
-  const plusCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.056, 0.06), plusCrossMat)
-  plusCrossH.position.copy(mergePos)
-  const plusCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.30, 0.06), plusCrossMat)
-  plusCrossV.position.copy(mergePos)
-  group.add(plusCrossH, plusCrossV)
+  // 4) Chamfered SQUARE architectural '+' junction wafer (matching tower residual add node!)
+  const plusMat = createChamferedWaferMaterial({
+    bodyColor: cyanBody,
+    rimColor: cyanRim,
+    gridColor: isDark ? 0xa3f3ff : 0xe0f7fa,
+    gridDensity: [4, 4],
+    opacity: 0.96,
+  })
+  const plusWafer = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.72, 0.40, 2, 0.05), plusMat)
+  plusWafer.position.copy(mergePos)
+  group.add(plusWafer)
 
-  const packets = new OpticalPacketSystem(160, isDark)
-  const downStreams: StreamDef[] = [
+  const plusCrossMat = new THREE.MeshBasicMaterial({ color: isDark ? 0xf0f2f5 : 0xffffff, transparent: true, opacity: 1 })
+  const plusH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.065, 0.06), plusCrossMat)
+  plusH.position.set(mergePos.x, mergePos.y, 0.22)
+  const plusV = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.34, 0.06), plusCrossMat)
+  plusV.position.set(mergePos.x, mergePos.y, 0.22)
+  group.add(plusH, plusV)
+
+  // Stabilized leveled output wafer stem below '+'
+  const outStemMat = createChamferedWaferMaterial({
+    bodyColor: cyanBody,
+    rimColor: cyanRim,
+    gridColor: isDark ? 0x7ce7f5 : 0xcffafe,
+    gridDensity: [6, 2],
+    opacity: 0.92,
+  })
+  const outStem = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.22, 0.52, 1, 0.03), outStemMat)
+  outStem.position.set(mergePos.x, -2.56, 0)
+  group.add(outStem)
+
+  const packets = new OpticalPacketSystem(120, isDark)
+  const railCurve = new THREE.CatmullRomCurve3(railPts, false, 'centripetal', 0.15)
+  const streams: StreamDef[] = [
     {
-      curve: bypassCurve,
-      color: new THREE.Color(isDark ? 0x38d3e8 : 0x0b7285),
-      speed: 0.44,
+      curve: railCurve,
+      color: new THREE.Color(cyanRim),
+      speed: 0.42,
       packetCount: 7,
-      radius: 0.072,
-      weight: 1,
-    },
-    {
-      curve: outStemCurve,
-      color: new THREE.Color(isDark ? 0x38d3e8 : 0x0b7285),
-      speed: 1.0,
-      packetCount: 2,
       radius: 0.062,
       weight: 1,
     },
-    ...[-0.78, -0.39, 0, 0.39, 0.78].map((x, idx) => ({
+    ...[-1.35, -0.68, 0, 0.68, 1.35].map((ox, i) => ({
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(x, 2.05, 0.1),
-        new THREE.Vector3(x * 0.85, torusY, 0.08),
-        new THREE.Vector3(x * 0.72, -1.05, 0.08),
-        mergePos.clone(),
+        new THREE.Vector3(-0.1 + ox, 2.02, 0.26),
+        new THREE.Vector3(-0.1 + ox, waferY, 0.30),
+        new THREE.Vector3(-0.1 + ox, -1.05, 0.26),
+        mergePos.clone().add(new THREE.Vector3(0, 0.28, 0.1)),
       ]),
-      color: new THREE.Color(idx % 2 === 0 ? (isDark ? 0xf5a623 : 0xb45309) : (isDark ? 0x38d3e8 : 0x0b7285)),
-      speed: 0.52 + idx * 0.04,
-      packetCount: 4,
-      radius: 0.048,
-      weight: 0.82,
+      color: new THREE.Color(i % 2 === 0 ? amberRim : cyanRim),
+      speed: 0.52 + i * 0.04,
+      packetCount: 3,
+      radius: 0.044,
+      weight: 0.8,
     })),
   ]
-  packets.setStreams(downStreams, false)
+  packets.setStreams(streams, false)
   group.add(packets.group)
 
-  const spikePattern = [0.92, 0.25, 1.0, 0.35, 0.82, 0.18, 0.96, 0.32, 0.72, 0.42, 0.88, 0.28]
+  const spikePattern = [0.95, 0.28, 1.0, 0.34, 0.86, 0.42, 0.92, 0.24, 0.76, 0.52, 0.88, 0.30, 0.66, 0.96, 0.38]
   const dummy = new THREE.Object3D()
-  const cAmber = new THREE.Color(isDark ? 0xf5a623 : 0xb45309)
-  const cCyan = new THREE.Color(isDark ? 0x38d3e8 : 0x0b7285)
+  const cAmber = new THREE.Color(amberRim)
+  const cCyan = new THREE.Color(cyanRim)
   group.visible = false
 
   return {
     group,
+    waferMat,
     inMesh,
     outMesh,
     inMat,
     outMat,
-    packets,
-    torusMat,
-    innerMat,
-    discMat,
-    bypassTubeMat,
-    splitMat,
+    railMat,
     plusMat,
     plusCrossMat,
-    threadMat,
+    labelMat,
+    outStemMat,
+    packets,
     update(t, op, isDarkNow) {
       group.visible = op > 0.01
       if (!group.visible) return
-      const s = THREE.MathUtils.lerp(0.84, 1.0, THREE.MathUtils.smoothstep(op, 0, 1))
+      const s = THREE.MathUtils.lerp(0.86, 1.0, THREE.MathUtils.smoothstep(op, 0, 1))
       group.scale.setScalar(s)
-      torus.rotation.z = t * 0.28
-      torusMat.uniforms.uOpacity.value = 0.94 * op
-      innerMat.uniforms.uOpacity.value = 0.72 * op
-      discMat.opacity = 0.14 * op
-      bypassTubeMat.uniforms.uOpacity.value = 0.50 * op
-      splitMat.uniforms.uOpacity.value = 0.96 * op
-      plusMat.uniforms.uOpacity.value = 0.96 * op
-      plusMat.uniforms.uPulse.value = 0.25 + 0.35 * Math.abs(Math.sin(t * 2.6))
-      plusCrossMat.opacity = op
-      threadMat.opacity = (isDarkNow ? 0.38 : 0.28) * op
-      inMat.opacity = 0.94 * op
-      outMat.opacity = 0.92 * op
 
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2
-        const x = Math.cos(ang) * 0.84
-        const z = Math.sin(ang) * 0.46
-        const hIn = 0.34 + 1.32 * spikePattern[i] + 0.22 * Math.sin(t * 2.8 + i * 0.9)
-        dummy.position.set(x, torusY + 0.18 + hIn * 0.5, z)
+      waferMat.uniforms.uOpacity.value = 0.96 * op
+      waferMat.uniforms.uScanWave.value = (t * 0.38) % 1
+      waferMat.uniforms.uHighlight.value = 0.22 + 0.18 * Math.sin(t * 2.2)
+      railMat.uniforms.uOpacity.value = 0.78 * op
+      plusMat.uniforms.uOpacity.value = 0.96 * op
+      plusMat.uniforms.uHighlight.value = 0.28 + 0.28 * Math.abs(Math.sin(t * 2.6))
+      outStemMat.uniforms.uOpacity.value = 0.92 * op
+      plusCrossMat.opacity = op
+      labelMat.opacity = 0.96 * op
+      feederMat.opacity = (isDarkNow ? 0.52 : 0.36) * op
+      inMat.opacity = 0.94 * op
+      outMat.opacity = 0.94 * op
+
+      for (let i = 0; i < 15; i++) {
+        const col = i % 5
+        const row = Math.floor(i / 5)
+        const x = -0.1 + (col - 2) * 0.68
+        const z = (row - 1) * 0.48
+        const hIn = 0.38 + 1.18 * spikePattern[i] + 0.20 * Math.sin(t * 2.6 + col * 1.1 + row)
+        dummy.position.set(x, waferY + 0.18 + hIn * 0.5, z)
         dummy.scale.set(1, hIn, 1)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
         inMesh.setMatrixAt(i, dummy.matrix)
-        inMesh.setColorAt(i, hIn > 1.15 ? cAmber : cCyan)
+        inMesh.setColorAt(i, hIn > 1.05 ? cAmber : cCyan)
 
-        const hOut = 0.82 + 0.05 * Math.sin(t * 1.6 + i)
-        dummy.position.set(x, torusY - 0.18 - hOut * 0.5, z)
+        const hOut = 0.76 + 0.04 * Math.sin(t * 1.5 + col)
+        dummy.position.set(x, waferY - 0.18 - hOut * 0.5, z)
         dummy.scale.set(1, hOut, 1)
         dummy.updateMatrix()
         outMesh.setMatrixAt(i, dummy.matrix)
@@ -1267,88 +1177,70 @@ export function buildRMSNorm3DRig(isDark: boolean): RMSNorm3DRig {
     dispose() {
       packets.dispose()
       inMesh.geometry.dispose()
+      labelMat.map?.dispose()
     },
   }
 }
 
 /* =========================================================================
- * 5. CHAPTER 05 — Self-Contained 3D Attention Chamber (Zero Invisible Blocks! DoubleSide Everywhere!)
- *    QKV Slabs (W_Q 2× taller) + 2 Spinning Amber RoPE Rings + 5 Token Nodes +
- *    Bold Additive 3D Spotlight Arcs + Raised 5×5 Glass Tile Platform + Frosted Hatched Causal Wall
+ * 5. CHAPTER 05 — Model-Native Exploded Layer 0 Attention Wafers!
+ *    Solid chamfered Cobalt W_Q/W_K/W_V slabs (2:1 ratio) + ONE ultra-thin RoPE hairline ring +
+ *    Chamfered 5×5 Score Wafer + Clear Spotlight Arcs + Flush Hatched Causal Mask Wafer
+ *    ZERO flat hollow outline boxes! ZERO thick yellow rings overlapping token labels!
  * ========================================================================= */
 export interface AttentionChamberRig {
   group: THREE.Group
-  qkvGroup: THREE.Group
-  ropeOuter: THREE.Mesh
-  ropeInner: THREE.Mesh
-  ropeOuterMat: THREE.ShaderMaterial
-  ropeInnerMat: THREE.ShaderMaterial
   qkvMats: THREE.ShaderMaterial[]
   qkvLabelMats: THREE.MeshBasicMaterial[]
+  ropeRing: THREE.Mesh
+  ropeMat: THREE.ShaderMaterial
   projPackets: OpticalPacketSystem
   tokenLabelMats: THREE.MeshBasicMaterial[]
-  tokenAnchorMeshes: THREE.Mesh[]
   tokenAnchorMats: THREE.MeshBasicMaterial[]
+  plinthMat: THREE.ShaderMaterial
   tiles5x5: Array<{ mesh: THREE.Mesh; mat: THREE.ShaderMaterial; r: number; c: number }>
   maskWallMat: THREE.ShaderMaterial
   maskWall: THREE.Mesh
-  platFrameMat: THREE.LineBasicMaterial
   packets: OpticalPacketSystem
   lastArcKey: string
-  curMaskMode: number
   curMaskOp: number
   update: (t: number, op: number, queryIdx: number, maskMode: MaskMode, headId: AttentionHeadId, isDark: boolean, camera: THREE.Camera) => void
   dispose: () => void
 }
 
-function makeSlabFaceTex(title: string, dim: string, accentHex: string, isDark: boolean): THREE.CanvasTexture {
+function makeSideLabelTex(title: string, dim: string, accentCss: string, isDark: boolean): THREE.CanvasTexture {
   const c = document.createElement('canvas')
-  c.width = 512; c.height = 256
+  c.width = 440; c.height = 104
   const ctx = c.getContext('2d')!
-  ctx.clearRect(0, 0, 512, 256)
-  ctx.fillStyle = isDark ? '#112142' : '#DCE7FB'
-  ctx.fillRect(0, 0, 512, 256)
-  ctx.strokeStyle = accentHex
-  ctx.lineWidth = 10
-  ctx.strokeRect(8, 8, 496, 240)
-  // Etched tensor rows/cols
-  ctx.strokeStyle = isDark ? 'rgba(91,154,255,0.22)' : 'rgba(29,91,214,0.18)'
-  ctx.lineWidth = 2
-  for (let i = 1; i < 6; i++) {
-    ctx.beginPath(); ctx.moveTo((i / 6) * 512, 10); ctx.lineTo((i / 6) * 512, 246); ctx.stroke()
-  }
-  for (let j = 1; j < 4; j++) {
-    ctx.beginPath(); ctx.moveTo(10, (j / 4) * 256); ctx.lineTo(502, (j / 4) * 256); ctx.stroke()
-  }
-  ctx.font = `700 64px ${MONO}`
+  ctx.clearRect(0, 0, 440, 104)
+  ctx.font = `700 32px ${MONO}`
   ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(title, 256, 108)
-  ctx.font = `600 32px ${MONO}`
-  ctx.fillStyle = accentHex
-  ctx.fillText(dim, 256, 174)
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+  ctx.fillText(title, 10, 34)
+  ctx.font = `500 24px ${MONO}`
+  ctx.fillStyle = accentCss
+  ctx.fillText(dim, 10, 74)
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 8
   return tex
 }
 
 function makeTokBadgeTex(text: string, isDark: boolean, isActive: boolean): THREE.CanvasTexture {
   const c = document.createElement('canvas')
-  c.width = 256; c.height = 96
+  c.width = 256; c.height = 88
   const ctx = c.getContext('2d')!
-  ctx.clearRect(0, 0, 256, 96)
+  ctx.clearRect(0, 0, 256, 88)
   ctx.fillStyle = isDark ? (isActive ? 'rgba(58,36,8,0.96)' : 'rgba(13,18,26,0.95)') : (isActive ? 'rgba(254,243,199,0.98)' : 'rgba(255,255,255,0.97)')
   ctx.beginPath()
-  ctx.roundRect(6, 6, 244, 84, 22)
+  ctx.roundRect(6, 6, 244, 76, 10)
   ctx.fill()
   ctx.strokeStyle = isActive ? (isDark ? '#F5A623' : '#B45309') : (isDark ? '#38D3E8' : '#0B7285')
-  ctx.lineWidth = 7
+  ctx.lineWidth = 6
   ctx.stroke()
-  ctx.font = `700 42px ${MONO}`
+  ctx.font = `700 38px ${MONO}`
   ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(text, 128, 50)
+  ctx.fillText(text, 128, 45)
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
@@ -1356,47 +1248,56 @@ function makeTokBadgeTex(text: string, isDark: boolean, isActive: boolean): THRE
 
 export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
   const group = new THREE.Group()
-  const qkvGroup = new THREE.Group()
-  group.add(qkvGroup)
 
-  const blueHex = isDark ? 0x5b9aff : 0x1d5bd6
+  const blueBody = isDark ? 0x1d438a : 0x2557c4
+  const blueRim = isDark ? 0x5b9aff : 0x1d5bd6
+  const blueGrid = isDark ? 0x89b7ff : 0x93c5fd
   const blueCss = isDark ? '#5B9AFF' : '#1D5BD6'
-  const amberHex = isDark ? 0xf5a623 : 0xb45309
+  const amberHex = isDark ? 0xf5a623 : 0xd97706
   const cyanHex = isDark ? 0x38d3e8 : 0x0b7285
 
-  // 1) Left-back zone: Proportional W_Q (2× taller!), W_K, W_V slabs
+  // 1) REAL exploded Layer 0 chamfered Cobalt Blue W_Q / W_K / W_V wafers (true 2:1 height ratio, generous label clearance!)
   const qkvMats: THREE.ShaderMaterial[] = []
   const qkvLabelMats: THREE.MeshBasicMaterial[] = []
   const slabDefs = [
-    { name: 'W_Q · Query', dim: '[2048, 1024]', y: 1.05, h: 1.24 },
-    { name: 'W_K · Key', dim: '[1024, 1024]', y: -0.05, h: 0.66 },
-    { name: 'W_V · Value', dim: '[1024, 1024]', y: -0.95, h: 0.66 },
+    { name: 'W_Q · Query', dim: '[2048, 1024]', y: 1.32, h: 1.06, grid: [16, 8] as [number, number] },
+    { name: 'W_K · Key', dim: '[1024, 1024]', y: -0.06, h: 0.56, grid: [16, 4] as [number, number] },
+    { name: 'W_V · Value', dim: '[1024, 1024]', y: -1.24, h: 0.56, grid: [16, 4] as [number, number] },
   ]
-  const qkvX = -2.45
-  const qkvZ = -0.55
+  const qkvX = -2.46
+  const qkvZ = -0.35
   slabDefs.forEach(def => {
-    const gm = createOpticalGlassMaterial(blueHex, isDark ? 0x11203d : 0x2f5bb8, isDark ? 0.90 : 0.45, 2.0)
-    gm.side = THREE.DoubleSide
-    const slab = new THREE.Mesh(new RoundedBoxGeometry(1.85, def.h, 0.24, 2, 0.05), gm)
+    const mat = createChamferedWaferMaterial({
+      bodyColor: blueBody,
+      rimColor: blueRim,
+      gridColor: blueGrid,
+      gridDensity: def.grid,
+      opacity: 0.96,
+      gridStrength: 0.42,
+    })
+    const slab = new THREE.Mesh(new RoundedBoxGeometry(1.92, def.h, 0.28, 2, 0.04), mat)
     slab.position.set(qkvX, def.y, qkvZ)
-    qkvGroup.add(slab)
-    qkvMats.push(gm)
+    group.add(slab)
+    qkvMats.push(mat)
 
+    // Minimal crisp architectural hairline label cleanly in open air ABOVE each slab (zero wafer clipping!)
     const lm = new THREE.MeshBasicMaterial({
-      map: makeSlabFaceTex(def.name, def.dim, blueCss, isDark),
+      map: makeSideLabelTex(def.name, def.dim, blueCss, isDark),
       transparent: true,
       opacity: 0.96,
       side: THREE.DoubleSide,
+      depthWrite: false,
       toneMapped: false,
     })
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.76, def.h - 0.06), lm)
-    face.position.set(qkvX, def.y, qkvZ + 0.13)
-    qkvGroup.add(face)
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.66, 0.38), lm)
+    lbl.position.set(qkvX - 0.14, def.y + def.h * 0.5 + 0.25, qkvZ + 0.26)
+    lbl.renderOrder = 16
+    group.add(lbl)
     qkvLabelMats.push(lm)
   })
 
-  // 2) Two bold spinning Tungsten Amber RoPE astrolabe torus rings (with etched degree ticks!)
-  const makeRopeMat = () => new THREE.ShaderMaterial({
+  // 2) ONE ultra-thin jewel-like brushed Amber RoPE calibration ring — clearly between Q/K and 5x5 wafer!
+  const ropeMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -1414,90 +1315,91 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
       varying vec2 vUv;
       void main() {
         float tick = 0.55 + 0.45 * smoothstep(0.65, 0.92, abs(sin(vUv.x * 3.14159265 * 24.0)));
-        gl_FragColor = vec4(uColor * (0.9 + tick * 0.5), uOpacity * (0.62 + 0.38 * tick));
+        gl_FragColor = vec4(uColor * (0.95 + tick * 0.45), uOpacity * (0.58 + 0.42 * tick));
       }
     `,
   })
-  const ropeOuterMat = makeRopeMat()
-  const ropeInnerMat = makeRopeMat()
-  const ropePos = new THREE.Vector3(-0.72, 0.50, -0.15)
-  const ropeOuter = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.046, 16, 84), ropeOuterMat)
-  const ropeInner = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.032, 14, 72), ropeInnerMat)
-  ropeOuter.position.copy(ropePos)
-  ropeInner.position.copy(ropePos)
-  ropeOuter.rotation.set(0.28, 0.44, 0)
-  ropeInner.rotation.set(-0.24, -0.36, 0)
-  group.add(ropeOuter, ropeInner)
+  const ropePos = new THREE.Vector3(-0.76, 0.58, -0.08)
+  const ropeRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.022, 12, 84), ropeMat)
+  ropeRing.position.copy(ropePos)
+  ropeRing.rotation.set(0.28, 0.42, 0)
+  group.add(ropeRing)
 
-  // Glowing Cyan streams from W_Q/W_K through RoPE rings + W_V straight to the Hero Attention stage!
-  const projPackets = new OpticalPacketSystem(72, isDark)
+  const projPackets = new OpticalPacketSystem(64, isDark)
   const projStreams: StreamDef[] = [
     {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(qkvX + 0.95, 1.05, qkvZ + 0.08),
-        new THREE.Vector3(ropePos.x, 0.72, ropePos.z),
-        new THREE.Vector3(0.35, 0.65, 0.25),
+        new THREE.Vector3(qkvX + 0.98, 1.32, qkvZ + 0.06),
+        new THREE.Vector3(ropePos.x, 0.80, ropePos.z),
+        new THREE.Vector3(0.22, 0.65, 0.25),
       ]),
       color: new THREE.Color(amberHex),
-      speed: 0.62,
-      packetCount: 4,
-      radius: 0.052,
-      weight: 0.9,
-    },
-    {
-      curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(qkvX + 0.95, -0.05, qkvZ + 0.08),
-        new THREE.Vector3(ropePos.x, 0.25, ropePos.z),
-        new THREE.Vector3(0.35, 0.15, 0.25),
-      ]),
-      color: new THREE.Color(cyanHex),
-      speed: 0.56,
-      packetCount: 4,
-      radius: 0.048,
+      speed: 0.58,
+      packetCount: 3,
+      radius: 0.036,
       weight: 0.85,
     },
     {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(qkvX + 0.95, -0.95, qkvZ + 0.08),
-        new THREE.Vector3(0.0, -0.88, 0.10),
-        new THREE.Vector3(1.55, -0.85, 0.45),
+        new THREE.Vector3(qkvX + 0.98, -0.06, qkvZ + 0.06),
+        new THREE.Vector3(ropePos.x, 0.30, ropePos.z),
+        new THREE.Vector3(0.22, 0.16, 0.25),
+      ]),
+      color: new THREE.Color(cyanHex),
+      speed: 0.54,
+      packetCount: 3,
+      radius: 0.034,
+      weight: 0.82,
+    },
+    {
+      curve: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(qkvX + 0.98, -1.24, qkvZ + 0.06),
+        new THREE.Vector3(0.05, -1.10, 0.12),
+        new THREE.Vector3(1.55, -0.88, 0.42),
       ]),
       color: new THREE.Color(cyanHex),
       speed: 0.48,
-      packetCount: 4,
-      radius: 0.044,
-      weight: 0.75,
+      packetCount: 3,
+      radius: 0.032,
+      weight: 0.72,
     },
   ]
-  projPackets.setStreams(projStreams, true, isDark ? 0.30 : 0.25)
+  projPackets.setStreams(projStreams, true, isDark ? 0.28 : 0.22)
   group.add(projPackets.group)
 
-  // 3) Hero 3D Attention Stage (right-center): 5 token nodes + additive parabolic arcs + raised 5×5 platform + hatched mask prism!
-  const stageCenter = new THREE.Vector3(1.52, -0.36, 0.30)
+  // 3) Model-Native 5×5 Chamfered Attention Score Wafer (positive X tilt faces viewer cleanly!)
+  const stageCenter = new THREE.Vector3(1.72, -0.52, 0.22)
   const platGroup = new THREE.Group()
   platGroup.position.copy(stageCenter)
-  platGroup.rotation.x = -0.78
+  platGroup.rotation.x = 0.62
   group.add(platGroup)
 
-  const gridSize = 3.15
+  const gridSize = 3.05
   const cellStep = gridSize / 5
-  const tileGeo = new RoundedBoxGeometry(cellStep * 0.84, 1.0, cellStep * 0.84, 1, 0.04)
-  // Frame outline around 5×5 platform
-  const halfG = gridSize * 0.54
-  const framePts = [
-    new THREE.Vector3(-halfG, -0.02, -halfG), new THREE.Vector3(halfG, -0.02, -halfG),
-    new THREE.Vector3(halfG, -0.02, -halfG), new THREE.Vector3(halfG, -0.02, halfG),
-    new THREE.Vector3(halfG, -0.02, halfG), new THREE.Vector3(-halfG, -0.02, halfG),
-    new THREE.Vector3(-halfG, -0.02, halfG), new THREE.Vector3(-halfG, -0.02, -halfG),
-  ]
-  const platFrameMat = new THREE.LineBasicMaterial({ color: isDark ? 0x3b4860 : 0x9ca3af, transparent: true, opacity: 0.75 })
-  platGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(framePts), platFrameMat))
+  const plinthMat = createChamferedWaferMaterial({
+    bodyColor: isDark ? 0x121824 : 0xe8e4da,
+    rimColor: isDark ? 0x3b4963 : 0x9aa2b2,
+    gridColor: isDark ? 0x263248 : 0xcfc9bc,
+    gridDensity: [5, 5],
+    opacity: 0.94,
+    gridStrength: 0.48,
+  })
+  const basePlate = new THREE.Mesh(new RoundedBoxGeometry(gridSize + 0.24, 0.14, gridSize + 0.24, 1, 0.03), plinthMat)
+  basePlate.position.y = -0.07
+  platGroup.add(basePlate)
 
+  const tileGeo = new RoundedBoxGeometry(cellStep * 0.84, 1.0, cellStep * 0.84, 1, 0.03)
   const tiles5x5: AttentionChamberRig['tiles5x5'] = []
   for (let r = 0; r < 5; r++) {
     for (let c = 0; c < 5; c++) {
-      const m = createOpticalGlassMaterial(cyanHex, isDark ? 0x162238 : 0xdde5f0, 0.82, 1.9)
-      m.side = THREE.DoubleSide
+      const m = createChamferedWaferMaterial({
+        bodyColor: isDark ? 0x162538 : 0xdde5f0,
+        rimColor: cyanHex,
+        gridColor: isDark ? 0x3e6285 : 0xffffff,
+        gridDensity: [2, 2],
+        opacity: 0.92,
+        gridStrength: 0.28,
+      })
       const tile = new THREE.Mesh(tileGeo, m)
       tile.position.set((c - 2) * cellStep, 0.08, (r - 2) * cellStep)
       tile.scale.set(1, 0.12, 1)
@@ -1506,16 +1408,16 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
     }
   }
 
-  // Unmistakable 3D frosted-glass diagonally hatched Causal Mask prism directly over masked tiles!
+  // Flush precision chamfered smoked-glass Causal Mask wafer with crisp 45° etched amber hatching
   const maskWallMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     uniforms: {
-      uMaskMode: { value: 0.0 }, // 0=causal, 1=bidir, 2=sliding
-      uOpacity: { value: 0.85 },
+      uMaskMode: { value: 0.0 },
+      uOpacity: { value: 0.86 },
       uHatchCol: { value: new THREE.Color(amberHex) },
-      uBgCol: { value: new THREE.Color(isDark ? 0x1b2230 : 0xe5dfd2) },
+      uBgCol: { value: new THREE.Color(isDark ? 0x161c28 : 0xe5dfd2) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -1536,30 +1438,29 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
         } else if (uMaskMode > 1.5) {
           masked = max(step(floor(row) + 0.5, floor(col)), step(2.5, floor(row) - floor(col)));
         }
-        float hatch = smoothstep(0.42, 0.58, abs(fract((vUv.x + vUv.y) * 15.0) - 0.5) * 2.0);
+        float hatch = smoothstep(0.44, 0.56, abs(fract((vUv.x + vUv.y) * 14.0) - 0.5) * 2.0);
         float borderX = smoothstep(0.0, 0.04, fract(col)) * smoothstep(0.0, 0.04, 1.0 - fract(col));
         float borderY = smoothstep(0.0, 0.04, fract(row)) * smoothstep(0.0, 0.04, 1.0 - fract(row));
         float rim = 1.0 - borderX * borderY;
-        vec3 rgb = mix(uBgCol, uHatchCol, hatch * 0.62 + rim * 0.48);
-        float alpha = masked * (0.58 + hatch * 0.30 + rim * 0.25) * uOpacity;
-        gl_FragColor = vec4(rgb, clamp(alpha, 0.0, 0.94));
+        vec3 rgb = mix(uBgCol, uHatchCol, hatch * 0.52 + rim * 0.45);
+        float alpha = masked * (0.58 + hatch * 0.28 + rim * 0.24) * uOpacity;
+        gl_FragColor = vec4(rgb, clamp(alpha, 0.0, 0.92));
       }
     `,
   })
   const maskWall = new THREE.Mesh(new THREE.PlaneGeometry(gridSize, gridSize), maskWallMat)
   maskWall.rotation.x = -Math.PI * 0.5
-  maskWall.position.y = 0.44
+  maskWall.position.y = 0.24
   maskWall.renderOrder = 16
   platGroup.add(maskWall)
 
-  // 5 Crisp Glowing 3D Token Nodes along elevated rail right above platform!
-  const railY = 0.78
+  // 5 Crisp Token Chips cleanly above the platform (generous spacing, ZERO ring/wafer overlap!)
+  const railY = 1.18
   const railZ = 0.16
-  const railSpan = 2.85
+  const railSpan = 2.68
   const tokenLabelMats: THREE.MeshBasicMaterial[] = []
-  const tokenAnchorMeshes: THREE.Mesh[] = []
   const tokenAnchorMats: THREE.MeshBasicMaterial[] = []
-  const anchorGeo = new THREE.SphereGeometry(0.11, 14, 12)
+  const anchorGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14)
   PROMPT_TOKENS.forEach((tok, i) => {
     const tx = stageCenter.x - railSpan * 0.5 + (i / 4) * railSpan
     const isDef = i === 4
@@ -1568,7 +1469,6 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
     node.position.set(tx, railY, railZ)
     node.renderOrder = 16
     group.add(node)
-    tokenAnchorMeshes.push(node)
     tokenAnchorMats.push(am)
 
     const lm = new THREE.MeshBasicMaterial({
@@ -1579,99 +1479,80 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
       side: THREE.DoubleSide,
       toneMapped: false,
     })
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.255), lm)
-    lbl.position.set(tx, railY - 0.28, railZ + 0.16)
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.215), lm)
+    lbl.position.set(tx, railY - 0.22, railZ + 0.16)
     lbl.renderOrder = 18
     group.add(lbl)
     tokenLabelMats.push(lm)
   })
 
-  const packets = new OpticalPacketSystem(180, isDark)
+  const packets = new OpticalPacketSystem(160, isDark)
   group.add(packets.group)
   group.visible = false
 
   return {
     group,
-    qkvGroup,
-    ropeOuter,
-    ropeInner,
-    ropeOuterMat,
-    ropeInnerMat,
     qkvMats,
     qkvLabelMats,
+    ropeRing,
+    ropeMat,
     projPackets,
     tokenLabelMats,
-    tokenAnchorMeshes,
     tokenAnchorMats,
+    plinthMat,
     tiles5x5,
     maskWallMat,
     maskWall,
-    platFrameMat,
     packets,
     lastArcKey: '',
-    curMaskMode: 0,
-    curMaskOp: 0.85,
+    curMaskOp: 0.58,
     update(t, op, queryIdx, maskMode, headId, isDarkNow, camera) {
       group.visible = op > 0.01
       if (!group.visible) return
       const s = THREE.MathUtils.lerp(0.86, 1.0, THREE.MathUtils.smoothstep(op, 0, 1))
       group.scale.setScalar(s)
 
-      ropeOuter.rotation.z = t * 0.45
-      ropeInner.rotation.z = -t * 0.72
-      ropeOuterMat.uniforms.uOpacity.value = 0.92 * op
-      ropeInnerMat.uniforms.uOpacity.value = 0.86 * op
-
-      qkvMats.forEach(m => { m.uniforms.uOpacity.value = (isDarkNow ? 0.90 : 0.45) * op })
+      ropeRing.rotation.z = t * 0.36
+      ropeMat.uniforms.uOpacity.value = 0.90 * op
+      qkvMats.forEach(m => { m.uniforms.uOpacity.value = 0.96 * op })
       qkvLabelMats.forEach(m => { m.opacity = 0.96 * op })
-      platFrameMat.opacity = 0.75 * op
+      plinthMat.uniforms.uOpacity.value = 0.94 * op
       tokenAnchorMats.forEach(m => { m.opacity = 0.95 * op })
-      tokenLabelMats.forEach((m, i) => {
-        m.opacity = 0.98 * op
-        const parentNode = tokenAnchorMeshes[i]
-        // keep billboard clean against subtle camera arc
-        if (parentNode) void camera
-      })
+      tokenLabelMats.forEach(m => { m.opacity = 0.98 * op })
+      void camera
 
-      const targetMaskOp = maskMode === 'bidirectional' ? 0.0 : 0.86
+      const targetMaskOp = maskMode === 'bidirectional' ? 0.0 : 0.58
       this.curMaskOp += (targetMaskOp - this.curMaskOp) * 0.14
       maskWallMat.uniforms.uMaskMode.value = maskMode === 'causal' ? 0 : maskMode === 'bidirectional' ? 1 : 2
       maskWallMat.uniforms.uOpacity.value = this.curMaskOp * op
       maskWall.visible = this.curMaskOp * op > 0.02
-      maskWall.position.y = 0.44 + (1 - this.curMaskOp / 0.86) * 0.45
+      maskWall.position.y = 0.24 + (1 - this.curMaskOp / 0.58) * 0.32
 
-      const matProfile = ATTENTION_HEAD_PROFILES[headId].matrix
       const qClamped = Math.min(4, Math.max(0, queryIdx))
       tiles5x5.forEach(tl => {
         const rowP = computeAct4RowPercents(tl.r, maskMode, headId)
         const wt = rowP.weights[tl.c]
         const isAct = tl.r === qClamped
-        const hTile = wt === null ? 0.05 : 0.09 + wt * 0.72
+        const hTile = wt === null ? 0.04 : 0.08 + wt * 0.56
         tl.mesh.scale.set(1, hTile, 1)
         tl.mesh.position.y = hTile * 0.5
         if (wt === null) {
-          tl.mat.uniforms.uOpacity.value = 0.16 * op
-          tl.mat.uniforms.uRimColor.value.setHex(isDarkNow ? 0x3f4758 : 0x9ca3af)
-          tl.mat.uniforms.uBaseColor.value.setHex(isDarkNow ? 0x131720 : 0xdad5ca)
-          tl.mat.uniforms.uPulse.value = 0
+          tl.mat.uniforms.uOpacity.value = 0.24 * op
+          tl.mat.uniforms.uBodyColor.value.setHex(isDarkNow ? 0x151923 : 0xdad5ca)
+          tl.mat.uniforms.uRimColor.value.setHex(isDarkNow ? 0x3b4455 : 0x9ca3af)
+          tl.mat.uniforms.uHighlight.value = 0
         } else {
-          const isHot = wt > 0.25 || isAct
-          tl.mat.uniforms.uOpacity.value = (isAct ? 0.96 : 0.58 + wt * 0.35) * op
+          tl.mat.uniforms.uOpacity.value = (isAct ? 0.96 : 0.72 + wt * 0.24) * op
+          const hot = isAct && wt > 0.22
+          const mid = wt > 0.25
+          tl.mat.uniforms.uBodyColor.value.setHex(
+            hot ? (isDarkNow ? 0x5c3608 : 0xf59e0b) : mid ? (isDarkNow ? 0x581c30 : 0xbe123c) : (isDarkNow ? 0x143347 : 0x0e7490),
+          )
           tl.mat.uniforms.uRimColor.value.setHex(
-            isAct && wt > 0.22
-              ? (isDarkNow ? 0xf5a623 : 0xb45309)
-              : isHot
-                ? (isDarkNow ? 0xfb7185 : 0xbe123c)
-                : (isDarkNow ? 0x38d3e8 : 0x0b7285),
+            hot ? (isDarkNow ? 0xf5a623 : 0xb45309) : mid ? (isDarkNow ? 0xfb7185 : 0x9f1239) : (isDarkNow ? 0x38d3e8 : 0x06b6d4),
           )
-          tl.mat.uniforms.uBaseColor.value.setHex(
-            isAct && wt > 0.22
-              ? (isDarkNow ? 0x422a08 : 0xfef3c7)
-              : (isDarkNow ? 0x122633 : 0xd2eaf0),
-          )
-          tl.mat.uniforms.uPulse.value = isAct ? 0.35 + wt * 0.5 : wt * 0.2
+          tl.mat.uniforms.uHighlight.value = isAct ? 0.30 + wt * 0.48 : wt * 0.16
         }
-        void matProfile
       })
 
       const key = `${qClamped}|${maskMode}|${headId}|${isDarkNow}`
@@ -1684,10 +1565,10 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
           const wt = row.weights[k]
           if (wt === null) continue
           const xK = stageCenter.x - railSpan * 0.5 + (k / 4) * railSpan
-          const hArc = 0.58 + Math.abs(qClamped - k) * 0.34
+          const hArc = 0.52 + Math.abs(qClamped - k) * 0.32
           const curve = new THREE.CatmullRomCurve3([
             new THREE.Vector3(xQ, railY + 0.08, railZ),
-            new THREE.Vector3((xQ + xK) * 0.5, railY + hArc, railZ + 0.35),
+            new THREE.Vector3((xQ + xK) * 0.5, railY + hArc, railZ + 0.32),
             new THREE.Vector3(xK, railY + 0.08, railZ),
           ])
           const col = wt > 0.25
@@ -1696,13 +1577,13 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
           streams.push({
             curve,
             color: col,
-            speed: 0.48 + wt * 0.44,
-            packetCount: Math.max(3, Math.round(3 + wt * 6)),
-            radius: 0.044 + wt * 0.068,
+            speed: 0.48 + wt * 0.40,
+            packetCount: Math.max(3, Math.round(3 + wt * 5)),
+            radius: 0.036 + wt * 0.056,
             weight: Math.max(0.28, wt),
           })
         }
-        packets.setStreams(streams, true, isDarkNow ? 0.52 : 0.42)
+        packets.setStreams(streams, true, isDarkNow ? 0.46 : 0.38)
         tokenAnchorMats.forEach((m, i) => {
           m.color.setHex(i === qClamped ? (isDarkNow ? 0xf5a623 : 0xb45309) : (isDarkNow ? 0x38d3e8 : 0x0b7285))
         })
@@ -1721,7 +1602,7 @@ export function buildAttentionChamberRig(isDark: boolean): AttentionChamberRig {
 }
 
 /* =========================================================================
- * 6. CHAPTER 06 — 3× Widening Prism Stream + Glowing Amber SiLU Gate Plane + 8 MoE Expert Slabs
+ * 6. CHAPTER 06 — 3× Widening Prism Stream + Amber SiLU Gate + Sparse MoE Bays
  * ========================================================================= */
 export interface MLPAndCascadeRig {
   group: THREE.Group
@@ -1808,18 +1689,30 @@ export function buildMLPAndCascadeRig(reg: ShowcaseResources, ffnBox: THREE.Box3
   denseGroup.add(densePackets.group)
 
   const expertMats: THREE.ShaderMaterial[] = []
-  const expGeo = reg.trackGeo(new RoundedBoxGeometry(4.4, 9.6, 2.2, 2, 0.28))
+  const expGeo = reg.trackGeo(new RoundedBoxGeometry(4.4, 9.6, 2.2, 1, 0.20))
   for (let e = 0; e < 8; e++) {
-    const mat = createOpticalGlassMaterial(0xfb7185, isDark ? 0x161c28 : 0xe5e0d6, 0.28)
-    mat.side = THREE.DoubleSide
+    const mat = createChamferedWaferMaterial({
+      bodyColor: isDark ? 0x1e2638 : 0xded9cf,
+      rimColor: isDark ? 0x5b9aff : 0x64748b,
+      gridColor: isDark ? 0x3b4d6e : 0xb5bec9,
+      gridDensity: [4, 8],
+      opacity: 0.42,
+      depthWrite: false,
+    })
     const slab = new THREE.Mesh(expGeo, mat)
     slab.position.set((e - 3.5) * 5.6, -2.5, 0)
     moeGroup.add(slab)
     expertMats.push(mat)
   }
   const routerGate = new THREE.Mesh(
-    reg.trackGeo(new RoundedBoxGeometry(8.4, 2.2, 2.2, 2, 0.28)),
-    createOpticalGlassMaterial(0xfb7185, isDark ? 0x3a1424 : 0xfce7ec, 0.96),
+    reg.trackGeo(new RoundedBoxGeometry(8.4, 2.2, 2.2, 1, 0.20)),
+    createChamferedWaferMaterial({
+      bodyColor: isDark ? 0x5c1a30 : 0xbe123c,
+      rimColor: isDark ? 0xfb7185 : 0x9f1239,
+      gridColor: isDark ? 0xfda4af : 0xfce7ec,
+      gridDensity: [6, 2],
+      opacity: 0.96,
+    }),
   )
   routerGate.position.set(0, 7.6, 0.4)
   moeGroup.add(routerGate)
@@ -1852,9 +1745,10 @@ export function buildMLPAndCascadeRig(reg: ShowcaseResources, ffnBox: THREE.Box3
         const pairB = (moeTokIdx * 2 + 4) % 8
         expertMats.forEach((m, i) => {
           const active = i === pairA || i === pairB
-          m.uniforms.uOpacity.value = (active ? 0.94 : 0.16) * op
-          m.uniforms.uRimColor.value.set(active ? (isDarkNow ? 0xfb7185 : 0xbe123c) : (isDarkNow ? 0x5b9aff : 0x94a3b8))
-          m.uniforms.uPulse.value = active ? 0.55 + 0.35 * Math.sin(t * 3.0) : 0
+          m.uniforms.uOpacity.value = (active ? 0.96 : 0.34) * op
+          m.uniforms.uBodyColor.value.setHex(active ? (isDarkNow ? 0x5c1a30 : 0xbe123c) : (isDarkNow ? 0x1b2333 : 0xdad5ca))
+          m.uniforms.uRimColor.value.setHex(active ? (isDarkNow ? 0xfb7185 : 0x9f1239) : (isDarkNow ? 0x475569 : 0x94a3b8))
+          m.uniforms.uHighlight.value = active ? 0.38 + 0.25 * Math.sin(t * 3.0) : 0
         })
         if (lastMoeKey !== moeTokIdx) {
           lastMoeKey = moeTokIdx
@@ -1883,20 +1777,21 @@ export function buildMLPAndCascadeRig(reg: ShowcaseResources, ffnBox: THREE.Box3
 }
 
 /* =========================================================================
- * 7. CHAPTER 07 — Monumental 5-Column Chamfered Fresnel Glass Skyline + Ground Pools + 1,200-Bar Horizon
+ * 7. CHAPTER 07 — Model-Native Tilted Output Head Plinth +
+ *    Sharp Chamfered Rectangular Tensor Monoliths + 900 Crisp Micro-Bars
+ *    ZERO jelly cylinders! ZERO circular glow pads! ZERO blurry space stars!
  * ========================================================================= */
 export interface LogitSkylineRig {
   group: THREE.Group
+  plinthPivot: THREE.Group
+  plinthMat: THREE.ShaderMaterial
   cols: THREE.Mesh[]
   colMats: THREE.ShaderMaterial[]
-  glowPools: THREE.Mesh[]
-  glowPoolMats: THREE.MeshBasicMaterial[]
   badges: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; canvas: HTMLCanvasElement; tex: THREE.CanvasTexture }>
-  horizon: THREE.InstancedMesh
-  horizonMat: THREE.MeshBasicMaterial
-  orb: THREE.Mesh
-  orbMat: THREE.MeshBasicMaterial
-  floorMat: THREE.MeshBasicMaterial
+  microBars: THREE.InstancedMesh
+  microMat: THREE.MeshBasicMaterial
+  waferOrb: THREE.Mesh
+  waferOrbMat: THREE.MeshBasicMaterial
   lastTemp: number
   curHeights: number[]
   lastPulse: number
@@ -1905,128 +1800,137 @@ export interface LogitSkylineRig {
   dispose: () => void
 }
 
-function paintSkylineBadge(canvas: HTMLCanvasElement, token: string, pct: number, isTop: boolean, isDark: boolean) {
+function paintHairlineBadge(canvas: HTMLCanvasElement, token: string, pct: number, isTop: boolean, isDark: boolean) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = isDark ? (isTop ? 'rgba(46, 16, 28, 0.96)' : 'rgba(17, 21, 29, 0.94)') : (isTop ? 'rgba(252, 231, 236, 0.97)' : 'rgba(255, 255, 255, 0.96)')
-  ctx.beginPath()
-  ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 22)
-  ctx.fill()
-  ctx.strokeStyle = isTop ? (isDark ? '#FB7185' : '#BE123C') : (isDark ? '#5B9AFF' : '#1D5BD6')
-  ctx.lineWidth = 6
-  ctx.stroke()
-  ctx.font = `700 44px ${SANS}`
+  const accent = isTop ? (isDark ? '#FB7185' : '#BE123C') : (isDark ? '#5B9AFF' : '#1D5BD6')
+  ctx.fillStyle = isDark ? 'rgba(13, 17, 25, 0.90)' : 'rgba(255, 255, 255, 0.94)'
+  ctx.fillRect(10, 8, canvas.width - 20, canvas.height - 24)
+  ctx.fillStyle = accent
+  ctx.fillRect(10, canvas.height - 16, canvas.width - 20, 4)
+  // Tiny downward center tick
+  ctx.fillRect(canvas.width / 2 - 2, canvas.height - 12, 4, 10)
+  ctx.font = `700 42px ${MONO}`
   ctx.fillStyle = isDark ? '#F0F2F5' : '#14161A'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(`${token} · ${pct.toFixed(1)}%`, canvas.width / 2, canvas.height / 2 + 2)
+  ctx.fillText(`${token} · ${pct.toFixed(1)}%`, canvas.width / 2, (canvas.height - 16) / 2 + 6)
 }
 
 export function buildLogitSkylineRig(isDark: boolean): LogitSkylineRig {
   const group = new THREE.Group()
+  const plinthPivot = new THREE.Group()
+  group.add(plinthPivot)
 
-  const floorMat = new THREE.MeshBasicMaterial({ color: isDark ? 0x161c28 : 0xe6e1d5, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false })
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), floorMat)
-  floor.rotation.x = -Math.PI / 2
-  floor.position.set(0, -0.02, -2.5)
-  group.add(floor)
+  // Tilted real Output Head architectural optical plinth!
+  const plinthMat = createChamferedWaferMaterial({
+    bodyColor: isDark ? 0x101726 : 0xe6e1d5,
+    rimColor: isDark ? 0x5b9aff : 0x1d5bd6,
+    gridColor: isDark ? 0x263654 : 0xc3c9d6,
+    gridDensity: [24, 12],
+    opacity: 0.96,
+    gridStrength: 0.44,
+  })
+  const plinth = new THREE.Mesh(new RoundedBoxGeometry(8.8, 0.22, 5.2, 1, 0.04), plinthMat)
+  plinth.position.set(0.35, -0.11, -1.6)
+  plinthPivot.add(plinth)
 
-  const colGeo = new RoundedBoxGeometry(1, 1, 1, 2, 0.12)
-  const poolGeo = new THREE.CircleGeometry(0.95, 32)
+  // 5 Sharp Chamfered Rectangular Tensor Monoliths (ZERO rounded jelly cylinders!)
+  const colGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.038)
   const preds = computeSoftmaxLogits(1.0)
   const cols: THREE.Mesh[] = []
   const colMats: THREE.ShaderMaterial[] = []
-  const glowPools: THREE.Mesh[] = []
-  const glowPoolMats: THREE.MeshBasicMaterial[] = []
   const badges: LogitSkylineRig['badges'] = []
 
   preds.forEach((p, i) => {
     const isTop = i === 0
-    const accHex = isTop
-      ? (isDark ? 0xfb7185 : 0xbe123c)
-      : (isDark
-          ? (p.role === 'act' ? 0x38d3e8 : p.role === 'agg' ? 0xf5a623 : p.role === 'weight' ? 0x5b9aff : 0x94a3b8)
-          : (p.role === 'act' ? 0x0b7285 : p.role === 'agg' ? 0xb45309 : p.role === 'weight' ? 0x1d5bd6 : 0x475569))
-    const baseHex = isDark
-      ? accHex
-      : (isTop ? 0x9f1239 : (p.role === 'act' ? 0x085a68 : p.role === 'agg' ? 0x92400e : p.role === 'weight' ? 0x1e40af : 0x334155))
-    const mat = createOpticalGlassMaterial(accHex, baseHex, isDark ? 0.88 : 0.94, isDark ? 2.1 : 2.8)
-    mat.side = THREE.DoubleSide
+    const bodyHex = isTop
+      ? (isDark ? 0x611c33 : 0xbe123c)
+      : (p.role === 'act'
+          ? (isDark ? 0x0f5060 : 0x0e7490)
+          : p.role === 'agg'
+            ? (isDark ? 0x5c3608 : 0xb45309)
+            : p.role === 'weight'
+              ? (isDark ? 0x1d438a : 0x1d5bd6)
+              : (isDark ? 0x3b4961 : 0x5b6c84))
+    const rimHex = isTop
+      ? (isDark ? 0xfb7185 : 0x9f1239)
+      : (p.role === 'act'
+          ? (isDark ? 0x38d3e8 : 0x06b6d4)
+          : p.role === 'agg'
+            ? (isDark ? 0xf5a623 : 0xd97706)
+            : p.role === 'weight'
+              ? (isDark ? 0x5b9aff : 0x3b82f6)
+              : (isDark ? 0x7c8ea8 : 0x475569))
+    const mat = createChamferedWaferMaterial({
+      bodyColor: bodyHex,
+      rimColor: rimHex,
+      gridColor: isDark ? 0xdbeafe : 0xffffff,
+      gridDensity: isTop ? [4, 10] : [4, 4],
+      opacity: 0.96,
+      gridStrength: 0.30,
+    })
+    mat.uniforms.uTickLines.value = 1.0
     const mesh = new THREE.Mesh(colGeo, mat)
-    group.add(mesh)
+    plinthPivot.add(mesh)
     cols.push(mesh)
     colMats.push(mat)
 
-    // Ground reflection glow pool right underneath each Fresnel glass column!
-    const pm = new THREE.MeshBasicMaterial({
-      color: accHex,
-      transparent: true,
-      opacity: 0.22,
-      blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-    const pool = new THREE.Mesh(poolGeo, pm)
-    pool.rotation.x = -Math.PI * 0.5
-    pool.position.y = 0.01
-    group.add(pool)
-    glowPools.push(pool)
-    glowPoolMats.push(pm)
-
     const canvas = document.createElement('canvas')
-    canvas.width = 440; canvas.height = 104
-    paintSkylineBadge(canvas, p.token, p.pct, isTop, isDark)
+    canvas.width = 460; canvas.height = 104
+    paintHairlineBadge(canvas, p.token, p.pct, isTop, isDark)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
     const bMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false })
-    const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(isTop ? 1.85 : 1.18, isTop ? 0.44 : 0.28), bMat)
+    const bMesh = new THREE.Mesh(new THREE.PlaneGeometry(isTop ? 1.92 : 1.24, isTop ? 0.43 : 0.28), bMat)
     bMesh.renderOrder = 18
-    group.add(bMesh)
+    plinthPivot.add(bMesh)
     badges.push({ mesh: bMesh, mat: bMat, canvas, tex })
   })
 
-  const hCount = 1200
-  const horizonMat = new THREE.MeshBasicMaterial({
-    color: isDark ? 0x45669c : 0x9aa4b4,
+  // 900 Ultra-Slim Crisp Rectangular Chamfered Micro-Bars across rear of plinth (ZERO blurry space stars!)
+  const hCount = 900
+  const microMat = new THREE.MeshBasicMaterial({
+    color: isDark ? 0x344a72 : 0x9aa4b4,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.42,
     depthWrite: false,
   })
-  const horizon = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 1, 0.06), horizonMat, hCount)
+  const microBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 1, 0.055), microMat, hCount)
   const dummy = new THREE.Object3D()
   for (let i = 0; i < hCount; i++) {
     const col = i % 60
     const row = Math.floor(i / 60)
-    const x = (col - 29.5) * 0.26
-    const z = -1.6 - row * 0.36
-    const h = (0.05 + Math.abs(Math.sin(i * 1.91 + row * 0.7)) * 0.38) * Math.exp(-row * 0.085)
+    const x = 0.35 + (col - 29.5) * 0.138
+    const z = -1.2 - row * 0.18
+    const h = (0.04 + Math.abs(Math.sin(i * 1.91 + row * 0.7)) * 0.34) * Math.exp(-row * 0.085)
     dummy.position.set(x, h * 0.5, z)
     dummy.scale.set(1, h, 1)
     dummy.updateMatrix()
-    horizon.setMatrixAt(i, dummy.matrix)
+    microBars.setMatrixAt(i, dummy.matrix)
   }
-  horizon.instanceMatrix.needsUpdate = true
-  group.add(horizon)
+  microBars.instanceMatrix.needsUpdate = true
+  plinthPivot.add(microBars)
 
-  const orbMat = new THREE.MeshBasicMaterial({ color: isDark ? 0xfb7185 : 0xbe123c, transparent: true, opacity: 0, toneMapped: false })
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 12), orbMat)
-  orb.visible = false
-  group.add(orb)
+  // Crisp rectangular winning token wafer launched upward on "Run Next-Word Loop ▶"
+  const waferOrbMat = new THREE.MeshBasicMaterial({ color: isDark ? 0xfb7185 : 0xbe123c, transparent: true, opacity: 0, toneMapped: false })
+  const waferOrb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.32), waferOrbMat)
+  waferOrb.visible = false
+  plinthPivot.add(waferOrb)
 
   group.visible = false
   return {
     group,
+    plinthPivot,
+    plinthMat,
     cols,
     colMats,
-    glowPools,
-    glowPoolMats,
     badges,
-    horizon,
-    horizonMat,
-    orb,
-    orbMat,
-    floorMat,
+    microBars,
+    microMat,
+    waferOrb,
+    waferOrbMat,
     lastTemp: -1,
     curHeights: [3.2, 0.6, 0.4, 0.35, 0.3],
     lastPulse: 0,
@@ -2039,30 +1943,32 @@ export function buildLogitSkylineRig(isDark: boolean): LogitSkylineRig {
       const repaint = Math.abs(this.lastTemp - temp) > 0.005
       const ext = THREE.MathUtils.clamp(extrude, 0.02, 1.0)
 
+      // Smoothly tilt Output Head slab from upright into horizontal optical plinth!
+      const tilt = THREE.MathUtils.lerp(0.62, 0.0, THREE.MathUtils.smoothstep(ext, 0.0, 0.85))
+      plinthPivot.rotation.x = tilt
+      plinthMat.uniforms.uOpacity.value = op * 0.96
+
       livePreds.forEach((p, i) => {
         const isTop = i === 0
-        const targetH = Math.max(0.22, p.prob * 4.55)
+        const targetH = Math.max(0.22, p.prob * 4.45)
         this.curHeights[i] += (targetH - this.curHeights[i]) * 0.16
         const h = Math.max(0.06, this.curHeights[i] * ext)
-        const w = isTop ? 0.92 : 0.62
-        cols[i].scale.set(w, h, w)
-        cols[i].position.set(xs[i], h * 0.5, isTop ? 0.35 : 0)
-        colMats[i].uniforms.uOpacity.value = op * (isDarkNow ? 0.90 : 0.94)
-        colMats[i].uniforms.uPulse.value = isTop ? 0.28 + 0.24 * Math.sin(t * 2.4) : 0
-        glowPools[i].position.set(xs[i], 0.01, isTop ? 0.35 : 0)
-        glowPools[i].scale.setScalar((isTop ? 1.15 : 0.72) * (0.6 + 0.4 * ext))
-        glowPoolMats[i].opacity = op * (isDarkNow ? (isTop ? 0.28 : 0.14) : (isTop ? 0.16 : 0.09))
-        const badgeLift = isTop ? 0.42 : (i % 2 === 0 && h < 0.7 ? 0.54 : 0.32)
-        badges[i].mesh.position.set(xs[i], h + badgeLift, isTop ? 0.35 : 0)
+        const w = isTop ? 0.96 : 0.66
+        const d = isTop ? 0.72 : 0.56
+        cols[i].scale.set(w, h, d)
+        cols[i].position.set(xs[i], h * 0.5, isTop ? 0.25 : 0.0)
+        colMats[i].uniforms.uOpacity.value = op * 0.96
+        colMats[i].uniforms.uHighlight.value = isTop ? 0.24 + 0.18 * Math.sin(t * 2.2) : 0.04
+        const badgeLift = isTop ? 0.36 : (i % 2 === 0 && h < 0.7 ? 0.48 : 0.28)
+        badges[i].mesh.position.set(xs[i], h + badgeLift, isTop ? 0.25 : 0.0)
         badges[i].mesh.quaternion.copy(camera.quaternion)
-        badges[i].mat.opacity = op * 0.98 * THREE.MathUtils.smoothstep(ext, 0.22, 0.75)
+        badges[i].mat.opacity = op * 0.98 * THREE.MathUtils.smoothstep(ext, 0.24, 0.75)
         if (repaint) {
-          paintSkylineBadge(badges[i].canvas, p.token, p.pct, isTop, isDarkNow)
+          paintHairlineBadge(badges[i].canvas, p.token, p.pct, isTop, isDarkNow)
           badges[i].tex.needsUpdate = true
         }
       })
-      horizonMat.opacity = op * (isDarkNow ? 0.36 : 0.24)
-      floorMat.opacity = op * (isDarkNow ? 0.46 : 0.52)
+      microMat.opacity = op * (isDarkNow ? 0.44 : 0.30)
 
       if (loopPulse !== this.lastPulse) {
         this.lastPulse = loopPulse
@@ -2070,12 +1976,12 @@ export function buildLogitSkylineRig(isDark: boolean): LogitSkylineRig {
       }
       const orbAge = t - this.orbStart
       if (orbAge >= 0 && orbAge < 0.62) {
-        orb.visible = true
+        waferOrb.visible = true
         const frac = orbAge / 0.62
-        orb.position.set(xs[0], this.curHeights[0] * ext + frac * 4.2, 0.35)
-        orbMat.opacity = op * (1 - frac)
+        waferOrb.position.set(xs[0], this.curHeights[0] * ext + frac * 4.0, 0.25)
+        waferOrbMat.opacity = op * (1 - frac)
       } else {
-        orb.visible = false
+        waferOrb.visible = false
       }
       this.lastTemp = temp
     },

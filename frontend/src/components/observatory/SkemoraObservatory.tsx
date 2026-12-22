@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useTheme } from '../../theme'
 import { searchModels } from '../../shared/api/api'
 import {
@@ -50,6 +50,7 @@ import {
   type ProbeTab,
 } from './observatoryData'
 import { BF16BitExplorer, JargonTerm } from './ObservatoryUI'
+import { AnimatedChapterCard, AnimatedCounter, SpringSegmentedTabs } from './AnimatedChapterCard'
 import '../../styles/observatory.css'
 
 const AtlasObservatoryCanvas = lazy(() => import('./AtlasObservatoryCanvas'))
@@ -133,6 +134,8 @@ export default function SkemoraObservatory({
   const [loopRunning, setLoopRunning] = useState(false)
   const [loopTokens, setLoopTokens] = useState<string[]>([])
   const [loopPulse, setLoopPulse] = useState(0)
+  const [activeDotIdx, setActiveDotIdx] = useState(2)
+  const [sumLanded, setSumLanded] = useState(false)
   const [hoverBlock, setHoverBlock] = useState<HoverBlockInfo | null>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
   const loopTimerRef = useRef<number | null>(null)
@@ -500,8 +503,9 @@ export default function SkemoraObservatory({
     ],
   )
 
-  const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.025) / 0.055))
+  const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.015) / 0.055))
   const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.876) / 0.022))
+  const numbersLocal = Math.max(0, Math.min(1, (progress - 0.09) / 0.10))
   const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
   const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
   const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
@@ -519,39 +523,42 @@ export default function SkemoraObservatory({
     switch (activeActIdx) {
       case 1:
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-1">
-            <span className="obs-card-kicker">01 · What Is Inside?</span>
-            <h2 id="ch-title-1">Not <code>if / else</code> code. <em className="obs-italic">Just numbers.</em></h2>
-            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Chapter 1 explanation view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={ch1Tab === 'myth'}
-                className={ch1Tab === 'myth' ? 'is-active' : ''}
-                onClick={() => { setCh1Tab('myth') }}
-              >
-                The Myth
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={ch1Tab === 'learned'}
-                className={ch1Tab === 'learned' ? 'is-active' : ''}
-                onClick={() => { setCh1Tab('learned'); setBackpropTrigger(v => v + 1) }}
-              >
-                How It Learned
-              </button>
-            </div>
+          <AnimatedChapterCard
+            accent="weight"
+            kicker="01 · What Is Inside?"
+            titleId="ch-title-1"
+            titleLead={<>Not <code>if / else</code> code.</>}
+            titleItalic="Just numbers."
+            reducedMotion={reducedMotion}
+          >
+            <SpringSegmentedTabs
+              layoutId="ch1-tab-pill"
+              ariaLabel="Chapter 1 explanation view"
+              value={ch1Tab}
+              onChange={tab => {
+                setCh1Tab(tab)
+                if (tab === 'learned') setBackpropTrigger(v => v + 1)
+              }}
+              items={[
+                { id: 'myth', label: 'The Myth' },
+                { id: 'learned', label: 'How It Learned' },
+              ]}
+            />
             {ch1Tab === 'myth' ? (
               <>
                 <p>
                   Nobody wrote rules for every question you could ask. Inside the model are zero Python branches—just <strong>596 million learned decimal numbers</strong> packed into <JargonTerm term="Tensor">tensor</JargonTerm> blocks.
                 </p>
-                <pre className="obs-code-sample" aria-label="Rule-based code replaced by weights">
+                <motion.pre
+                  className="obs-code-sample"
+                  aria-label="Rule-based code replaced by weights"
+                  animate={{ opacity: numbersLocal > 0.65 ? 0.38 : 1 }}
+                  transition={{ duration: 0.25 }}
+                >
                   <span className="is-kw">if</span> prompt == <span className="is-str">&quot;capital of France&quot;</span>:{'\n'}
                   {'    '}<span className="is-kw">return</span> <span className="is-str">&quot;Paris&quot;</span>{'\n'}
-                  <span className="is-kw">elif</span> ... <span className="is-cmt">// would need endless rules</span>
-                </pre>
+                  <span className="is-kw">elif</span> ... <span className="is-cmt">// {numbersLocal > 0.65 ? '0 rules found → folded into weights' : 'would need endless rules'}</span>
+                </motion.pre>
               </>
             ) : (
               <>
@@ -569,7 +576,7 @@ export default function SkemoraObservatory({
             )}
             <div className="obs-stat-pair">
               <div className="obs-stat-tile">
-                <strong>596.05M</strong>
+                <strong><AnimatedCounter target={596049920} reducedMotion={reducedMotion} /></strong>
                 <small>unique decimal dials</small>
               </div>
               <div className="obs-stat-tile">
@@ -577,33 +584,31 @@ export default function SkemoraObservatory({
                 <small>repeating weight blocks</small>
               </div>
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
-      case 2:
+      case 2: {
+        const dotI = activeDotIdx >= 0 && activeDotIdx <= 5 ? activeDotIdx : 2
+        const dotX = DEMO_INPUT_VEC[dotI]
+        const dotW = matrixDemo.activeRow[dotI]
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-2">
-            <span className="obs-card-kicker">02 · Inside One Block</span>
-            <h2 id="ch-title-2">Multiply, add, and <em className="obs-italic">move on.</em></h2>
-            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Chapter 2 matrix view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={ch2Tab === 'multiply'}
-                className={ch2Tab === 'multiply' ? 'is-active' : ''}
-                onClick={() => { setCh2Tab('multiply') }}
-              >
-                Multiply &amp; Add
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={ch2Tab === 'bits'}
-                className={ch2Tab === 'bits' ? 'is-active' : ''}
-                onClick={() => { setCh2Tab('bits') }}
-              >
-                Inside 1 Number (16 Bits)
-              </button>
-            </div>
+          <AnimatedChapterCard
+            accent="weight"
+            kicker="02 · Inside One Block"
+            titleId="ch-title-2"
+            titleLead="Multiply, add, and"
+            titleItalic="move on."
+            reducedMotion={reducedMotion}
+          >
+            <SpringSegmentedTabs
+              layoutId="ch2-tab-pill"
+              ariaLabel="Chapter 2 matrix view"
+              value={ch2Tab}
+              onChange={setCh2Tab}
+              items={[
+                { id: 'multiply', label: 'Multiply & Add' },
+                { id: 'bits', label: 'Inside 1 Number (16 Bits)' },
+              ]}
+            />
             <div className="obs-temp-row">
               <label htmlFor="obs-weight-dial">
                 Turn a weight dial <code>w = {fmtSigned(matrixDemo.dialVal)}</code>
@@ -625,8 +630,10 @@ export default function SkemoraObservatory({
                 <p>
                   Each cell on this zoomed-in slab holds one learned number. Incoming word values take a <JargonTerm term="Dot Product">dot product</JargonTerm> across a row into one signal.
                 </p>
-                <div className="obs-dial-equation">
-                  <span>x[{DEMO_INPUT_VEC[2].toFixed(2)}] × w[{fmtSigned(matrixDemo.dialVal)}] = {fmtSigned(matrixDemo.dialProduct)}</span>
+                <div className={`obs-dial-equation${sumLanded ? ' is-sum-hit' : ''}`}>
+                  <span className={`obs-dial-term${activeDotIdx >= 0 ? ' is-lit' : ''}`}>
+                    x[{dotI}]({dotX.toFixed(2)}) × w[1,{dotI}]({fmtSigned(dotW)}) = {fmtSigned(dotX * dotW)}
+                  </span>
                   <span className="obs-dial-out">sum → {fmtSigned(matrixDemo.output)}</span>
                 </div>
                 <span className="obs-micro-note">
@@ -641,13 +648,19 @@ export default function SkemoraObservatory({
                 </p>
               </>
             )}
-          </article>
+          </AnimatedChapterCard>
         )
+      }
       case 3:
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-3">
-            <span className="obs-card-kicker">03 · Words Become Coordinates</span>
-            <h2 id="ch-title-3">AI reads <em className="obs-italic">coordinates.</em></h2>
+          <AnimatedChapterCard
+            accent="act"
+            kicker="03 · Words Become Coordinates"
+            titleId="ch-title-3"
+            titleLead="AI reads"
+            titleItalic="coordinates."
+            reducedMotion={reducedMotion}
+          >
             <p>
               Your sentence splits into <JargonTerm term="Token">tokens</JargonTerm>. Each looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
             </p>
@@ -695,62 +708,79 @@ export default function SkemoraObservatory({
               </div>
               <div className="obs-spark-bars">
                 {embedBars.map((v, i) => (
-                  <span
+                  <motion.span
                     key={i}
                     className={v >= 0 ? 'is-pos' : 'is-neg'}
-                    style={{ height: `${Math.round(Math.abs(v) * 100)}%` }}
+                    animate={{ height: `${Math.round(Math.abs(v) * 100)}%` }}
+                    transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 28 }}
                   />
                 ))}
               </div>
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
       case 4:
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-4">
-            <span className="obs-card-kicker">04 · Balance &amp; Memory Highway</span>
-            <h2 id="ch-title-4">Keep every signal <em className="obs-italic">balanced.</em></h2>
+          <AnimatedChapterCard
+            accent="agg"
+            kicker="04 · Balance & Memory Highway"
+            titleId="ch-title-4"
+            titleLead="Keep every signal"
+            titleItalic="balanced."
+            reducedMotion={reducedMotion}
+          >
             <p>
-              Before each step, an amber volume leveler (<JargonTerm term="RMSNorm">RMSNorm</JargonTerm>) calms wild number spikes, while a clean cyan bypass lane carries an untouched copy right past so earlier context is never lost.
+              Before each step, an amber volume leveler (<JargonTerm term="RMSNorm">RMSNorm</JargonTerm>) calms wild number spikes, while a clean cyan bypass rail carries an untouched copy right past so earlier context is never lost.
             </p>
             <div className="obs-mini-viz" aria-label="Scroll-synced RMSNorm leveling indicator">
               <div className="obs-mini-head">
                 <span>Signal balance · <code>input_layernorm.weight</code></span>
-                <span>RMS: {(1 + (1 - normLocal) * 2.1).toFixed(2)} → 1.00</span>
+                <span className="obs-tabular">RMS: {(1 + (1 - normLocal) * 1.42).toFixed(2)} → 1.00</span>
               </div>
               <div className="obs-norm-eq">
                 {[0.95, 0.24, 1.0, 0.30, 0.86, 0.18, 0.78, 0.42].map((spiky, i) => {
                   const h = spiky + (0.52 - spiky) * normLocal
                   return (
-                    <span
+                    <motion.span
                       key={i}
-                      style={{
+                      animate={{
                         height: `${Math.round(h * 100)}%`,
-                        background: normLocal > 0.6 ? 'var(--tensor-act)' : 'var(--tensor-agg)',
+                        backgroundColor: normLocal > 0.55 ? 'var(--tensor-act)' : 'var(--tensor-agg)',
                       }}
+                      transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
                     />
                   )
                 })}
               </div>
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
       case 5:
         return (
-          <article className="obs-card obs-card-wide obs-panel" aria-labelledby="ch-title-5">
-            <span className="obs-card-kicker">05 · How Words Compare Notes</span>
-            <h2 id="ch-title-5">Every word looks back—<em className="obs-italic">never ahead.</em></h2>
+          <AnimatedChapterCard
+            accent="agg"
+            kicker="05 · How Words Compare Notes"
+            titleId="ch-title-5"
+            titleLead="Every word looks back—"
+            titleItalic="never ahead."
+            wide
+            reducedMotion={reducedMotion}
+          >
             <p>
-              Tokens ask a <strong>Query</strong>, advertise a <strong>Key</strong>, and pass a <strong>Value</strong>—rotated by amber <JargonTerm term="RoPE">RoPE</JargonTerm> rings across <strong>16 parallel eyes</strong>.
+              Tokens ask a <strong>Query</strong>, advertise a <strong>Key</strong>, and pass a <strong>Value</strong>—rotated by a subtle amber <JargonTerm term="RoPE">RoPE</JargonTerm> ring across <strong>16 parallel eyes</strong>.
             </p>
 
-            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Attention mask mode">
-              {(['causal', 'bidirectional', 'sliding'] as MaskMode[]).map(m => (
-                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => { setMaskMode(m) }}>
-                  {m === 'causal' ? 'Causal' : m === 'bidirectional' ? 'Bidirectional' : 'Sliding (w=3)'}
-                </button>
-              ))}
-            </div>
+            <SpringSegmentedTabs
+              layoutId="ch5-mask-pill"
+              ariaLabel="Attention mask mode"
+              value={maskMode}
+              onChange={setMaskMode}
+              items={[
+                { id: 'causal', label: 'Causal' },
+                { id: 'bidirectional', label: 'Bidirectional' },
+                { id: 'sliding', label: 'Sliding (w=3)' },
+              ]}
+            />
 
             <div className="obs-curiosity-row" role="tablist" aria-label="Attention head specialization">
               {(Object.keys(ATTENTION_HEAD_PROFILES) as AttentionHeadId[]).map(hId => (
@@ -847,45 +877,42 @@ export default function SkemoraObservatory({
                 </div>
               )}
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
-      case 6:
+      case 6: {
+        const ch6Mode = showAblationPanel ? 'ablate' : ffnMode
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-6">
-            <span className="obs-card-kicker">06 · Thinking Room &amp; All 28 Layers</span>
-            <h2 id="ch-title-6">Think wide—then repeat <em className="obs-italic">28 times.</em></h2>
+          <AnimatedChapterCard
+            accent="adapter"
+            kicker="06 · Thinking Room & All 28 Layers"
+            titleId="ch-title-6"
+            titleLead="Think wide—then repeat"
+            titleItalic="28 times."
+            reducedMotion={reducedMotion}
+          >
             <p>
               Each layer widens signals <strong>3×</strong> inside a <JargonTerm term="SwiGLU">SwiGLU</JargonTerm> room (or routes to <JargonTerm term="MoE">MoE</JargonTerm> specialists), repeating across all 28 floors.
             </p>
-            <div className="obs-seg obs-seg-compact" role="tablist" aria-label="FFN architecture mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!showAblationPanel && ffnMode === 'dense'}
-                className={!showAblationPanel && ffnMode === 'dense' ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('dense') }}
-              >
-                Dense FFN
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!showAblationPanel && ffnMode === 'moe'}
-                className={!showAblationPanel && ffnMode === 'moe' ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('moe') }}
-              >
-                Sparse MoE
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={showAblationPanel}
-                className={showAblationPanel ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(true); setAblation(prev => prev ?? 'one_weight') }}
-              >
-                Break a Layer
-              </button>
-            </div>
+            <SpringSegmentedTabs
+              layoutId="ch6-mode-pill"
+              ariaLabel="FFN architecture mode"
+              value={ch6Mode}
+              onChange={m => {
+                if (m === 'ablate') {
+                  setShowAblationPanel(true)
+                  setAblation(prev => prev ?? 'one_weight')
+                } else {
+                  setShowAblationPanel(false)
+                  setAblation(null)
+                  setFfnMode(m as FfnMode)
+                }
+              }}
+              items={[
+                { id: 'dense', label: 'Dense FFN' },
+                { id: 'moe', label: 'Sparse MoE' },
+                { id: 'ablate', label: 'Break a Layer' },
+              ]}
+            />
 
             {showAblationPanel ? (
               <div className="obs-ablation-box">
@@ -908,9 +935,13 @@ export default function SkemoraObservatory({
                         <div key={b.token} className="obs-logit-row">
                           <span className="obs-logit-tok">{b.token}</span>
                           <div className="obs-logit-track">
-                            <div className={`obs-logit-fill is-${b.role}`} style={{ width: `${b.pct}%` }} />
+                            <motion.div
+                              className={`obs-logit-fill is-${b.role}`}
+                              animate={{ width: `${b.pct}%` }}
+                              transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 28 }}
+                            />
                           </div>
-                          <code>{b.pct.toFixed(1)}%</code>
+                          <code className="obs-tabular">{b.pct.toFixed(1)}%</code>
                         </div>
                       ))}
                     </div>
@@ -963,7 +994,7 @@ export default function SkemoraObservatory({
             <div className="obs-mini-viz" aria-label="28-layer scroll cascade progress">
               <div className="obs-mini-head">
                 <span>Layer wave · {ffnMode === 'moe' ? 'MoE routed' : `SiLU x = ${(-2.5 + ffnLocal * 5.0).toFixed(1)}`}</span>
-                <span>L{String(activeCascadeLayer).padStart(2, '0')} / L27</span>
+                <span className="obs-tabular">L{String(activeCascadeLayer).padStart(2, '0')} / L27</span>
               </div>
               <div className="obs-layer-strip">
                 {Array.from({ length: 28 }, (_, li) => (
@@ -974,18 +1005,24 @@ export default function SkemoraObservatory({
                 ))}
               </div>
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
+      }
       case 7:
         return (
-          <article className="obs-card obs-panel" aria-labelledby="ch-title-7">
-            <span className="obs-card-kicker">07 · The Next-Word Guess</span>
-            <h2 id="ch-title-7">151,936 candidates. <em className="obs-italic">One winner.</em></h2>
+          <AnimatedChapterCard
+            accent="adapter"
+            kicker="07 · The Next-Word Guess"
+            titleId="ch-title-7"
+            titleLead="151,936 candidates."
+            titleItalic="One winner."
+            reducedMotion={reducedMotion}
+          >
             <p>
               At layer 28, <JargonTerm term="Softmax">Softmax</JargonTerm> scores every dictionary token. Drag <JargonTerm term="Temperature">Temperature</JargonTerm> low for safe picks, or high for creative surprises.
             </p>
             <div className="obs-temp-row">
-              <label htmlFor="obs-temp-slider">Temperature / Creativity <code>T = {temperature.toFixed(2)}</code></label>
+              <label htmlFor="obs-temp-slider">Temperature / Creativity <code className="obs-tabular">T = {temperature.toFixed(2)}</code></label>
               <input
                 id="obs-temp-slider"
                 type="range"
@@ -1001,9 +1038,13 @@ export default function SkemoraObservatory({
                 <div key={item.token} className="obs-logit-row" role="listitem">
                   <span className="obs-logit-tok">{item.token}</span>
                   <div className="obs-logit-track">
-                    <div className={`obs-logit-fill is-${item.role}`} style={{ width: `${item.pct}%` }} />
+                    <motion.div
+                      className={`obs-logit-fill is-${item.role}`}
+                      animate={{ width: `${item.pct}%` }}
+                      transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 28 }}
+                    />
                   </div>
-                  <code>{item.pct.toFixed(1)}%</code>
+                  <code className="obs-tabular">{item.pct.toFixed(1)}%</code>
                 </div>
               ))}
             </div>
@@ -1026,7 +1067,7 @@ export default function SkemoraObservatory({
                 Pick one word, glue it to the end, and run the whole machine again.
               </span>
             </div>
-          </article>
+          </AnimatedChapterCard>
         )
       default:
         return null
@@ -1066,6 +1107,10 @@ export default function SkemoraObservatory({
             progressRef={progressRef}
             state={observatoryState}
             onHoverBlock={setHoverBlock}
+            onActiveDotChange={(di, landed) => {
+              setActiveDotIdx(di)
+              setSumLanded(landed)
+            }}
             onClickBlock={info => {
               if (info.openBits) {
                 setCh2Tab('bits')
@@ -1127,23 +1172,20 @@ export default function SkemoraObservatory({
       {/* Seamless left reading-lane protection scrim (keeps right 44%-100% completely unobstructed) */}
       <div className="obs-left-scrim" aria-hidden="true" />
 
-      {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (Cross-fade overlay: ZERO blank-left frames!) */}
+      {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (Single keyed card — ZERO zombie exiting DOM nodes!) */}
       <div className={`obs-pinned-cards${showPinnedCard ? ' is-visible' : ''}`}>
         <div className="obs-pinned-slot">
-          <AnimatePresence initial={false}>
-            {showPinnedCard && (
-              <motion.div
-                key={`pinned-act-${activeActIdx}`}
-                className="obs-pinned-card-wrap"
-                initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {renderPinnedChapterCard()}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {showPinnedCard && (
+            <motion.div
+              key={`pinned-act-${activeActIdx}`}
+              className="obs-pinned-card-wrap"
+              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {renderPinnedChapterCard()}
+            </motion.div>
+          )}
         </div>
       </div>
 
@@ -1183,7 +1225,7 @@ export default function SkemoraObservatory({
           }}
           className="obs-act obs-act-hero"
         >
-          <div className="obs-hero-col" style={{ opacity: heroFade, transform: `translateY(${Math.round((1 - heroFade) * -18)}px)` }}>
+          <div className="obs-hero-col" style={{ opacity: heroFade, transform: `translateY(${Math.round((1 - heroFade) * -10)}px)` }}>
             <h1 className="obs-display-h1">
               What lives inside an <em className="obs-italic">AI model?</em>
             </h1>

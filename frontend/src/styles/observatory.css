@@ -542,12 +542,14 @@
 
 .obs-act-hero {
   min-height: calc(100svh - 56px);
-  padding-top: 76px;
-  padding-bottom: 44px;
+  padding-top: 56px;
+  padding-bottom: 36px;
 }
 
-/* Editorial Hero Column (Left, uncropped live 3D spire on right!) */
+/* Editorial Hero Column (Left, uncropped live 3D spire on right — sticky keeps zero navbar slicing!) */
 .obs-hero-col {
+  position: sticky;
+  top: 84px;
   pointer-events: auto;
   max-width: 560px;
   display: flex;
@@ -903,11 +905,118 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--surface-0);
-  padding: 12px;
+  padding: 12px 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow: visible;
+}
+
+/* ---- AnimatedChapterCard & Spring Pill Glider ---- */
+.obs-anim-card {
+  position: relative;
+  overflow: visible;
+  --card-accent: var(--accent-tungsten);
+}
+.obs-card-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.obs-card-accent-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--card-accent);
+  transform-origin: top center;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--card-accent) 45%, transparent);
+  pointer-events: none;
+}
+.obs-card-sheen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 48%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--card-accent), transparent);
+  pointer-events: none;
+}
+.obs-kicker-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--card-accent);
+}
+.obs-kicker-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--card-accent);
+  box-shadow: 0 0 8px var(--card-accent);
+  animation: obsDotPulse 2.4s ease-in-out infinite;
+}
+@keyframes obsDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.obs-masked-h2 {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.obs-mask-line {
+  display: block;
+  overflow: hidden;
+}
+.obs-mask-inner {
+  display: inline-block;
+}
+.obs-italic-glow {
+  color: var(--ink-display);
+}
+.obs-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.obs-seg-spring button {
+  position: relative;
+  z-index: 1;
+  transition: color 180ms ease;
+}
+.obs-seg-spring button.is-active {
+  background: transparent;
+}
+.obs-seg-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xs);
+  background: var(--accent-cta);
+  z-index: -1;
+}
+.obs-seg-lbl {
+  position: relative;
+  z-index: 1;
+}
+.obs-tabular {
+  font-variant-numeric: tabular-nums;
+}
+.obs-dial-equation {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.obs-dial-equation.is-sum-hit {
+  border-color: var(--tensor-act);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tensor-act) 40%, transparent);
+}
+.obs-dial-term.is-lit {
+  color: var(--ink-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .obs-kicker-dot { animation: none; }
 }
 .obs-probe-head {
   display: flex;
