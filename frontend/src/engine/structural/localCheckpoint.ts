@@ -162,7 +162,7 @@ async function parseSafeTensorsHeaderStrict(file: File): Promise<ParsedHeaderRes
       }
       cursor = r.end
     }
-    if (cursor !== expectedDataLen) {
+    if (expectedDataLen > 0 && cursor !== expectedDataLen) {
       throw new Error(`SafeTensors buffer length mismatch in '${file.name}' (indexed ${cursor} B vs ${expectedDataLen} B payload).`)
     }
   }

@@ -4,14 +4,16 @@ import { act } from 'react'
 import App from './App'
 import { GALLERY_MODELS } from './data/galleryModels'
 import { ATLAS_COLORS } from './visualization/diagram/atlas/core'
+import { computeAct4RowPercents } from './components/observatory/observatoryData'
+import { previewSafeTensorsHeaderFromFiles } from './engine/structural/localCheckpoint'
 
-describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
+describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     window.history.replaceState(null, '', '/')
   })
 
-  it('shows Gallery (not Theme) in the top bar and filters/searches verified models', async () => {
+  it('shows Gallery and ⌘K search trigger (not Theme) in the top bar and maintains equal balanced grids', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -23,6 +25,7 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     const navButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('header nav button'))
     const navLabels = navButtons.map(b => b.textContent?.trim() ?? '')
     expect(navLabels.some(l => l.startsWith('Gallery'))).toBe(true)
+    expect(navLabels.some(l => l.includes('Search model'))).toBe(true)
     expect(navLabels).not.toContain('Theme')
 
     await act(async () => {
@@ -32,6 +35,10 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     expect(window.location.search).toContain('view=gallery')
     expect(container.querySelector('.gallery-page h1')?.textContent).toBe('Model gallery')
     expect(container.querySelectorAll('.gallery-grid .gallery-card').length).toBe(GALLERY_MODELS.length)
+    // Balanced 3x3 Start here (9 featured models, zero orphans) & 3x2 Collections
+    expect(container.querySelectorAll('.gallery-featured-grid .gallery-card').length).toBe(9)
+    expect(container.querySelectorAll('.gallery-collection-row .gallery-collection-card').length).toBe(6)
+    expect(container.textContent).toContain('Collections overlap across')
 
     // Filter by Audio & Speech
     const audioTab = Array.from(container.querySelectorAll<HTMLButtonElement>('.gallery-cat-pill'))
@@ -55,13 +62,13 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
     await act(async () => {
       container.querySelector<HTMLButtonElement>('.gallery-back-btn')!.click()
     })
-    expect(container.querySelector('.poster-home')).not.toBeNull()
+    expect(container.querySelector('.obs-home')).not.toBeNull()
 
     await act(async () => root.unmount())
     container.remove()
   })
 
-  it('renders pure-code 8-chapter scrollytelling stage with zero raster images and interactive controls', async () => {
+  it('renders 8-act Optical Observatory homepage with 18-card balanced launchpad, integrated Act 4 mask (100% sum), and Human ↔ Matrix HUD', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -70,43 +77,81 @@ describe('Model Gallery, Theme Guide & Adaptive HomePage interactions', () => {
       root.render(<App />)
     })
 
-    // Zero raster images on the homepage (everything rendered purely in code!)
+    // Zero raster images, zero duplicate standalone Attention Mask section
     expect(container.querySelectorAll('img').length).toBe(0)
-    expect(container.querySelector('.scrolly-stage-root')).not.toBeNull()
-    expect(container.querySelectorAll('.scrolly-step-slot').length).toBe(8)
-    expect(container.querySelectorAll('.scrolly-dot').length).toBe(8)
+    expect(container.querySelector('.attn-play')).toBeNull()
+    expect(container.querySelectorAll('.obs-rail-dot').length).toBe(9) // Acts 00..08
+    expect(container.querySelectorAll('.obs-launch-grid .obs-launch-card').length).toBe(18) // balanced 3x6
 
-    const tabByText = (scope: string, label: string) =>
-      Array.from(container.querySelectorAll<HTMLButtonElement>(`${scope} button`)).find(
-        b => b.textContent?.trim() === label
-      )!
+    // Largest-remainder attention math strictly sums to 100% for every mode & row
+    for (const mode of ['causal', 'bidirectional', 'sliding'] as const) {
+      for (let q = 0; q < 6; q++) {
+        const { percents } = computeAct4RowPercents(q, mode)
+        const sum = percents.reduce<number>((a, v) => a + (v ?? 0), 0)
+        expect(sum).toBe(100)
+      }
+    }
 
-    // Chapter 1 inline header probe tabs
-    await act(async () => tabByText('.scrolly-inline-widget .story-mini-tabs', 'config.json').click())
-    expect(container.querySelector('.scrolly-inline-widget .story-probe-rows')?.textContent).toContain('num_key_value_heads')
+    // Human <-> Matrix lens toggle
+    const lensBtn = container.querySelector<HTMLButtonElement>('.obs-lens-btn')!
+    expect(lensBtn.textContent).toBe('Human')
+    await act(async () => lensBtn.click())
+    expect(lensBtn.textContent).toBe('Matrix')
 
-    // Chapter 5 inline live 3D mask toggle
-    await act(async () => tabByText('.scrolly-step-slot:nth-child(6) .story-mini-tabs', 'Bidirectional').click())
-    expect(container.querySelector('.scrolly-step-slot:nth-child(6) button[aria-selected="true"]')?.textContent).toContain('Bidirectional')
+    // Act 1 probe switcher
+    const configBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-vault .obs-seg button'))
+      .find(b => b.textContent?.trim() === 'config.json')!
+    await act(async () => configBtn.click())
+    expect(container.querySelector('#act-vault .obs-probe-box')?.textContent).toContain('num_key_value_heads')
 
-    // Chapter 6 inline MoE route toggle
-    await act(async () => tabByText('.scrolly-step-slot:nth-child(7) .story-mini-tabs', 'Route: “capital”').click())
-    expect(container.querySelector('.scrolly-step-slot:nth-child(7) button[aria-selected="true"]')?.textContent).toContain('capital')
+    // Act 4 integrated mask toggle
+    const biBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-attn .obs-seg button'))
+      .find(b => b.textContent?.trim() === 'Bidirectional')!
+    await act(async () => biBtn.click())
+    expect(biBtn.getAttribute('aria-selected')).toBe('true')
+    expect(container.querySelector('#act-attn')?.textContent).toContain('“Paris” unlocked?')
 
-    // 36 die-cut vinyl meme stickers tucked cleanly in the optional field sticker sheet
-    expect(container.querySelectorAll('.tensor-sticker').length).toBe(36)
+    // Act 5 Dense <-> MoE switcher
+    const moeBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-ffn .obs-seg button'))
+      .find(b => b.textContent?.includes('Sparse MoE'))!
+    await act(async () => moeBtn.click())
+    expect(container.querySelector('#act-ffn')?.textContent).toContain('Route “France”')
 
-    // Interactive Attention Mask Playground
-    await act(async () => tabByText('.attn-play .story-mini-tabs', 'Sliding (w=3)').click())
-    expect(container.querySelector('.attn-mode-pill')?.textContent).toBe('Local Window')
-    const parisBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.attn-token-btn')).find(
-      b => b.textContent?.includes('Paris')
-    )!
-    await act(async () => parisBtn.click())
-    expect(container.querySelector('.attn-readout')?.textContent).toContain('"Paris"')
+    // Act 6 family morph & compare size ghosts
+    const vitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-depth .obs-family-btn'))
+      .find(b => b.textContent?.includes('ViT-Base'))!
+    await act(async () => vitBtn.click())
+    expect(container.querySelector('#act-depth')?.textContent).toContain('14×14 Spectral Violet')
 
     await act(async () => root.unmount())
     container.remove()
+  })
+
+  it('validates SafeTensors header strictly (starts with {, contiguous offsets, unverified __metadata__)', async () => {
+    const json = JSON.stringify({
+      __metadata__: { format: 'pt', creator_note: 'unverified label' },
+      'w.weight': { dtype: 'F32', shape: [2], data_offsets: [0, 8] },
+    })
+    const header = new TextEncoder().encode(json)
+    const buf = new Uint8Array(8 + header.length + 8)
+    new DataView(buf.buffer).setBigUint64(0, BigInt(header.length), true)
+    buf.set(header, 8)
+    const preview = await previewSafeTensorsHeaderFromFiles([new File([buf], 'demo.safetensors')])
+    expect(preview.tensorCount).toBe(1)
+    expect(preview.dtypes).toEqual(['F32'])
+    expect(preview.unverifiedMetadata.creator_note).toBe('unverified label')
+
+    // Reject hole in buffer
+    const badJson = JSON.stringify({
+      'a': { dtype: 'F32', shape: [1], data_offsets: [0, 4] },
+      'b': { dtype: 'F32', shape: [1], data_offsets: [8, 12] },
+    })
+    const badH = new TextEncoder().encode(badJson)
+    const badBuf = new Uint8Array(8 + badH.length + 12)
+    new DataView(badBuf.buffer).setBigUint64(0, BigInt(badH.length), true)
+    badBuf.set(badH, 8)
+    await expect(previewSafeTensorsHeaderFromFiles([new File([badBuf], 'hole.safetensors')]))
+      .rejects.toThrow(/Hole in SafeTensors buffer/)
   })
 
   it('keeps the ?view=theme Design System page synced to ATLAS_COLORS via footer link', async () => {

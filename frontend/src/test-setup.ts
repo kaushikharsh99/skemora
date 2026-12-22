@@ -1,4 +1,18 @@
 // jsdom polyfill for IntersectionObserver so framer-motion whileInView runs cleanly in unit tests.
+if (typeof globalThis.window !== 'undefined' && typeof globalThis.window.matchMedia !== 'function') {
+  globalThis.window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList
+}
+
 if (typeof globalThis.IntersectionObserver === 'undefined') {
   class MockIntersectionObserver implements IntersectionObserver {
     readonly root = null

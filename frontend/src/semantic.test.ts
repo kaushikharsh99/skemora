@@ -563,7 +563,7 @@ describe('Accuracy Fixes: SafeTensors Annotation, Provenance, Tied Head, QK-Norm
     expect(p1ExportSvg).toContain('MoE Gating Router')
     expect(p1ExportSvg).toContain('+ 1 Shared Expert (Always Active)')
     // Router fill must NOT be #ffffff in non-interactive stylesheet
-    expect(p1ExportSvg).toContain('.router { fill: #5e5e5e;')
+    expect(p1ExportSvg).toContain('.router { fill: #5E6574;')
 
     // Preset 2, 3, Focus on MLA
     for (const preset of [2, 3] as const) {

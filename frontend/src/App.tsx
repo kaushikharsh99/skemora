@@ -63,6 +63,57 @@ export default function App() {
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<{ model: string | null; view: AppView }>(parseRouteFromLocation)
   const { model, view } = route
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [cmdQuery, setCmdQuery] = useState('')
+  const [cmdResults, setCmdResults] = useState<Array<{ id: string; label: string; org?: string }>>([])
+  const cmdInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen(v => !v)
+      } else if (e.key === 'Escape' && cmdOpen) {
+        setCmdOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [cmdOpen])
+
+  useEffect(() => {
+    if (!cmdOpen) return
+    const timer = window.setTimeout(() => cmdInputRef.current?.focus(), 20)
+    const trimmed = cmdQuery.trim().toLowerCase()
+    if (!trimmed) {
+      setCmdResults(GALLERY_MODELS.slice(0, 10).map(m => ({ id: m.id, label: m.name, org: m.org })))
+      return () => window.clearTimeout(timer)
+    }
+    const localHits = GALLERY_MODELS
+      .filter(m => m.id.toLowerCase().includes(trimmed) || m.name.toLowerCase().includes(trimmed) || m.mechanism.toLowerCase().includes(trimmed))
+      .slice(0, 8)
+      .map(m => ({ id: m.id, label: m.name, org: m.org }))
+    setCmdResults(localHits)
+    if (isFullHfUrl(cmdQuery)) return () => window.clearTimeout(timer)
+    const ctrl = new AbortController()
+    const deb = window.setTimeout(() => {
+      searchModels(cmdQuery.trim(), ctrl.signal)
+        .then(res => {
+          if (ctrl.signal.aborted) return
+          const merged = [...localHits]
+          for (const s of res) {
+            if (!merged.some(m => m.id === s.id)) merged.push({ id: s.id, label: s.id, org: s.author })
+          }
+          setCmdResults(merged.slice(0, 10))
+        })
+        .catch(() => {})
+    }, 240)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(deb)
+      ctrl.abort()
+    }
+  }, [cmdOpen, cmdQuery])
 
   useEffect(() => {
     const onPop = () => setRoute(parseRouteFromLocation())
@@ -131,6 +182,16 @@ export default function App() {
         <nav className="nav-links">
           <button
             type="button"
+            className="cmdk-trigger"
+            aria-label="Search models (Command K)"
+            onClick={() => setCmdOpen(true)}
+          >
+            <SearchIcon size={13} />
+            <span>Search model</span>
+            <kbd className="cmdk-kbd">⌘K</kbd>
+          </button>
+          <button
+            type="button"
             className={`nav-link-btn nav-gallery-pill${!model && view === 'gallery' ? ' is-active' : ''}`}
             onClick={() => openView('gallery')}
           >
@@ -172,6 +233,64 @@ export default function App() {
           cleanModelId={cleanModelId}
           isFullHfUrl={isFullHfUrl}
         />
+      )}
+
+      {cmdOpen && (
+        <div
+          className="cmdk-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick model launcher"
+          onClick={e => {
+            if (e.target === e.currentTarget) setCmdOpen(false)
+          }}
+        >
+          <div className="cmdk-modal">
+            <form
+              className="cmdk-input-row"
+              onSubmit={e => {
+                e.preventDefault()
+                const cleaned = cleanModelId(cmdQuery) ?? cmdResults[0]?.id ?? null
+                if (cleaned) {
+                  setCmdOpen(false)
+                  setCmdQuery('')
+                  selectModel(cleaned)
+                }
+              }}
+            >
+              <SearchIcon size={15} />
+              <input
+                ref={cmdInputRef}
+                type="search"
+                aria-label="Jump to Hugging Face model"
+                placeholder="Search curated models or paste org/model…"
+                value={cmdQuery}
+                onChange={e => setCmdQuery(e.target.value)}
+              />
+              <button type="button" className="obs-search-clear" aria-label="Close command palette" onClick={() => setCmdOpen(false)}>
+                <CloseIcon size={14} />
+              </button>
+            </form>
+            <ul className="cmdk-list" role="listbox" aria-label="Command palette results">
+              {cmdResults.map(item => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="cmdk-item"
+                    onClick={() => {
+                      setCmdOpen(false)
+                      setCmdQuery('')
+                      selectModel(item.id)
+                    }}
+                  >
+                    <strong>{item.label}</strong>
+                    <code>{item.id}</code>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
     </MotionConfig>
