@@ -68,7 +68,7 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     container.remove()
   })
 
-  it('renders 8-act Optical Observatory homepage with 18-card balanced launchpad, integrated Act 4 mask (100% sum), and Human ↔ Matrix HUD', async () => {
+  it('renders clean 8-act Atlas homepage with 18-card launchpad, integrated Act 4 mask (100% sum), and zero clutter panels', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -77,10 +77,15 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
       root.render(<App />)
     })
 
-    // Zero raster images, zero duplicate standalone Attention Mask section
+    // Zero raster images, zero duplicate standalone Attention Mask section, zero removed clutter panels
     expect(container.querySelectorAll('img').length).toBe(0)
     expect(container.querySelector('.attn-play')).toBeNull()
-    expect(container.querySelectorAll('.obs-rail-dot').length).toBe(9) // Acts 00..08
+    expect(container.querySelector('.obs-chapter-rail')).toBeNull()
+    expect(container.querySelector('.obs-telemetry-hud')).toBeNull()
+    expect(container.querySelector('.obs-field-notes')).toBeNull()
+    expect(container.textContent).not.toContain('Tensor Field Notes')
+    expect(container.textContent).not.toContain('Watch demo')
+    expect(container.textContent).not.toContain('Design system')
     expect(container.querySelectorAll('.obs-launch-grid .obs-launch-card').length).toBe(18) // balanced 3x6
 
     // Largest-remainder attention math strictly sums to 100% for every mode & row
@@ -91,12 +96,6 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
         expect(sum).toBe(100)
       }
     }
-
-    // Human <-> Matrix lens toggle
-    const lensBtn = container.querySelector<HTMLButtonElement>('.obs-lens-btn')!
-    expect(lensBtn.textContent).toBe('Human')
-    await act(async () => lensBtn.click())
-    expect(lensBtn.textContent).toBe('Matrix')
 
     // Act 1 probe switcher
     const configBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-vault .obs-seg button'))
@@ -117,11 +116,11 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     await act(async () => moeBtn.click())
     expect(container.querySelector('#act-ffn')?.textContent).toContain('Route “France”')
 
-    // Act 6 family morph & compare size ghosts
+    // Act 6 family morph switcher
     const vitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-depth .obs-family-btn'))
       .find(b => b.textContent?.includes('ViT-Base'))!
     await act(async () => vitBtn.click())
-    expect(container.querySelector('#act-depth')?.textContent).toContain('14×14 Spectral Violet')
+    expect(vitBtn.getAttribute('aria-selected')).toBe('true')
 
     await act(async () => root.unmount())
     container.remove()

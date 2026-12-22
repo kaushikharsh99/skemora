@@ -18,6 +18,7 @@ export interface ObservatoryControlState {
   moeTokenIdx: 0 | 1 | 2
   familyMorph: FamilyMorph
   compareScale: boolean
+  temperature: number
   localPreview: LocalSafeTensorsPreview | null
   reducedMotion: boolean
 }
@@ -236,12 +237,48 @@ export function computeAct4RowPercents(queryIdx: number, mode: MaskMode): {
   return { weights, percents: largestRemainderPercents(weights) }
 }
 
+export const ACT7_RAW_LOGITS = [
+  { token: 'Paris', z: 14.20, freqRank: 420, role: 'adapter' as TensorSemanticRole },
+  { token: 'a', z: 12.29, freqRank: 18, role: 'act' as TensorSemanticRole },
+  { token: 'known', z: 11.69, freqRank: 640, role: 'weight' as TensorSemanticRole },
+  { token: 'located', z: 11.51, freqRank: 1120, role: 'agg' as TensorSemanticRole },
+  { token: 'the', z: 11.28, freqRank: 12, role: 'io' as TensorSemanticRole },
+] as const
+
+export function computeSoftmaxLogits(temperature: number): Array<{ token: string; pct: number; prob: number; z: number; freqRank: number; role: TensorSemanticRole }> {
+  const T = Math.max(0.2, Math.min(2.0, temperature))
+  const scaled = ACT7_RAW_LOGITS.map(item => item.z / T)
+  const mx = Math.max(...scaled)
+  const exps = scaled.map(v => Math.exp(v - mx))
+  const sum = exps.reduce((a, b) => a + b, 0) || 1
+  return ACT7_RAW_LOGITS.map((item, i) => {
+    const prob = exps[i] / sum
+    return {
+      token: item.token,
+      prob,
+      pct: prob * 100,
+      z: item.z,
+      freqRank: item.freqRank,
+      role: item.role,
+    }
+  })
+}
+
+/** Deterministic illustrative 24-dim normalized embedding sparkline per prompt token. */
+export function tokenFingerprint(tokenIdx: number): number[] {
+  const seed = [785, 6722, 315, 9625, 374][tokenIdx] ?? 785
+  return Array.from({ length: 24 }, (_, k) => {
+    const v = Math.sin(seed * 0.017 + k * 0.87) * Math.cos(k * 0.43 + tokenIdx * 1.1)
+    return Math.max(-1, Math.min(1, v))
+  })
+}
+
 export const ACT7_LOGITS = [
-  { token: 'Paris', pct: 71.4, role: 'adapter' as TensorSemanticRole },
-  { token: 'Lyon', pct: 8.2, role: 'act' as TensorSemanticRole },
-  { token: 'Nice', pct: 4.1, role: 'weight' as TensorSemanticRole },
-  { token: 'actually', pct: 3.6, role: 'agg' as TensorSemanticRole },
-  { token: 'the', pct: 2.9, role: 'io' as TensorSemanticRole },
+  { token: 'Paris', pct: 74.0, role: 'adapter' as TensorSemanticRole },
+  { token: 'a', pct: 11.0, role: 'act' as TensorSemanticRole },
+  { token: 'known', pct: 6.0, role: 'weight' as TensorSemanticRole },
+  { token: 'located', pct: 5.0, role: 'agg' as TensorSemanticRole },
+  { token: 'the', pct: 4.0, role: 'io' as TensorSemanticRole },
 ] as const
 
 export const PROBE_TAB_DATA: Record<
