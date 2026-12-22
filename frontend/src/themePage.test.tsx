@@ -84,15 +84,9 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     expect(container.textContent).not.toContain('Tensor Field Notes')
     expect(container.textContent).not.toContain('Watch demo')
     expect(container.querySelectorAll('.obs-launch-grid .obs-launch-card').length).toBe(18) // balanced 3x6
-    expect(container.querySelectorAll('.obs-chapter-rail .obs-rail-dot').length).toBe(9) // 00..08
-    expect(container.querySelector('.obs-telemetry-hud')).not.toBeNull()
-
-    // Simple <-> Specs toggle on Telemetry HUD
-    const lensBtn = container.querySelector<HTMLButtonElement>('.obs-lens-btn')!
-    expect(lensBtn.textContent?.trim()).toBe('Simple')
-    await act(async () => lensBtn.click())
-    expect(lensBtn.textContent?.trim()).toBe('Specs')
-    expect(lensBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.obs-chapter-rail')).toBeNull()
+    expect(container.querySelector('.obs-telemetry-hud')).toBeNull()
+    expect(container.querySelector('.obs-left-scrim')).not.toBeNull()
 
     // Largest-remainder attention math strictly sums to 100% for every mode & row
     for (const mode of ['causal', 'bidirectional', 'sliding'] as const) {

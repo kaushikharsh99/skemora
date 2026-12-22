@@ -34,7 +34,6 @@ import {
   tokenFingerprint,
   type FamilyMorph,
   type FfnMode,
-  type LensMode,
   type MaskMode,
   type ObservatoryControlState,
   type ProbeTab,
@@ -98,11 +97,10 @@ export default function SkemoraObservatory({
 
   const [progress, setProgress] = useState(0)
   const [launchVisible, setLaunchVisible] = useState(false)
-  const [lensMode, setLensMode] = useState<LensMode>('human')
-  const [hudOpen, setHudOpen] = useState(false)
   const [probeTab, setProbeTab] = useState<ProbeTab>('range')
   const [weightDial, setWeightDial] = useState(0.42)
   const [hoveredTokenIdx, setHoveredTokenIdx] = useState<number | null>(null)
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState<number>(3) // "France"
   const [maskMode, setMaskMode] = useState<MaskMode>('causal')
   const [activeQueryIdx, setActiveQueryIdx] = useState(4) // "is"
   const [ffnMode, setFfnMode] = useState<FfnMode>('dense')
@@ -368,10 +366,10 @@ export default function SkemoraObservatory({
   const observatoryState: ObservatoryControlState = useMemo(
     () => ({
       theme,
-      lensMode,
+      lensMode: 'human',
       probeTab,
       weightDial,
-      hoveredTokenIdx,
+      hoveredTokenIdx: hoveredTokenIdx ?? selectedTokenIdx,
       maskMode,
       activeQueryIdx,
       ffnMode,
@@ -384,10 +382,10 @@ export default function SkemoraObservatory({
     }),
     [
       theme,
-      lensMode,
       probeTab,
       weightDial,
       hoveredTokenIdx,
+      selectedTokenIdx,
       maskMode,
       activeQueryIdx,
       ffnMode,
@@ -399,11 +397,10 @@ export default function SkemoraObservatory({
     ],
   )
 
-  const embedLocal = Math.max(0, Math.min(1, (progress - 0.33) / 0.11))
   const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
   const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
   const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
-  const activeEmbedIdx = hoveredTokenIdx !== null ? hoveredTokenIdx : Math.min(4, Math.floor(embedLocal * 5))
+  const activeEmbedIdx = hoveredTokenIdx !== null ? hoveredTokenIdx : selectedTokenIdx
   const embedBars = useMemo(() => tokenFingerprint(activeEmbedIdx), [activeEmbedIdx])
   const liveSoftmax = useMemo(() => computeSoftmaxLogits(temperature), [temperature])
   const activeCascadeLayer = Math.min(27, Math.floor(depthLocal * 27.99))
@@ -414,9 +411,7 @@ export default function SkemoraObservatory({
       case 1:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-1">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '01 · model.parameters (BF16)' : '01 · What Is Inside?'}
-            </span>
+            <span className="obs-card-kicker">01 · What Is Inside?</span>
             <h2 id="ch-title-1">Not <code>if / else</code> code. <em className="obs-italic">Just numbers.</em></h2>
             <p>
               Nobody wrote rules for every question you could ask. Inside the model are zero Python branches—just <strong>596 million learned decimal numbers</strong> packed into stacked blue blocks.
@@ -441,9 +436,7 @@ export default function SkemoraObservatory({
       case 2:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-2">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '02 · layers.0.self_attn.q_proj [2048, 1024]' : '02 · Inside One Block'}
-            </span>
+            <span className="obs-card-kicker">02 · Inside One Block</span>
             <h2 id="ch-title-2">Multiply, add, and <em className="obs-italic">move on.</em></h2>
             <p>
               Each cell on this zoomed-in blue slab holds one learned number. Incoming word values multiply across a row and add up into a single signal.
@@ -474,19 +467,19 @@ export default function SkemoraObservatory({
       case 3:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-3">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '03 · model.embed_tokens.weight [151936, 1024]' : '03 · Words Become Coordinates'}
-            </span>
+            <span className="obs-card-kicker">03 · Words Become Coordinates</span>
             <h2 id="ch-title-3">AI reads <em className="obs-italic">coordinates.</em></h2>
             <p>
               Your sentence splits into 5 pieces called <strong>tokens</strong>. Each token looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
             </p>
-            <div className="obs-token-strip" role="group" aria-label="Hover or focus prompt tokens">
+            <div className="obs-token-strip" role="group" aria-label="Click or hover prompt tokens">
               {PROMPT_TOKENS.map((t, i) => (
                 <button
                   key={t.text}
                   type="button"
+                  aria-pressed={activeEmbedIdx === i}
                   className={`obs-token-chip${activeEmbedIdx === i ? ' is-active' : ''}`}
+                  onClick={() => setSelectedTokenIdx(i)}
                   onMouseEnter={() => setHoveredTokenIdx(i)}
                   onMouseLeave={() => setHoveredTokenIdx(null)}
                   onFocus={() => setHoveredTokenIdx(i)}
@@ -517,9 +510,7 @@ export default function SkemoraObservatory({
       case 4:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-4">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '04 · layers.0.input_layernorm.weight [1024]' : '04 · Balance & Memory Highway'}
-            </span>
+            <span className="obs-card-kicker">04 · Balance &amp; Memory Highway</span>
             <h2 id="ch-title-4">Keep every signal <em className="obs-italic">balanced.</em></h2>
             <p>
               Before each step, an amber volume leveler (<strong>RMSNorm</strong>) calms wild number spikes, while a clean cyan bypass lane carries an untouched copy right past so earlier context is never lost.
@@ -549,9 +540,7 @@ export default function SkemoraObservatory({
       case 5:
         return (
           <article className="obs-card obs-card-wide obs-panel" aria-labelledby="ch-title-5">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '05 · GQA 16Q:8KV · QK-Norm · RoPE θ=1M' : '05 · How Words Compare Notes'}
-            </span>
+            <span className="obs-card-kicker">05 · How Words Compare Notes</span>
             <h2 id="ch-title-5">Every word looks back—<em className="obs-italic">never ahead.</em></h2>
             <p>
               Inside attention, each token asks a <strong>Query</strong>, advertises a <strong>Key</strong>, and passes a <strong>Value</strong>—rotated by amber position rings (<strong>RoPE</strong>). Switch the mask wall to update the 3D blocks live.
@@ -630,9 +619,7 @@ export default function SkemoraObservatory({
       case 6:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-6">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '06 · layers[0..27].mlp · SwiGLU 3×' : '06 · Thinking Room & All 28 Layers'}
-            </span>
+            <span className="obs-card-kicker">06 · Thinking Room &amp; All 28 Layers</span>
             <h2 id="ch-title-6">Think wide—then repeat <em className="obs-italic">28 times.</em></h2>
             <p>
               After comparing words, each layer expands every token <strong>3× wider</strong> to process facts (or routes it to specialist experts in MoE models). Then the whole cycle repeats across all 28 floors.
@@ -692,9 +679,7 @@ export default function SkemoraObservatory({
       case 7:
         return (
           <article className="obs-card obs-panel" aria-labelledby="ch-title-7">
-            <span className="obs-card-kicker">
-              {lensMode === 'matrix' ? '07 · lm_head.weight (tied W_E) · [151936]' : '07 · The Next-Word Guess'}
-            </span>
+            <span className="obs-card-kicker">07 · The Next-Word Guess</span>
             <h2 id="ch-title-7">151,936 candidates. <em className="obs-italic">One winner.</em></h2>
             <p>
               At the end of layer 28, the model scores every word in its dictionary. Drag <strong>Temperature</strong> low for safe top picks, or high to spread odds across creative surprises.
@@ -704,7 +689,7 @@ export default function SkemoraObservatory({
               <input
                 id="obs-temp-slider"
                 type="range"
-                min="0.2"
+                min="0.1"
                 max="2.0"
                 step="0.05"
                 value={temperature}
@@ -763,83 +748,8 @@ export default function SkemoraObservatory({
         <div className="obs-film-grain" />
       </div>
 
-      {/* RIGHT-SIDE CHAPTER SCRUBBER RAIL (00–08 + ↑/↓ arrows) */}
-      <aside className="obs-chapter-rail" aria-label="Chapter navigation">
-        <button
-          type="button"
-          className="obs-rail-arrow"
-          aria-label="Previous chapter"
-          disabled={activeActIdx <= 0}
-          onClick={() => jumpToAct(activeActIdx - 1)}
-        >
-          ↑
-        </button>
-        <div className="obs-rail-dots">
-          {OBSERVATORY_ACTS.map(act => (
-            <button
-              key={act.id}
-              type="button"
-              className={`obs-rail-dot${activeActIdx === act.index ? ' is-active' : ''}`}
-              aria-label={`Jump to chapter ${act.num}: ${act.shortLabel}`}
-              aria-current={activeActIdx === act.index ? 'step' : undefined}
-              title={`${act.num} · ${act.shortLabel}`}
-              onClick={() => jumpToAct(act.index)}
-            >
-              <span className="obs-rail-num">{act.num}</span>
-              <span className="obs-rail-pip" />
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="obs-rail-arrow"
-          aria-label="Next chapter"
-          disabled={activeActIdx >= OBSERVATORY_ACTS.length - 1}
-          onClick={() => jumpToAct(activeActIdx + 1)}
-        >
-          ↓
-        </button>
-      </aside>
-
-      {/* BOTTOM-RIGHT COMPACT TELEMETRY HUD + Simple ↔ Specs TOGGLE */}
-      <aside
-        className={`obs-telemetry-hud${launchVisible || activeActIdx === 8 ? ' is-hidden' : ''}`}
-        aria-label="Active tensor telemetry"
-      >
-        <div className="obs-hud-head">
-          <button
-            type="button"
-            className="obs-hud-toggle"
-            aria-expanded={hudOpen}
-            onClick={() => setHudOpen(o => !o)}
-          >
-            <span className={`obs-role-pip is-${activeAct.role}`} aria-hidden="true" />
-            <span className="obs-hud-lines">
-              <strong>{lensMode === 'matrix' ? activeAct.matrixKey : activeAct.humanName}</strong>
-              <small>
-                {lensMode === 'matrix'
-                  ? `${activeAct.dtype} · ${activeAct.shape}`
-                  : activeAct.humanHint}
-              </small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`obs-lens-btn${lensMode === 'matrix' ? ' is-matrix' : ''}`}
-            aria-pressed={lensMode === 'matrix'}
-            onClick={() => setLensMode(m => (m === 'human' ? 'matrix' : 'human'))}
-          >
-            {lensMode === 'matrix' ? 'Specs' : 'Simple'}
-          </button>
-        </div>
-        {hudOpen && (
-          <div className="obs-hud-detail">
-            <code>{activeAct.equation}</code>
-            <p>{activeAct.specs}</p>
-            <span className="obs-hud-honest">cell texture: illustrative · tensor shapes: verified</span>
-          </div>
-        )}
-      </aside>
+      {/* Seamless left reading-lane protection scrim (keeps right 44%-100% completely unobstructed) */}
+      <div className="obs-left-scrim" aria-hidden="true" />
 
       {/* PINNED SAFE VIEWPORT ZONE FOR CHAPTERS 1–7 (ZERO navbar clipping!) */}
       <div className={`obs-pinned-cards${showPinnedCard ? ' is-visible' : ''}`}>

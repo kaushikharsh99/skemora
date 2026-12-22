@@ -16,9 +16,25 @@ import { registerAtlasBuilder } from '../../modular/archetypes/llm/shared'
 import { OBSERVATORY_STAGE_PALETTE, TENSOR_ROLES } from '../../styles/tokens'
 import { createLaserSliceMaterial, createStudioDomeMaterial } from './observatoryShaders'
 import {
+  buildCh1CodeRig,
+  buildCh2MatrixRig,
+  buildCh3LookupRig,
+  buildCh4NormRig,
+  buildCh6PrismRig,
+  buildCh7SkylineRig,
+  buildSignalPulseRig,
+  updateCh2MatrixDial,
+  updateCh7Skyline,
+  type Ch1CodeRig,
+  type Ch2MatrixRig,
+  type Ch3LookupRig,
+  type Ch4NormRig,
+  type Ch6PrismRig,
+  type Ch7SkylineRig,
+  type SignalPulseRig,
+} from './observatoryProps'
+import {
   bakeShowcaseLight,
-  createCodeDissolveCanvasTexture,
-  createMatrixLensCanvasTexture,
   createShowcaseArrowMesh,
   createShowcaseBackdrop,
   createShowcaseDimCallout,
@@ -29,7 +45,6 @@ import {
   createShowcaseTextPlane,
   createShowcaseTokenRowTexture,
   getShowcaseRolePalette,
-  paintMatrixLensCanvas,
   paintPredictionsCanvas,
   SHOWCASE_DARK_BG,
   SHOWCASE_LIGHT_BG,
@@ -61,13 +76,11 @@ const MODEL_FIXTURES: Record<ShowcaseModelKey, { id: string; cfg: Record<string,
 }
 
 // Slightly dramatic 3/4 optical bench camera angles (larger model presence!)
-const SKY_COUNT = 36
 const CAM_HERO = new THREE.Vector3(-0.42, 0.20, 0.88).normalize()
 const CAM_HEADS = new THREE.Vector3(-0.62, 0.26, 0.74).normalize()
 const CAM_FACE = new THREE.Vector3(-0.14, 0.12, 0.98).normalize()
 const CAM_MATRIX = new THREE.Vector3(-0.04, 0.02, 0.999).normalize()
 const CAM_WIDE = new THREE.Vector3(-0.34, 0.22, 0.91).normalize()
-const CAM_LOW = new THREE.Vector3(-0.28, 0.10, 0.95).normalize()
 
 interface BlockRuntime {
   blk: AtlasBlock
@@ -114,14 +127,24 @@ interface BuiltShowcase {
   tileCursor: THREE.Mesh | null
   predCanvas: { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture } | null
   lastPredTemp: number
-  // Bespoke Scroll-Locked Storytelling Props
-  codePlane: THREE.Mesh | null
-  codePlaneMat: THREE.MeshBasicMaterial | null
-  matrixLensMesh: THREE.Mesh | null
-  matrixLensMat: THREE.MeshBasicMaterial | null
-  matrixLensCanvas: { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture } | null
-  matrixTargetId: string | null
-  lastWeightDial: number
+  // Bespoke Chapter 3D Rigs (100% procedural, Dark+Light parity)
+  signalRig: SignalPulseRig
+  ch1Rig: Ch1CodeRig
+  ch2Rig: Ch2MatrixRig
+  ch2Box: THREE.Box3
+  ch3Rig: Ch3LookupRig | null
+  ch4Rig: Ch4NormRig
+  ch4Box: THREE.Box3
+  ch5Tags: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }>
+  ch5ArcGroup: THREE.Group
+  ch5ArcMeshes: THREE.Mesh[]
+  ch5ArcMats: THREE.MeshBasicMaterial[]
+  ch5ArcCurves: THREE.QuadraticBezierCurve3[]
+  ch5Packets: THREE.Mesh[]
+  ch5PacketMats: THREE.MeshBasicMaterial[]
+  lastArcKey: string
+  ch6Rig: Ch6PrismRig
+  ch7Rig: Ch7SkylineRig
   sliceGroup: THREE.Group
   headerWafer: THREE.Mesh
   headerWaferMat: THREE.MeshPhysicalMaterial
@@ -667,7 +690,6 @@ function buildShowcase(
     atlas.blocks.find(b => /^(tL0_|vL0_|L0_)(w_?up|w_?gate|fc1)/.test(b.id)) ??
     atlas.blocks.find(b => b.role === 'weight' && b.render === 'tensor') ??
     null
-  const matrixTargetId = matrixBlk?.id ?? null
   const boxMatrix = matrixBlk
     ? new THREE.Box3(
         new THREE.Vector3(matrixBlk.x - matrixBlk.dx * 0.56, matrixBlk.y - matrixBlk.dy * 0.56 - 6.5, matrixBlk.z - matrixBlk.dz * 0.5),
@@ -1149,87 +1171,130 @@ function buildShowcase(
   }
   root.add(moeBeamGroup)
 
-  // ---------- BESPOKE PROP 6: Act 7 3D Instanced Probability & Zipf Frequency Skyline ----------
-  const skylineGroup = new THREE.Group()
+  // ---------- BESPOKE PROP 6: Living Instanced Signal Pulses + Upgraded Ch 01–07 3D Rigs ----------
   const outC = boxOut.getCenter(new THREE.Vector3())
-  skylineGroup.position.set(outC.x, boxOut.min.y - 4.5, outC.z + 10)
-  const skyGeo = reg.trackGeo(new RoundedBoxGeometry(1.15, 1, 1.15, 1, 0.14))
-  const skyMat = reg.trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      roughness: 0.24,
-      metalness: 0.22,
-      transparent: true,
-      opacity: 0,
-    }),
+  const normRigC = boxNorm.getCenter(new THREE.Vector3())
+  const ffnRigC = boxFfn.getCenter(new THREE.Vector3())
+  const weForRig = atlas.blockById.get('w_embed')
+  const signalPts = [
+    new THREE.Vector3(weForRig ? weForRig.x : center.x, atlas.bounds.max.y, center.z + 2),
+    new THREE.Vector3(normRigC.x + 2, normRigC.y, normRigC.z + 2.5),
+    new THREE.Vector3(boxAttn.getCenter(new THREE.Vector3()).x + 4, boxAttn.getCenter(new THREE.Vector3()).y, center.z + 3),
+    new THREE.Vector3(ffnRigC.x + 3, ffnRigC.y, center.z + 2.5),
+    new THREE.Vector3(outC.x + 3, outC.y, center.z + 2),
+  ]
+  const signalRig = buildSignalPulseRig(reg, signalPts, isDark)
+  root.add(signalRig.mesh)
+
+  // Ch 01: Translucent Glass Code Plane + Amber Scan Line + Cobalt Particle Stream
+  const ch1Rig = buildCh1CodeRig(
+    reg,
+    new THREE.Vector3(center.x - size.x * 0.26, center.y + size.y * 0.14, atlas.bounds.max.z + 18),
+    isDark,
   )
-  const skylineMesh = new THREE.InstancedMesh(skyGeo, skyMat, SKY_COUNT)
-  skylineGroup.add(skylineMesh)
-  const skylineLabel = createShowcaseTextPlane(reg, 'Top-5 Probabilities · Softmax(z / T)', {
-    height: 1.9,
-    color: isDark ? '#f0f2f5' : '#14161a',
-    bg: isDark ? 'rgba(19, 22, 28, 0.92)' : 'rgba(255, 255, 255, 0.94)',
-    border: isDark ? '#2e3442' : '#dcd7cc',
-    weight: 650,
-    mono: true,
-    align: 'center',
-  })
-  if (skylineLabel) {
-    skylineLabel.position.set(0, -2.6, 2.5)
-    skylineGroup.add(skylineLabel)
+  root.add(ch1Rig.group)
+
+  // Ch 02: True 3D Perspective-Angled Beveled W_Q Wafer + Floating INPUT Tiles + Sum Node
+  const ch2Anchor = new THREE.Vector3(center.x, center.y + size.y * 0.12, atlas.bounds.max.z + 12)
+  const ch2Rig = buildCh2MatrixRig(reg, ch2Anchor, weightDial, isDark)
+  root.add(ch2Rig.group)
+  const ch2Box = new THREE.Box3(
+    new THREE.Vector3(ch2Anchor.x - 19, ch2Anchor.y - 9.5, ch2Anchor.z - 4),
+    new THREE.Vector3(ch2Anchor.x + 25.5, ch2Anchor.y + 13.5, ch2Anchor.z + 4),
+  )
+
+  // Ch 03: Large Token Tiles + Vertical Cyan Lookup Beams + Piano-Key Rows on W_E
+  const ch3Rig = weForRig ? buildCh3LookupRig(reg, weForRig, isDark) : null
+  if (ch3Rig) root.add(ch3Rig.group)
+
+  // Ch 04: Spiky->Balanced Bars + Amber RMSNorm Aperture Ring + Right-Flank Cyan Bypass Conduit
+  const ch4Anchor = new THREE.Vector3(normRigC.x + 2, normRigC.y - 1.5, normRigC.z + 6.4)
+  const ch4Rig = buildCh4NormRig(reg, ch4Anchor, isDark)
+  root.add(ch4Rig.group)
+  const ch4Box = new THREE.Box3(
+    new THREE.Vector3(ch4Anchor.x - 11, ch4Anchor.y - 12, ch4Anchor.z - 4),
+    new THREE.Vector3(ch4Anchor.x + 14.5, ch4Anchor.y + 11.5, ch4Anchor.z + 5),
+  )
+
+  // Ch 05: Minimal Billboarded W_Q / W_K / W_V / RoPE Tags + Thick Curved 3D Spotlight Arcs
+  const ch5Tags: BuiltShowcase['ch5Tags'] = []
+  const tagSpecs: Array<{ match: RegExp; text: string; col: string; dx: number; dy: number }> = [
+    { match: /^(tL0_|L0_)h0_wq$/, text: 'W_Q · Query', col: TENSOR_ROLES.weight.color[isDark ? 'dark' : 'light'], dx: -4, dy: 0 },
+    { match: /^(tL0_|L0_)h0_wk$/, text: 'W_K · Key', col: TENSOR_ROLES.weight.color[isDark ? 'dark' : 'light'], dx: -4, dy: 0 },
+    { match: /^(tL0_|L0_)h0_wv$/, text: 'W_V · Value', col: TENSOR_ROLES.weight.color[isDark ? 'dark' : 'light'], dx: -4, dy: 0 },
+    { match: /^(tL0_|L0_)h0_q$/, text: 'RoPE θ', col: TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'], dx: 4.5, dy: 2.8 },
+  ]
+  for (const ts of tagSpecs) {
+    const blk = atlas.blocks.find(b => ts.match.test(b.id))
+    if (!blk) continue
+    const mesh = createShowcaseTextPlane(reg, ts.text, {
+      height: 1.55,
+      color: isDark ? '#F0F2F5' : '#14161A',
+      bg: isDark ? 'rgba(13, 18, 26, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+      border: ts.col,
+      weight: 680,
+      mono: true,
+      align: 'center',
+    })
+    if (!mesh) continue
+    mesh.position.set(blk.x + ts.dx, blk.y + ts.dy, blk.z + blk.dz * 0.5 + 2.8)
+    mesh.renderOrder = 16
+    const mat = mesh.material as THREE.MeshBasicMaterial
+    mat.depthTest = false
+    mat.opacity = 0
+    mesh.visible = false
+    root.add(mesh)
+    ch5Tags.push({ mesh, mat })
   }
-  skylineGroup.scale.setScalar(1.38)
-  skylineGroup.position.set(outC.x - 6, boxOut.min.y - 3.2, outC.z + 18)
+
+  const ch5ArcGroup = new THREE.Group()
+  ch5ArcGroup.position.set(boxScores.getCenter(new THREE.Vector3()).x, boxScores.max.y + 1.6, boxScores.max.z + 4.8)
+  const ch5ArcMeshes: THREE.Mesh[] = []
+  const ch5ArcMats: THREE.MeshBasicMaterial[] = []
+  const ch5ArcCurves: THREE.QuadraticBezierCurve3[] = []
+  const ch5Packets: THREE.Mesh[] = []
+  const ch5PacketMats: THREE.MeshBasicMaterial[] = []
+  const pktGeoArc = reg.trackGeo(new THREE.SphereGeometry(0.32, 12, 10))
+  for (let k = 0; k < 6; k++) {
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(0, 3, 2), new THREE.Vector3(1, 0, 0))
+    ch5ArcCurves.push(c)
+    const am = reg.trackMat(
+      new THREE.MeshBasicMaterial({ color: TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'], transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    )
+    const m = new THREE.Mesh(reg.trackGeo(new THREE.TubeGeometry(c, 22, 0.14, 8, false)), am)
+    m.visible = false
+    m.renderOrder = 11
+    ch5ArcGroup.add(m)
+    ch5ArcMeshes.push(m)
+    ch5ArcMats.push(am)
+
+    const pm = reg.trackMat(
+      new THREE.MeshBasicMaterial({ color: isDark ? '#FFE2A8' : '#0B7285', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    )
+    const pkt = new THREE.Mesh(pktGeoArc, pm)
+    pkt.visible = false
+    pkt.renderOrder = 12
+    ch5ArcGroup.add(pkt)
+    ch5Packets.push(pkt)
+    ch5PacketMats.push(pm)
+  }
+  root.add(ch5ArcGroup)
+
+  // Ch 06: 3× Expanding Cyan Prism + Shimmering Amber SiLU Gate Plane
+  const ch6Rig = buildCh6PrismRig(reg, new THREE.Vector3(ffnRigC.x, ffnRigC.y, ffnRigC.z + 2.5), isDark)
+  root.add(ch6Rig.group)
+
+  // Ch 07: Monumental Right-Stage 3D Probability Skyline (fills 55%+ viewport height!)
+  const ch7Anchor = new THREE.Vector3(outC.x - 1, boxOut.min.y - 1.5, outC.z + 22)
+  const ch7Rig = buildCh7SkylineRig(reg, ch7Anchor, temperature, isDark)
+  root.add(ch7Rig.group)
+
+  // Keep legacy placeholders hidden (replaced by ch7Rig)
+  const skylineGroup = new THREE.Group()
+  const skylineMesh = new THREE.InstancedMesh(reg.trackGeo(new THREE.BoxGeometry(1, 1, 1)), reg.trackMat(new THREE.MeshStandardMaterial({ transparent: true, opacity: 0 })), 1)
+  const skyMat = skylineMesh.material as THREE.MeshStandardMaterial
+  const skylineLabel: THREE.Mesh | null = null
   skylineGroup.visible = false
-  root.add(skylineGroup)
-
-  // ---------- BESPOKE PROP 7: Ch 1 Holographic Code-Dissolve Glass Plate ----------
-  const codeTex = createCodeDissolveCanvasTexture(reg, isDark)
-  let codePlane: THREE.Mesh | null = null
-  let codePlaneMat: THREE.MeshBasicMaterial | null = null
-  if (codeTex) {
-    const cw = Math.min(72, Math.max(46, size.x * 0.94))
-    const ch = cw * (440 / 960)
-    codePlaneMat = reg.trackMat(
-      new THREE.MeshBasicMaterial({
-        map: codeTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        depthTest: false,
-        toneMapped: false,
-      }),
-    )
-    codePlane = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(cw, ch)), codePlaneMat)
-    codePlane.position.set(center.x, center.y + size.y * 0.14, atlas.bounds.max.z + 10)
-    codePlane.renderOrder = 16
-    codePlane.visible = false
-    root.add(codePlane)
-  }
-
-  // ---------- BESPOKE PROP 8: Ch 2 Crisp High-DPI 6×4 Matrix Glass Lens (flush on W_Q!) ----------
-  const matrixLensCanvas = createMatrixLensCanvasTexture(reg, weightDial, isDark)
-  let matrixLensMesh: THREE.Mesh | null = null
-  let matrixLensMat: THREE.MeshBasicMaterial | null = null
-  if (matrixLensCanvas && matrixBlk) {
-    const lw = Math.max(30, Math.min(43, matrixBlk.dx * 1.02))
-    const lh = lw * (548 / 1024)
-    matrixLensMat = reg.trackMat(
-      new THREE.MeshBasicMaterial({
-        map: matrixLensCanvas.texture,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        depthTest: false,
-        toneMapped: false,
-      }),
-    )
-    matrixLensMesh = new THREE.Mesh(reg.trackGeo(new THREE.PlaneGeometry(lw, lh)), matrixLensMat)
-    matrixLensMesh.position.set(matrixBlk.x, matrixBlk.y, matrixBlk.z + matrixBlk.dz * 0.5 + 0.55)
-    matrixLensMesh.renderOrder = 18
-    matrixLensMesh.visible = false
-    root.add(matrixLensMesh)
-  }
 
   return {
     modelKey,
@@ -1250,13 +1315,23 @@ function buildShowcase(
     tileCursor,
     predCanvas,
     lastPredTemp: temperature,
-    codePlane,
-    codePlaneMat,
-    matrixLensMesh,
-    matrixLensMat,
-    matrixLensCanvas,
-    matrixTargetId,
-    lastWeightDial: weightDial,
+    signalRig,
+    ch1Rig,
+    ch2Rig,
+    ch2Box,
+    ch3Rig,
+    ch4Rig,
+    ch4Box,
+    ch5Tags,
+    ch5ArcGroup,
+    ch5ArcMeshes,
+    ch5ArcMats,
+    ch5ArcCurves,
+    ch5Packets,
+    ch5PacketMats,
+    lastArcKey: '',
+    ch6Rig,
+    ch7Rig,
     sliceGroup,
     headerWafer,
     headerWaferMat,
@@ -1506,7 +1581,6 @@ export default function AtlasObservatoryCanvas({
     let lastRenderKey = ''
 
     const dummy = new THREE.Object3D()
-    const tempCol = new THREE.Color()
     const tmpA = new THREE.Vector3()
     const tmpB = new THREE.Vector3()
     const tmpC = new THREE.Vector3()
@@ -1545,12 +1619,8 @@ export default function AtlasObservatoryCanvas({
       const c = content
       if (!c) return
 
-      // Live-update Ch 2 crisp 6×4 matrix glass lens only when Weight Dial changes
-      if (c.matrixLensCanvas && Math.abs(c.lastWeightDial - st.weightDial) > 0.005) {
-        paintMatrixLensCanvas(c.matrixLensCanvas.canvas, st.weightDial, isDark)
-        c.matrixLensCanvas.texture.needsUpdate = true
-        c.lastWeightDial = st.weightDial
-      }
+      // Live-update Ch 02 3D beveled wafer texture + Ch 07 monumental skyline when sliders change
+      updateCh2MatrixDial(c.ch2Rig, st.weightDial, isDark)
 
       // Live-update 3D Next-token canvas card when Temperature slider changes!
       if (c.predCanvas && Math.abs(c.lastPredTemp - st.temperature) > 0.005) {
@@ -1581,24 +1651,21 @@ export default function AtlasObservatoryCanvas({
       const logitsLocal = clamp01((p - 0.82) / 0.09)
       const revealLocal = clamp01((p - 0.89) / 0.11)
 
-      // Gentle calm idle signal pulse ONLY on Hero (Chapters 1–8 strictly scroll-locked!)
-      const heroIdle = actIdx === 0 && !st.reducedMotion ? (now * 0.00022) % 1 : 0
+      // Calm living optical clock (paused when reducedMotion or hidden)
+      const tAnim = st.reducedMotion ? 0 : now * 0.001
+      const heroIdle = (tAnim * 0.24) % 1
 
-      // Tighter left panel reservation so the REAL model commands maximum hero canvas space!
+      // Strict Left Reading-Lane Protection: push focal 3D geometry cleanly into right 44%-95% stage!
       const targetPanelPx =
-        width <= 760
+        width <= 720
           ? 0
           : actIdx === 8
             ? 0
-            : actIdx === 5
-              ? Math.min(480, Math.round(width * 0.35))
-              : actIdx === 0
-                ? Math.min(440, Math.round(width * 0.31))
-                : Math.min(430, Math.round(width * 0.30))
+            : Math.min(590, Math.round(width * 0.41))
 
       currentPanelPx += (targetPanelPx - currentPanelPx) * (st.reducedMotion ? 1 : 0.16)
       camera.aspect = width / Math.max(1, height)
-      const mobileOffsetY = width <= 720 && actIdx >= 1 && actIdx <= 7 ? Math.round(height * 0.21) : 0
+      const mobileOffsetY = width <= 720 && actIdx >= 1 && actIdx <= 7 ? Math.round(height * 0.22) : 0
       if (currentPanelPx > 1 || mobileOffsetY > 0) {
         camera.setViewOffset(width, height, -currentPanelPx / 2, mobileOffsetY, width, height)
       } else {
@@ -1606,26 +1673,25 @@ export default function AtlasObservatoryCanvas({
       }
       camera.updateProjectionMatrix()
 
-      // Dynamic smooth camera choreography across Hero + 8 beginner chapters
+      // Dynamic smooth camera choreography centered squarely inside the right stage!
       let goal: CamGoal
       if (actIdx === 0) {
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.atlas.bounds, 0.89, CAM_HERO, 48)
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.atlas.bounds, 0.91, CAM_HERO, 48)
       } else if (actIdx === 1) {
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.atlas.bounds, 0.96, CAM_WIDE, 54)
+        const ch1Dir = new THREE.Vector3(-0.24, 0.13, 0.96).normalize()
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.atlas.bounds, 0.86, ch1Dir, 48)
       } else if (actIdx === 2) {
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxMatrix, width <= 720 ? 1.52 : 1.30, CAM_MATRIX, 30)
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.ch2Box, width <= 720 ? 1.04 : 1.12, CAM_MATRIX, 30)
       } else if (actIdx === 3) {
         const embedFrame = c.boxEmbed.clone().union(c.constellationBox)
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, embedFrame, 1.18, CAM_FACE, 44)
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, embedFrame, 1.14, CAM_FACE, 44)
       } else if (actIdx === 4) {
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxNorm, 2.38, CAM_HEADS, 38)
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.ch4Box, width <= 720 ? 1.32 : 1.24, CAM_FACE, 32)
       } else if (actIdx === 5) {
         if (attnLocal < 0.44) {
-          // Phase 5A: Dive directly into W_Q / W_K / W_V + RoPE gimbal chamber
-          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxQkv, 1.24, CAM_HEADS, 32)
+          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxQkv, 1.30, CAM_HEADS, 36)
         } else {
-          // Phase 5B: Tilt smoothly to Q·K^T & Softmax optical shutter mask wall
-          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxAttn, 1.26, CAM_FACE, 36)
+          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxAttn, 1.28, CAM_FACE, 38)
         }
       } else if (actIdx === 6) {
         if (ffnDepthLocal < 0.45) {
@@ -1634,7 +1700,8 @@ export default function AtlasObservatoryCanvas({
           goal = frameGoal(width, height, currentPanelPx, camera.fov, c.atlas.bounds, 0.92, CAM_HERO, 52)
         }
       } else if (actIdx === 7) {
-        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxOut, 1.56, CAM_LOW, 40)
+        const skyDir = new THREE.Vector3(-0.18, 0.19, 0.96).normalize()
+        goal = frameGoal(width, height, currentPanelPx, camera.fov, c.ch7Rig.box, width <= 720 ? 1.22 : 1.08, skyDir, 36)
       } else {
         goal = frameGoal(width, height, 0, camera.fov, c.atlas.bounds, 1.18, CAM_HERO, 68)
       }
@@ -1695,13 +1762,9 @@ export default function AtlasObservatoryCanvas({
         if (pair.a) srcSet.add(pair.a)
         if (pair.b) srcSet.add(pair.b)
       }
-      if (actIdx === 2 && c.matrixTargetId) {
-        dstSet.add(c.matrixTargetId)
-        focusSet.add(c.matrixTargetId)
-      }
 
       const dimsBudget = new Set<string>()
-      if (actIdx !== 2) {
+      if (actIdx !== 2 && actIdx !== 4 && actIdx !== 7) {
         for (const pair of activePairs) {
           if (dimsBudget.size >= 3) break
           const dRt = c.blocks.get(pair.dst)
@@ -1734,29 +1797,34 @@ export default function AtlasObservatoryCanvas({
         rt.mesh.position.set(rt.basePos.x, rt.basePos.y, rt.basePos.z + zOff)
         if (rt.label) rt.label.position.z = rt.labelBaseZ + zOff
 
-        const isMatTarget = actIdx === 2 && id === c.matrixTargetId
         const hlT =
-          isMatTarget
-            ? 1
-            : actIdx === 6 && ffnDepthLocal >= 0.45 && rt.layerIdx !== null
-              ? rt.layerIdx === activeCascadeLayer
-                ? 1
-                : rt.layerIdx < activeCascadeLayer
-                  ? 0.42
+          actIdx === 6 && ffnDepthLocal >= 0.45 && rt.layerIdx !== null
+            ? rt.layerIdx === activeCascadeLayer
+              ? 1
+              : rt.layerIdx < activeCascadeLayer
+                ? 0.42
+                : 0
+            : dstSet.has(id)
+              ? 1
+              : srcSet.has(id)
+                ? 0.58
+                : focusSet.has(id)
+                  ? 0.34
                   : 0
-              : dstSet.has(id)
-                ? 1
-                : srcSet.has(id)
-                  ? 0.58
-                  : focusSet.has(id)
-                    ? 0.34
-                    : 0
         const inFocus =
-          isMatTarget ||
           !isSpotlight ||
           (actIdx !== 2 && (focusSet.has(id) || dstSet.has(id) || srcSet.has(id))) ||
           (actIdx === 6 && ffnDepthLocal >= 0.45 && rt.layerIdx !== null && rt.layerIdx <= activeCascadeLayer)
-        const dimT = isSpotlight && !inFocus ? (actIdx === 2 ? 0.68 : 0.54) : wLaunch * 0.62
+        const dimT =
+          actIdx === 2
+            ? 0.86
+            : actIdx === 7
+              ? 0.80
+              : actIdx === 4
+                ? (!inFocus ? 0.78 : 0.14)
+                : isSpotlight && !inFocus
+                  ? 0.74
+                  : wLaunch * 0.65
         rt.hl += (hlT - rt.hl) * k
         rt.dim += (dimT - rt.dim) * k
 
@@ -1905,18 +1973,18 @@ export default function AtlasObservatoryCanvas({
         }
       }
 
-      // Pure scroll-locked arrows, streams & conduits
+      // Pure scroll-locked arrows, streams & conduits (clear completely on Ch 07 skyline!)
       for (const ar of c.arrows) {
         const on = Boolean(stageId && ar.a.stages.includes(stageId))
-        ar.mat.opacity = on ? 0.85 : isSpotlight ? 0.16 : 0.42
+        ar.mat.opacity = actIdx === 7 ? 0 : on ? (actIdx === 4 ? 0.25 : 0.85) : isSpotlight ? 0.12 : 0.42
       }
       for (const sm of c.streams) {
         const on = Boolean(stageId && sm.s.stages.includes(stageId))
-        sm.mat.opacity = on ? 0.62 : isSpotlight ? 0.14 : 0.25
+        sm.mat.opacity = actIdx === 7 ? 0 : on ? (actIdx === 4 ? 0.22 : 0.62) : isSpotlight ? 0.10 : 0.25
       }
       for (const cd of c.conduits) {
         const on = Boolean(stageId && cd.c.stages.includes(stageId))
-        cd.mat.opacity = on ? 0.86 : isSpotlight ? 0.16 : 0.42
+        cd.mat.opacity = actIdx === 7 ? 0 : on ? (actIdx === 4 ? 0.25 : 0.86) : isSpotlight ? 0.12 : 0.42
       }
 
       // Viewport-safe screen-space culling for world annotations, macro brackets, and block tags!
@@ -1939,8 +2007,8 @@ export default function AtlasObservatoryCanvas({
         tx.mat.opacity = Math.min(1, (px - 6) / 6) * (isSpotlight && !on ? 0.30 : 1)
       }
 
-      // Macro tower brackets ("Token embedding", "Layer 0 · MLP", "Output head") fade out on ALL sub-block zoom-ins!
-      const macroAllowed = actIdx === 0 || actIdx === 1 || (actIdx === 6 && ffnDepthLocal >= 0.48)
+      // Macro tower brackets ("Token embedding", "Layer 0 · MLP", "Output head") ONLY on Hero & 28-layer pullback!
+      const macroAllowed = actIdx === 0 || (actIdx === 6 && ffnDepthLocal >= 0.50)
       const placed: Array<[number, number]> = []
       const ordered = [...c.sections].sort((a, b) => b.h - a.h)
       for (const sec of ordered) {
@@ -1979,26 +2047,89 @@ export default function AtlasObservatoryCanvas({
           inSafeScreenX(sx, estHalfW) &&
           px > 6.5 &&
           actIdx !== 2 &&
+          actIdx !== 3 &&
+          actIdx !== 5 &&
+          actIdx !== 7 &&
           actIdx !== 8
         if (rt.labelMat) rt.labelMat.opacity = Math.min(1, (px - 6.5) / 5) * (1 - rt.dim * 0.85)
       }
 
-      // ---------- UPDATE BESPOKE SCROLL-LOCKED PROPS ----------
-      // 0a. Ch 1 Holographic Code-Dissolve Plate (fades & dissolves into glowing Cobalt spire!)
-      const wCode = bell(p, 0.085, 0.11, 0.16, 0.195)
-      if (c.codePlane && c.codePlaneMat) {
-        c.codePlane.visible = wCode > 0.01
-        c.codePlaneMat.opacity = wCode * (1 - smoothstep(0.60, 0.99, numbersLocal) * 0.62)
-        c.codePlane.position.y = c.center.y + c.size.y * 0.14 + numbersLocal * 4.5
-        c.codePlane.scale.setScalar(1 + numbersLocal * 0.04)
+      // ---------- UPDATE LIVING OPTICAL RIGS (Ch 00–08) ----------
+      // 00. Living Instanced Signal Pulses flowing gently down spire conduits (1 draw call!)
+      const wSig = actIdx === 2 || actIdx === 7 || actIdx === 8 ? 0 : 1
+      c.signalRig.mesh.visible = wSig > 0.01
+      if (c.signalRig.mesh.visible) {
+        c.signalRig.mat.opacity = (actIdx === 0 ? 0.86 : 0.48) * (isDark ? 1 : 0.82)
+        for (let i = 0; i < c.signalRig.count; i++) {
+          const u = ((i / c.signalRig.count) + tAnim * 0.085) % 1
+          c.signalRig.curve.getPointAt(u, tmpA)
+          dummy.position.copy(tmpA)
+          dummy.scale.setScalar(i % 3 === 0 ? 1.25 : 0.9)
+          dummy.updateMatrix()
+          c.signalRig.mesh.setMatrixAt(i, dummy.matrix)
+        }
+        c.signalRig.mesh.instanceMatrix.needsUpdate = true
       }
 
-      // 0b. Ch 2 Crisp High-DPI 6×4 Matrix Glass Lens (cross-fades seamlessly onto W_Q front face!)
-      const wMatrix = bell(p, 0.185, 0.215, 0.305, 0.335)
-      if (c.matrixLensMesh && c.matrixLensMat) {
-        c.matrixLensMesh.visible = wMatrix > 0.01
-        c.matrixLensMat.opacity = wMatrix * 0.98
-        c.matrixLensMesh.quaternion.set(0, 0, 0, 1)
+      // 01. Ch 01 Translucent Glass Code Plane + Amber Scan Bar + Cobalt Particle Stream -> Tower
+      const wCode = bell(p, 0.085, 0.11, 0.165, 0.195)
+      c.ch1Rig.group.visible = wCode > 0.01
+      if (c.ch1Rig.group.visible) {
+        const scanSweep = (numbersLocal * 0.85 + tAnim * 0.18) % 1
+        c.ch1Rig.cardMat.opacity = wCode * (1 - smoothstep(0.55, 0.98, numbersLocal) * 0.55)
+        c.ch1Rig.scanMat.opacity = wCode * 0.92
+        c.ch1Rig.scanBar.position.y = c.ch1Rig.h * 0.44 - scanSweep * c.ch1Rig.h * 0.88
+        c.ch1Rig.partMat.opacity = wCode * 0.90
+        for (let i = 0; i < c.ch1Rig.partCount; i++) {
+          const frac = ((i / c.ch1Rig.partCount) + tAnim * 0.28 + numbersLocal * 0.4) % 1
+          dummy.position.set(17 + frac * 22, ((i % 7) - 3) * 2.8 + Math.sin(i + frac * 5) * 1.1, -frac * 8)
+          const sc = Math.sin(frac * Math.PI) * 1.15
+          dummy.scale.setScalar(Math.max(0.01, sc))
+          dummy.updateMatrix()
+          c.ch1Rig.particles.setMatrixAt(i, dummy.matrix)
+        }
+        c.ch1Rig.particles.instanceMatrix.needsUpdate = true
+      }
+
+      // 02. Ch 02 True 3D Beveled W_Q Wafer + Floating INPUT Tiles + Live Dot-Product Beams!
+      const wCh2 = bell(p, 0.185, 0.215, 0.305, 0.335)
+      c.ch2Rig.group.visible = wCh2 > 0.01
+      if (c.ch2Rig.group.visible) {
+        c.ch2Rig.waferMat.opacity = wCh2 * 0.98
+        c.ch2Rig.faceMat.opacity = wCh2 * 0.99
+        c.ch2Rig.outBoxMat.opacity = wCh2 * 0.96
+        c.ch2Rig.outMat.opacity = wCh2 * 0.99
+        c.ch2Rig.hBeamMat.opacity = wCh2 * 0.72
+        c.ch2Rig.inputTileMats.forEach(m => { m.opacity = wCh2 * 0.96 })
+        c.ch2Rig.inputMats.forEach(m => { m.opacity = wCh2 * 0.99 })
+        c.ch2Rig.vBeamMats.forEach((m, ci) => {
+          m.opacity = wCh2 * (ci === 2 ? 0.92 : 0.48)
+        })
+        c.ch2Rig.packets.forEach((pkt, ci) => {
+          const ph = ((tAnim * 0.72) + ci * 0.16) % 1
+          pkt.position.y = 9.8 - ph * 2.25
+          c.ch2Rig.packetMats[ci].opacity = wCh2 * Math.sin(ph * Math.PI) * 0.98
+        })
+      }
+
+      // 03. Ch 03 Enlarged Token Lookup Beams + Piano-Key Rows + Interactive Active Token
+      const wCh3 = bell(p, 0.325, 0.355, 0.415, 0.445)
+      if (c.ch3Rig) {
+        c.ch3Rig.group.visible = wCh3 > 0.01
+        if (c.ch3Rig.group.visible) {
+          const activeTok = st.hoveredTokenIdx ?? 3
+          const activeCol = TENSOR_ROLES.adapter.color[isDark ? 'dark' : 'light']
+          const normalCol = TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
+          c.ch3Rig.mats.forEach(entry => { entry.mat.opacity = wCh3 * entry.max })
+          c.ch3Rig.keyMats.forEach((km, i) => {
+            km.color.set(i === activeTok ? activeCol : normalCol)
+            km.opacity = wCh3 * (i === activeTok ? 0.98 : 0.42)
+          })
+          c.ch3Rig.beamMats.forEach((bm, i) => {
+            bm.color.set(i === activeTok ? activeCol : normalCol)
+            bm.opacity = wCh3 * (i === activeTok ? 0.94 : 0.35)
+          })
+        }
       }
 
       // 1. SafeTensors laser slice (Ch 8 Reveal OR Hero local file drop!)
@@ -2009,7 +2140,7 @@ export default function AtlasObservatoryCanvas({
       c.laserMat.uniforms.uOpacity.value = sliceStrength * 0.90
       c.laserMat.uniforms.uColor.value.set(localDropActive ? TENSOR_ROLES.act.color.dark : TENSOR_ROLES.agg.color.dark)
       c.laserMat.uniforms.uTime.value = revealLocal * 2.5
-      c.laserPlane.position.y = c.atlas.bounds.max.y - 1.5 - (localDropActive ? 4 : revealLocal * c.size.y * 0.42)
+      c.laserPlane.position.y = c.atlas.bounds.max.y - 0.5 - (localDropActive ? 4 : revealLocal * c.size.y * 0.14)
       c.brkLines.visible = sliceStrength > 0.01
       c.brkMat.opacity = sliceStrength * 0.78
       c.brkLines.position.set(c.center.x, c.atlas.bounds.max.y + 0.5, c.center.z)
@@ -2020,11 +2151,11 @@ export default function AtlasObservatoryCanvas({
         c.sliceBadge.quaternion.copy(camera.quaternion)
       }
 
-      // 2. Ch 3 Elevated 3D Semantic Vector Constellation (fades in strictly on Ch 3!)
+      // 2. Ch 03 Elevated 3D Semantic Meaning Cloud (fades in strictly on Ch 03!)
       const wConst = bell(p, 0.325, 0.355, 0.415, 0.445)
       c.constellationGroup.visible = wConst > 0.01
       if (c.constellationGroup.visible) {
-        c.constellationGroup.rotation.y = (embedLocal - 0.5) * 0.36
+        c.constellationGroup.rotation.y = (embedLocal - 0.5) * 0.36 + Math.sin(tAnim * 0.4) * 0.08
         c.constellationGroup.updateMatrixWorld()
         c.constellationGroup.getWorldQuaternion(tmpQuat).invert().multiply(camera.quaternion)
         for (const lbl of c.constellationLabels) {
@@ -2035,69 +2166,92 @@ export default function AtlasObservatoryCanvas({
         }
       }
 
-      // 3. Ch 4 3D RMSNorm Equalizer Bars (spiky -> level RMS=1.0 strictly by normLocal!)
+      // 3. Ch 04 Amber RMSNorm Aperture Ring + Spiky->Balanced Bars + Cyan Bypass Conduit
       const wNorm = bell(p, 0.435, 0.46, 0.515, 0.545)
-      c.normEqGroup.visible = wNorm > 0.01
-      const spikyHeights = [8.2, 1.4, 9.8, 2.2, 7.6]
-      c.normBars.forEach((bar, i) => {
-        const h = spikyHeights[i] + (4.2 - spikyHeights[i]) * smoothstep(0.15, 0.85, normLocal)
-        bar.scale.set(1, h, 1)
-        bar.position.y = h * 0.5
-        c.normBarMats[i].opacity = wNorm * 0.92
-        tempCol.set(normLocal > 0.6 ? TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'] : TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'])
-        c.normBarMats[i].color.copy(tempCol)
-      })
+      c.normEqGroup.visible = false
+      c.ch4Rig.group.visible = wNorm > 0.01
+      if (c.ch4Rig.group.visible) {
+        c.ch4Rig.mats.forEach(entry => { entry.mat.opacity = wNorm * entry.max })
+        c.ch4Rig.bypassCurve.getPointAt((tAnim * 0.36 + normLocal * 0.4) % 1, tmpA)
+        c.ch4Rig.pulseMesh.position.copy(tmpA)
+      }
 
-      // 4. Ch 5 Optical RoPE Gimbal around Q/K + Anchored Attention Arcs under Q·K^T / Softmax
-      const wRope = bell(p, 0.535, 0.565, 0.665, 0.705)
+      // 4. Ch 05 Minimal W_Q/W_K/W_V/RoPE Tags + Optical RoPE Gimbal + Vivid Curved 3D Spotlight Arcs
+      const wCh5 = bell(p, 0.535, 0.565, 0.675, 0.705)
+      for (const tg of c.ch5Tags) {
+        tg.mesh.visible = wCh5 > 0.05
+        tg.mat.opacity = wCh5 * 0.96
+        tg.mesh.quaternion.copy(camera.quaternion)
+      }
+      const wRope = wCh5
       c.ropeGroup.visible = wRope > 0.01
       c.ropeRings.forEach((ring, ri) => {
         const rm = ring.material as THREE.MeshStandardMaterial
-        rm.opacity = wRope * (ri === 0 ? 0.78 : 0.56)
+        rm.opacity = wRope * (ri === 0 ? 0.85 : 0.62)
         ring.visible = rm.opacity > 0.01
-        ring.rotation.z = attnLocal * (Math.PI * 1.4) * (ri === 0 ? 0.8 : -0.55)
+        ring.rotation.z = (attnLocal * Math.PI * 1.4 + tAnim * 0.35) * (ri === 0 ? 0.8 : -0.55)
         const bead = c.ropeBeads[ri]
         if (bead) {
-          ;(bead.material as THREE.MeshBasicMaterial).opacity = wRope * 0.95
+          ;(bead.material as THREE.MeshBasicMaterial).opacity = wRope * 0.96
         }
       })
-      c.ropeTicksMat.opacity = wRope * 0.52
+      c.ropeTicksMat.opacity = wRope * 0.58
 
-      const wArcs = bell(p, 0.60, 0.635, 0.685, 0.71)
+      const wArcs = bell(p, 0.56, 0.59, 0.68, 0.71)
       const row = computeAct4RowPercents(st.activeQueryIdx, st.maskMode)
-      const arcSpan = c.attnArcSpan
-      c.attnArcs.forEach(({ line, mat, keyIdx }) => {
-        const wt = row.weights[keyIdx]
-        const allowed = wt !== null
-        mat.opacity = wArcs * (allowed ? 0.42 + (wt ?? 0) * 0.58 : 0.12)
-        line.visible = mat.opacity > 0.01
-        mat.color.set(
-          allowed
-            ? keyIdx === 3 || keyIdx === 1
-              ? TENSOR_ROLES.adapter.color[isDark ? 'dark' : 'light']
-              : TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
-            : isDark
-              ? '#465066'
-              : '#b8b1a2',
-        )
-        const ax = (idx: number) => ((idx - 2.5) / 5) * arcSpan
-        const x1 = ax(st.activeQueryIdx)
-        const x2 = ax(keyIdx)
-        const drop = (2.1 + Math.abs(x1 - x2) * 0.34) * (allowed ? 1 : 0.38)
-        tmpA.set(x1, 0, 0)
-        tmpB.set((x1 + x2) / 2, -drop, 1.4)
-        tmpC.set(x2, 0, 0)
-        const curve = new THREE.QuadraticBezierCurve3(tmpA, tmpB, tmpC)
-        line.geometry.setFromPoints(curve.getPoints(24))
-      })
+      const arcSpan = Math.max(12, c.attnArcSpan * 1.35)
+      const arcKey = `${st.activeQueryIdx}|${st.maskMode}`
+      const needRebuildArcs = c.lastArcKey !== arcKey
+      c.ch5ArcGroup.visible = wArcs > 0.01
+      if (c.ch5ArcGroup.visible) {
+        for (let kIdx = 0; kIdx < 6; kIdx++) {
+          const wt = row.weights[kIdx]
+          const allowed = wt !== null
+          const isStrong = (wt ?? 0) > 0.20
+          if (needRebuildArcs) {
+            const ax = (idx: number) => ((idx - 2.5) / 5) * arcSpan
+            const x1 = ax(st.activeQueryIdx)
+            const x2 = ax(kIdx)
+            const heightArc = (2.6 + Math.abs(x1 - x2) * 0.52) * (allowed ? 1 : 0.30)
+            const curve = new THREE.QuadraticBezierCurve3(
+              new THREE.Vector3(x1, 0, 0),
+              new THREE.Vector3((x1 + x2) / 2, heightArc, 2.8),
+              new THREE.Vector3(x2, 0, 0),
+            )
+            c.ch5ArcCurves[kIdx] = curve
+            const radius = allowed ? 0.09 + (wt ?? 0) * 0.42 : 0.05
+            c.ch5ArcMeshes[kIdx].geometry.dispose()
+            c.ch5ArcMeshes[kIdx].geometry = new THREE.TubeGeometry(curve, 24, radius, 8, false)
+          }
+          c.ch5ArcMeshes[kIdx].visible = allowed
+          c.ch5ArcMats[kIdx].opacity = wArcs * (allowed ? 0.46 + (wt ?? 0) * 0.52 : 0)
+          c.ch5ArcMats[kIdx].color.set(
+            isStrong ? TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'] : TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'],
+          )
+          c.ch5Packets[kIdx].visible = allowed
+          if (allowed) {
+            const ph = (tAnim * 0.48 + kIdx * 0.17) % 1
+            c.ch5ArcCurves[kIdx].getPointAt(ph, tmpA)
+            c.ch5Packets[kIdx].position.copy(tmpA)
+            c.ch5PacketMats[kIdx].opacity = wArcs * 0.96
+          }
+        }
+        if (needRebuildArcs) c.lastArcKey = arcKey
+      }
 
-      // 5. Ch 6 DeepSeek MoE Router Beams
-      const wMoe = actIdx === 6 && ffnDepthLocal < 0.45 && st.ffnMode === 'moe' ? 1 : 0
+      // 5. Ch 06 3× Expanding Cyan Prism + Amber SiLU Gate + DeepSeek MoE Router Beams
+      const wPrism = actIdx === 6 && ffnDepthLocal < 0.48 && st.ffnMode === 'dense' ? bell(p, 0.695, 0.715, 0.745, 0.76) : 0
+      c.ch6Rig.group.visible = wPrism > 0.01
+      if (c.ch6Rig.group.visible) {
+        c.ch6Rig.mats.forEach(entry => { entry.mat.opacity = wPrism * entry.max })
+        c.ch6Rig.gatePlane.position.y = Math.sin(ffnLocal * Math.PI * 2 + tAnim * 1.1) * 1.4
+      }
+      const wMoe = actIdx === 6 && ffnDepthLocal < 0.48 && st.ffnMode === 'moe' ? 1 : 0
       c.moeBeams.forEach(({ line, mat, expIdx }) => {
         const show = wMoe > 0
         line.visible = show
         if (!show) return
-        mat.opacity = (0.4 + 0.55 * ffnLocal) * (expIdx < 3 ? 1 : 0.6)
+        mat.opacity = (0.45 + 0.55 * ffnLocal) * (expIdx < 3 ? 1 : 0.6)
         const sx = (st.moeTokenIdx - 1) * 3.0
         const tx = (expIdx - 2.5) * 5.2
         const curve = new THREE.QuadraticBezierCurve3(
@@ -2108,46 +2262,10 @@ export default function AtlasObservatoryCanvas({
         line.geometry.setFromPoints(curve.getPoints(18))
       })
 
-      // 6. Ch 7 3D Instanced Probability & Zipf Frequency Skyline (live Temperature T!)
-      const wSky = bell(p, 0.815, 0.84, 0.89, 0.92)
-      c.skylineGroup.visible = wSky > 0.01
-      c.skylineMat.opacity = wSky * 0.95
-      const softmaxMorph = smoothstep(0.32, 0.78, logitsLocal)
-      const topProbs = computeSoftmaxLogits(st.temperature)
-      for (let i = 0; i < SKY_COUNT; i++) {
-        const rx = (i - SKY_COUNT / 2) * 1.45
-        const rawH = 1.6 + Math.exp(-Math.pow((i - 6) * 0.16, 2)) * 8.4 + Math.abs(Math.sin(i * 1.9)) * 2.5
-        const targetProb =
-          i === 18
-            ? topProbs[0].prob * 32
-            : i === 19
-              ? topProbs[1].prob * 32
-              : i === 20
-                ? topProbs[2].prob * 32
-                : i === 17
-                  ? topProbs[3].prob * 32
-                  : i === 21
-                    ? topProbs[4].prob * 32
-                    : 0.7 + 1.2 * Math.exp(-Math.abs(i - 18) * 0.15)
-        const h = Math.max(0.4, (rawH + (targetProb - rawH) * softmaxMorph) * smoothstep(0.0, 0.28, logitsLocal))
-        dummy.position.set(rx, h * 0.5, i === 18 ? 1.5 : 0)
-        dummy.scale.set(i === 18 ? 1.45 : 0.92, h, i === 18 ? 1.45 : 0.92)
-        dummy.updateMatrix()
-        c.skylineMesh.setMatrixAt(i, dummy.matrix)
-        tempCol.set(
-          i === 18
-            ? TENSOR_ROLES.adapter.color[isDark ? 'dark' : 'light']
-            : i === 19
-              ? TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
-              : i === 20
-                ? TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light']
-                : TENSOR_ROLES.weight.color[isDark ? 'dark' : 'light'],
-        )
-        c.skylineMesh.setColorAt(i, tempCol)
-      }
-      c.skylineMesh.instanceMatrix.needsUpdate = true
-      if (c.skylineMesh.instanceColor) c.skylineMesh.instanceColor.needsUpdate = true
-      if (c.skylineLabel) c.skylineLabel.quaternion.copy(camera.quaternion)
+      // 6. Ch 07 Monumental Right-Stage 3D Probability Skyline (live Temperature 0.10–2.00!)
+      const wSky = bell(p, 0.815, 0.84, 0.895, 0.925)
+      updateCh7Skyline(c.ch7Rig, st.temperature, wSky, camera, isDark)
+      c.skylineGroup.visible = false
 
       // Hard-snap near-zero damping tails so the scene settles to an exact pixel-locked freeze!
       if (Math.abs(targetPanelPx - currentPanelPx) < 0.25) currentPanelPx = targetPanelPx
@@ -2170,7 +2288,7 @@ export default function AtlasObservatoryCanvas({
         st.hoveredTokenIdx ?? -1,
         st.weightDial.toFixed(2),
         st.temperature.toFixed(2),
-        actIdx === 0 && !st.reducedMotion ? heroIdle.toFixed(3) : '0',
+        !st.reducedMotion && actIdx !== 8 ? Math.floor(now / 33).toString() : '0',
         width,
         height,
         st.localPreview?.fileName ?? '',

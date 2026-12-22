@@ -365,6 +365,22 @@
 .obs-role-badge.is-vision { border-color: var(--tensor-vision); background: var(--tensor-vision-tint); }
 .obs-role-badge.is-adapter { border-color: var(--tensor-adapter); background: var(--tensor-adapter-tint); }
 
+/* Soft seamless left-lane scrim so sweeping 3D edges NEVER reduce card legibility */
+.obs-left-scrim {
+  position: fixed;
+  inset: 0;
+  top: 56px;
+  z-index: 6;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--surface-0) 0%,
+    light-dark(rgba(247, 245, 240, 0.90), rgba(12, 13, 16, 0.90)) 26%,
+    light-dark(rgba(247, 245, 240, 0.56), rgba(12, 13, 16, 0.58)) 38%,
+    transparent 50%
+  );
+}
+
 /* ---- Pinned Safe Viewport Card Zone (Chapters 1–7 NEVER clip under navbar!) ---- */
 .obs-pinned-cards {
   position: fixed;
@@ -1385,9 +1401,17 @@
 }
 
 @media (max-width: 720px) {
+  .obs-left-scrim {
+    background: linear-gradient(
+      0deg,
+      light-dark(rgba(247, 245, 240, 0.94), rgba(12, 13, 16, 0.94)) 0%,
+      light-dark(rgba(247, 245, 240, 0.72), rgba(12, 13, 16, 0.72)) 38%,
+      transparent 58%
+    );
+  }
   .obs-pinned-cards {
     top: auto;
-    bottom: 66px;
+    bottom: 14px;
     left: 0;
     right: 0;
     padding: 0 12px;
@@ -1397,7 +1421,7 @@
   .obs-pinned-slot,
   .obs-pinned-card-wrap {
     max-width: 100%;
-    max-height: 46svh;
+    max-height: 49svh;
   }
   .obs-pinned-card-wrap .obs-card,
   .obs-pinned-card-wrap .obs-card-wide {
@@ -1410,6 +1434,14 @@
   .obs-pinned-card-wrap .obs-card p {
     font-size: 12.5px;
     line-height: 1.45;
+  }
+  .obs-attn-row {
+    grid-template-columns: 44px repeat(6, minmax(36px, 1fr));
+    gap: 2px;
+  }
+  .obs-attn-cell {
+    height: 22px;
+    font-size: 9px;
   }
   .obs-act-spacer { min-height: 96svh; }
   .obs-act-spacer-tall { min-height: 128svh; }

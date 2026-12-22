@@ -291,7 +291,7 @@ export const ACT7_RAW_LOGITS = [
 ] as const
 
 export function computeSoftmaxLogits(temperature: number): Array<{ token: string; pct: number; prob: number; z: number; freqRank: number; role: TensorSemanticRole }> {
-  const T = Math.max(0.2, Math.min(2.0, temperature))
+  const T = Math.max(0.1, Math.min(2.0, temperature))
   const scaled = ACT7_RAW_LOGITS.map(item => item.z / T)
   const mx = Math.max(...scaled)
   const exps = scaled.map(v => Math.exp(v - mx))
