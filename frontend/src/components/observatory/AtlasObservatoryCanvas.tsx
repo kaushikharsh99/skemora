@@ -15,6 +15,23 @@ import { resolveFlowAnimator, type AnimatorBlockHandle } from '../../visualizati
 import { registerAtlasBuilder } from '../../modular/archetypes/llm/shared'
 import { OBSERVATORY_STAGE_PALETTE, TENSOR_ROLES } from '../../styles/tokens'
 import { createLaserSliceMaterial, createStudioDomeMaterial } from './observatoryShaders'
+import { buildOpticalDatumGrid } from './opticalPrimitives'
+import {
+  buildAttentionChamberRig,
+  buildCodeDissolveRig,
+  buildEmbeddingLookupRig,
+  buildLogitSkylineRig,
+  buildMatrixWafer3DRig,
+  buildMLPAndCascadeRig,
+  buildRMSNorm3DRig,
+  type AttentionChamberRig,
+  type CodeDissolveRig,
+  type EmbeddingLookupRig,
+  type LogitSkylineRig,
+  type MatrixWafer3DRig,
+  type MLPAndCascadeRig,
+  type RMSNorm3DRig,
+} from './observatoryReal3D'
 import {
   buildCh1CodeRig,
   buildCh2MatrixRig,
@@ -25,10 +42,6 @@ import {
   buildKvCacheRig,
   buildScaleGhostRig,
   buildSignalPulseRig,
-  syncCh3LookupTokens,
-  updateCh1MorphCard,
-  updateCh2MatrixDial,
-  updateCh7Skyline,
   type Ch1CodeRig,
   type Ch2MatrixRig,
   type Ch3LookupRig,
@@ -58,7 +71,7 @@ import {
   showcaseGeometryCache,
   ShowcaseResources,
 } from './showcaseShader'
-import { computeAct4RowPercents, computeSoftmaxLogits, MATRIX_TOKENS, type HoverBlockInfo, type ObservatoryControlState } from './observatoryData'
+import { computeSoftmaxLogits, MATRIX_TOKENS, type HoverBlockInfo, type ObservatoryControlState } from './observatoryData'
 import qwen3Cfg from '../../visualization/diagram/atlas/__fixtures__/Qwen_Qwen3-0.6B.json'
 import deepseekCfg from '../../visualization/diagram/atlas/__fixtures__/deepseek-ai_DeepSeek-V2-Lite.json'
 import vitCfg from '../../visualization/diagram/atlas/__fixtures__/google_vit-base-patch16-224.json'
@@ -158,6 +171,11 @@ interface BuiltShowcase {
   ablationCube: THREE.Mesh
   ablationCubeMat: THREE.MeshBasicMaterial
   ch7Rig: Ch7SkylineRig
+  // REAL Three.js & GLSL Chapter Rigs (Part 3)
+  codeDissolveRig: CodeDissolveRig
+  embedLookupRig: EmbeddingLookupRig | null
+  attnChamberRig: AttentionChamberRig
+  mlpCascadeRig: MLPAndCascadeRig
   sliceGroup: THREE.Group
   headerWafer: THREE.Mesh
   headerWaferMat: THREE.MeshPhysicalMaterial
@@ -695,7 +713,7 @@ function buildShowcase(
     atlas,
     b =>
       (b.id.startsWith('tL0_') || b.id.startsWith('vL0_') || b.id.startsWith('L0_')) &&
-      /(qkv|q_|k_|v_|_q$|_k$|_v$|scores|softmax|ctx|attn|rope|qk_norm|o_proj|proj_o|kv_a|kv_b)/.test(b.id),
+      /(qkv|_wq|_wk|_wv|q_|k_|v_|_q$|_k$|_v$|scores|softmax|ctx|attn|rope|qk_norm|o_proj|proj_o|kv_a|kv_b)/.test(b.id),
     boxHero,
   )
   const boxQkv = unionMatching(
@@ -1325,10 +1343,26 @@ function buildShowcase(
   ablationCube.visible = false
   root.add(ablationCube)
 
-  // Ch 07: Monumental Right-Stage 3D Probability Skyline (fills 55%+ viewport height!)
+  // Ch 07: Monumental Right-Stage 3D Probability Skyline (replaced by isolatedScene LogitSkylineRig)
   const ch7Anchor = new THREE.Vector3(outC.x - 1, boxOut.min.y - 1.5, outC.z + 22)
   const ch7Rig = buildCh7SkylineRig(reg, ch7Anchor, temperature, isDark)
+  ch7Rig.group.visible = false
   root.add(ch7Rig.group)
+
+  // REAL Three.js & GLSL Chapter Rigs mounted in tower space (Ch 01, 03, 05, 06)
+  const codeDissolveRig = buildCodeDissolveRig(
+    reg,
+    new THREE.Vector3(center.x - size.x * 0.42, center.y + size.y * 0.14, atlas.bounds.max.z + 22),
+    size.y,
+    isDark,
+  )
+  root.add(codeDissolveRig.group)
+  const embedLookupRig = weForRig ? buildEmbeddingLookupRig(reg, weForRig, isDark) : null
+  if (embedLookupRig) root.add(embedLookupRig.group)
+  const attnChamberRig = buildAttentionChamberRig(reg, boxQkv, boxScores, isDark)
+  root.add(attnChamberRig.group)
+  const mlpCascadeRig = buildMLPAndCascadeRig(reg, boxFfn, isDark)
+  root.add(mlpCascadeRig.group)
 
   // Keep legacy placeholders hidden (replaced by ch7Rig)
   const skylineGroup = new THREE.Group()
@@ -1378,6 +1412,10 @@ function buildShowcase(
     ablationCube,
     ablationCubeMat,
     ch7Rig,
+    codeDissolveRig,
+    embedLookupRig,
+    attnChamberRig,
+    mlpCascadeRig,
     sliceGroup,
     headerWafer,
     headerWaferMat,
@@ -1571,8 +1609,46 @@ export default function AtlasObservatoryCanvas({
     let currentModelKey: ShowcaseModelKey | null = null
     let lastTheme: 'light' | 'dark' | null = null
 
+    // Dedicated HARD-ISOLATED Three.js Scene for Ch 02 (Matrix Wafer + 16 3D Bits), Ch 04 (RMSNorm Torus), & Ch 07 (Skyline)!
+    // Mathematically guarantees ZERO poking tower slabs / window-blind bars behind those chapters!
+    const isolatedScene = new THREE.Scene()
+    const isoCam = new THREE.PerspectiveCamera(34, initSz.w / initSz.h, 0.2, 120)
+    const isoAmb = new THREE.AmbientLight('#ffffff', 0.85)
+    const isoKey = new THREE.DirectionalLight('#ffe4bc', 1.65)
+    isoKey.position.set(6, 12, 10)
+    const isoFill = new THREE.DirectionalLight('#9ec0f2', 0.72)
+    isoFill.position.set(-8, 4, 8)
+    isolatedScene.add(isoAmb, isoKey, isoFill)
+    let isoDatum: { lines: THREE.LineSegments; mat: THREE.LineBasicMaterial } | null = null
+    let matrixWaferRig: MatrixWafer3DRig | null = null
+    let rmsNormRig: RMSNorm3DRig | null = null
+    let logitSkylineRig: LogitSkylineRig | null = null
+
+    const rebuildIsolatedRigs = (isDark: boolean, dial: number) => {
+      if (isoDatum) {
+        isolatedScene.remove(isoDatum.lines)
+        isoDatum.lines.geometry.dispose()
+        isoDatum.mat.dispose()
+      }
+      if (matrixWaferRig) { isolatedScene.remove(matrixWaferRig.group); matrixWaferRig.dispose() }
+      if (rmsNormRig) { isolatedScene.remove(rmsNormRig.group); rmsNormRig.dispose() }
+      if (logitSkylineRig) { isolatedScene.remove(logitSkylineRig.group); logitSkylineRig.dispose() }
+      isoDatum = buildOpticalDatumGrid(new THREE.Vector3(0, -3.2, 0), 32, 18, isDark)
+      isolatedScene.add(isoDatum.lines)
+      matrixWaferRig = buildMatrixWafer3DRig(dial, isDark)
+      isolatedScene.add(matrixWaferRig.group)
+      rmsNormRig = buildRMSNorm3DRig(isDark)
+      isolatedScene.add(rmsNormRig.group)
+      logitSkylineRig = buildLogitSkylineRig(isDark)
+      isolatedScene.add(logitSkylineRig.group)
+    }
+
     const loadModel = (key: ShowcaseModelKey, isDark: boolean, temperature: number, weightDial: number) => {
       if (content) {
+        content.codeDissolveRig.dispose()
+        content.embedLookupRig?.dispose()
+        content.attnChamberRig.dispose()
+        content.mlpCascadeRig.dispose()
         scene.remove(content.root)
         content.lightMap.dispose()
         content.reg.disposeAll()
@@ -1580,6 +1656,9 @@ export default function AtlasObservatoryCanvas({
       }
       content = buildShowcase(renderer, key, isDark, temperature, weightDial)
       scene.add(content.root)
+      if (lastTheme !== (isDark ? 'dark' : 'light')) {
+        rebuildIsolatedRigs(isDark, weightDial)
+      }
       currentModelKey = key
       lastTheme = isDark ? 'dark' : 'light'
       const pal = isDark ? OBSERVATORY_STAGE_PALETTE.dark : OBSERVATORY_STAGE_PALETTE.light
@@ -1602,10 +1681,20 @@ export default function AtlasObservatoryCanvas({
     const ndc = new THREE.Vector2()
     let lastHoverName = ''
     let lastHoverCheck = 0
+    let lastScrollMs = -9999
     let lastLoopPulse = stateRef.current.loopPulse
     let loopFlashStart = -9999
     let lastBpTrigger = stateRef.current.backpropTrigger
     let bpStartMs = performance.now()
+
+    const onScrollClear = () => {
+      lastScrollMs = performance.now()
+      if (lastHoverName) {
+        lastHoverName = ''
+        hoverCbRef.current?.(null)
+      }
+    }
+    window.addEventListener('scroll', onScrollClear, { passive: true })
 
     const onPointerMove = (e: PointerEvent) => {
       pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1
@@ -1630,11 +1719,28 @@ export default function AtlasObservatoryCanvas({
     const onCanvasClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
       if (target && target.closest('button, a, input, textarea, select, form, [role="dialog"]')) return
-      if (!content || activeActIndex(progressRef.current) >= 8) return
+      const curAct = activeActIndex(progressRef.current)
+      if (!content || curAct >= 8) return
       ndc.set((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1, -((e.clientY - 56) / Math.max(1, window.innerHeight - 56)) * 2 + 1)
+      if (curAct === 2 && matrixWaferRig && matrixWaferRig.waferGroup.visible) {
+        raycaster.setFromCamera(ndc, isoCam)
+        const hits2 = raycaster.intersectObjects(matrixWaferRig.waferGroup.children, true)
+        const meta2 = hits2.find(h => h.object.userData?.hoverMeta)?.object.userData.hoverMeta
+        if (meta2) {
+          clickCbRef.current?.({
+            name: meta2.name,
+            shape: meta2.shape,
+            dtype: meta2.dtype,
+            layerIdx: 0,
+            x: e.clientX,
+            y: e.clientY,
+            openBits: Boolean(meta2.openBits),
+          })
+        }
+        return
+      }
       raycaster.setFromCamera(ndc, camera)
       const targets: THREE.Object3D[] = []
-      if (content.ch2Rig.group.visible) targets.push(...content.ch2Rig.group.children)
       for (const rt of content.blocks.values()) {
         if (rt.mesh.visible && rt.dim < 0.85) targets.push(rt.mesh)
       }
@@ -1739,10 +1845,6 @@ export default function AtlasObservatoryCanvas({
         bpStartMs = now
       }
 
-      // Live-update Ch 02 beveled wafer texture & Ch 03 custom tokenizer chips/beams
-      updateCh2MatrixDial(c.ch2Rig, st.weightDial, isDark)
-      if (c.ch3Rig) syncCh3LookupTokens(c.reg, c.ch3Rig, st.customTokens, isDark)
-
       // Live-update 3D Next-token canvas card when Temperature slider changes!
       if (c.predCanvas && Math.abs(c.lastPredTemp - st.temperature) > 0.005) {
         const livePreds = computeSoftmaxLogits(st.temperature).map(item => ({
@@ -1767,10 +1869,8 @@ export default function AtlasObservatoryCanvas({
       const normLocal = clamp01((p - 0.44) / 0.10)
       const attnLocal = clamp01((p - 0.54) / 0.16)
       const ffnDepthLocal = clamp01((p - 0.70) / 0.12)
-      const ffnLocal = clamp01(ffnDepthLocal / 0.45)
       const depthLocal = clamp01((p - 0.75) / 0.07)
       const logitsLocal = clamp01((p - 0.82) / 0.09)
-      const revealLocal = clamp01((p - 0.89) / 0.11)
 
       // Calm living optical clock (paused when reducedMotion or hidden)
       const tAnim = st.reducedMotion ? 0 : now * 0.001
@@ -1810,9 +1910,9 @@ export default function AtlasObservatoryCanvas({
         goal = frameGoal(width, height, currentPanelPx, camera.fov, c.ch4Box, width <= 720 ? 1.32 : 1.24, CAM_FACE, 32)
       } else if (actIdx === 5) {
         if (attnLocal < 0.44) {
-          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxQkv, 1.44, CAM_HEADS, 40)
+          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxQkv, width <= 720 ? 1.56 : 1.66, CAM_HEADS, 46)
         } else {
-          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxAttn, 1.42, CAM_FACE, 42)
+          goal = frameGoal(width, height, currentPanelPx, camera.fov, c.boxAttn, width <= 720 ? 1.24 : 1.44, CAM_FACE, 48)
         }
       } else if (actIdx === 6) {
         if (st.compareScale) {
@@ -1904,9 +2004,7 @@ export default function AtlasObservatoryCanvas({
 
       const k = 1 - Math.exp(-dt * 12)
       const wLaunch = smoothstep(0.94, 0.995, p)
-      const wRevealSlice = bell(p, 0.89, 0.915, 0.96, 0.99)
       const localDropActive = st.localPreview !== null && p < 0.16
-      const sliceStrength = localDropActive ? 1 : wRevealSlice
 
       // Scroll-locked Z-explosion on attention head slices (Hero nudge + Ch 5 fan!)
       const explodeZ =
@@ -1914,14 +2012,19 @@ export default function AtlasObservatoryCanvas({
           ? heroLocal * 0.45
           : bell(p, 0.53, 0.57, 0.65, 0.71) * 1.45
 
+      const useIsolatedScene = actIdx === 2 || actIdx === 4 || actIdx === 7
+      // Strict Hard Visibility Isolation: towerGroup.visible === false on Ch 02, 04, 07, and 08!
+      c.root.visible = !useIsolatedScene && actIdx !== 8
+
+      const activeCascadeFloat = depthLocal * 27.0
       const activeCascadeLayer = Math.min(27, Math.floor(depthLocal * 27.99))
+      const isCascadeView = actIdx === 6 && ffnDepthLocal >= 0.45 && !st.compareScale
       const loopFlashAge = (now - loopFlashStart) * 0.001
       const loopFlashOn = loopFlashAge >= 0 && loopFlashAge < 0.42
       const loopFlashLayer = loopFlashOn ? Math.floor((loopFlashAge / 0.42) * 28) : -1
 
       for (const rt of c.blocks.values()) {
         const id = rt.blk.id
-        // Hide background tiny tokens_row / token_ids on Ch 03 & tiny predictions card on Ch 07!
         const hideForCh =
           (actIdx === 3 && (id === 'tokens_row' || id === 'token_ids')) ||
           (actIdx === 7 && rt.blk.render === 'predictions')
@@ -1930,77 +2033,81 @@ export default function AtlasObservatoryCanvas({
           if (rt.label) rt.label.visible = false
           continue
         }
-        // Explode head slices cleanly in Z strictly driven by scroll progress
         const zOff = rt.blk.headIndex != null ? rt.blk.headIndex * explodeZ : 0
+        // Subtle breathing ripple down the 28-layer tower during Ch 06 cascade pullback!
+        let cascadeBoost = 0
+        if (isCascadeView && rt.layerIdx !== null) {
+          const dist = Math.abs(rt.layerIdx - activeCascadeFloat)
+          cascadeBoost = Math.exp(-dist * dist * 0.45)
+          rt.mesh.scale.setScalar(1.0 + cascadeBoost * 0.045)
+        } else if (rt.blk.render === 'tensor') {
+          rt.mesh.scale.set(1, 1, 1)
+        }
         rt.mesh.position.set(rt.basePos.x, rt.basePos.y, rt.basePos.z + zOff)
         if (rt.label) rt.label.position.z = rt.labelBaseZ + zOff
 
         const isAblateHead = actIdx === 6 && st.ablation === 'mute_head' && /^tL0_h0_/.test(id)
         const isAblateMlp = actIdx === 6 && st.ablation === 'zero_mlp' && rt.layerIdx !== null && rt.layerIdx >= 16 && rt.layerIdx <= 20
         const isLoopHit = actIdx === 7 && loopFlashOn && rt.layerIdx === loopFlashLayer
+        const isCh3Crown = actIdx === 3 && id === 'w_embed'
+        const isCh5Attn = actIdx === 5 && /^(tL0_|vL0_|L0_).*(q|k|v|scores|softmax|o_proj|proj_o|attn|ctx|rope)/.test(id)
+        const isCh6Mlp = actIdx === 6 && ffnDepthLocal < 0.45 && /^(tL0_|vL0_|L0_).*(norm2|gate|up|silu|gelu|mlp|ffn|down|fc1|fc2|moe|router|expert|shared)/.test(id)
 
         const hlT = isLoopHit
           ? 1
-          : actIdx === 6 && ffnDepthLocal >= 0.45 && rt.layerIdx !== null
-            ? rt.layerIdx === activeCascadeLayer
-              ? 1
-              : rt.layerIdx < activeCascadeLayer
-                ? 0.48
-                : 0
-            : dstSet.has(id)
-              ? 1
-              : srcSet.has(id)
-                ? 0.58
-                : focusSet.has(id)
-                  ? 0.34
-                  : 0
-        const inFocus =
-          !isSpotlight ||
-          (actIdx !== 2 && actIdx !== 4 && actIdx !== 7 && (focusSet.has(id) || dstSet.has(id) || srcSet.has(id))) ||
-          (actIdx === 6 && ffnDepthLocal >= 0.45 && rt.layerIdx !== null && rt.layerIdx <= activeCascadeLayer)
-        // Strict background isolation (Ch 02 <= 7%, Ch 04 calm clean stage, Ch 07 <= 14%, Ch 08 faded!)
+          : isCascadeView && rt.layerIdx !== null
+            ? Math.min(1, cascadeBoost * 1.35)
+            : isCh3Crown || isCh5Attn || isCh6Mlp
+              ? 0.92
+              : dstSet.has(id)
+                ? 1
+                : srcSet.has(id)
+                  ? 0.58
+                  : focusSet.has(id)
+                    ? 0.34
+                    : 0
+        // Hard per-chapter background isolation per Part 1 spec!
         const dimT = isLoopHit
-          ? 0.18
+          ? 0.12
           : isAblateHead
             ? 0.92
             : isAblateMlp
               ? 0.88
-              : actIdx === 2
-                ? 0.94
-                : actIdx === 4
-                  ? 0.96
-                  : actIdx === 7
-                    ? 0.90
-                    : actIdx === 8
-                      ? 0.98
-                      : isSpotlight && !inFocus
-                        ? 0.78
-                        : wLaunch * 0.94
+              : actIdx === 3
+                ? (isCh3Crown ? 0.0 : 0.96)
+                : actIdx === 5
+                  ? (isCh5Attn ? 0.0 : 0.94)
+                  : actIdx === 6 && ffnDepthLocal < 0.45 && !st.compareScale
+                    ? (isCh6Mlp ? 0.0 : 0.92)
+                    : isCascadeView
+                      ? Math.max(0.0, 0.35 - cascadeBoost * 0.35)
+                      : actIdx === 0 || actIdx === 1
+                        ? 0.0
+                        : isSpotlight && !dstSet.has(id) && !srcSet.has(id) && !focusSet.has(id)
+                          ? 0.84
+                          : wLaunch * 0.96
         rt.hl += (hlT - rt.hl) * k
         rt.dim += (dimT - rt.dim) * k
 
         if (rt.mat) {
           const u = rt.mat.uniforms
-          // Keep stacked attention head slices 100% opaque/depth-occluded in Ch 05 (zero X-ray ghost bleeding!)
           const isHeadSlice = rt.blk.headIndex != null
-          const forceFade = actIdx === 2 || actIdx === 4 || actIdx === 7 || actIdx === 8
-          const fade = forceFade ? true : isHeadSlice ? wLaunch > 0.05 : rt.dim > 0.28
+          const fade = isHeadSlice && actIdx === 5 && isCh5Attn ? false : rt.dim > 0.28 || (isHeadSlice && wLaunch > 0.05)
           if (rt.mat.transparent !== fade) {
             rt.mat.transparent = fade
             rt.mat.depthWrite = !fade
           }
-          u.uOpacity.value = isHeadSlice && !forceFade && wLaunch <= 0.05 ? 1 : Math.max(0.03, 1 - rt.dim * 0.96)
+          u.uOpacity.value = isHeadSlice && actIdx === 5 && isCh5Attn ? 1 : Math.max(0.04, 1 - rt.dim * 0.95)
           u.uHighlight.value = isAblateMlp ? 0.0 : rt.hl
-          u.uDim.value = rt.dim * (isHeadSlice ? 0.66 : 0.62)
+          u.uDim.value = rt.dim * 0.65
           u.uGhost.value = rt.blk.ghost || isAblateMlp ? 1 : 0
           u.uFill.value = -1
           ;(u.uBandA.value as THREE.Vector4).set(0, 0, 0, 0)
           ;(u.uBandB.value as THREE.Vector4).set(0, 0, 0, 0)
           ;(u.uFocusCell.value as THREE.Vector3).set(0, 0, 0)
 
-          // Pure scroll-locked optical sweep wave across active tensors!
-          u.uEnergyPulse.value = actIdx !== 8 && (dstSet.has(id) || isLoopHit) ? 1.0 : 0.0
-          u.uEnergyPos.value = isLoopHit ? (loopFlashAge / 0.42) : actLocal
+          u.uEnergyPulse.value = actIdx !== 8 && (dstSet.has(id) || isLoopHit || (isCascadeView && cascadeBoost > 0.25)) ? 1.0 : 0.0
+          u.uEnergyPos.value = isLoopHit ? (loopFlashAge / 0.42) : isCascadeView ? cascadeBoost : actLocal
 
           if (rt.isMaskMatrix) {
             if (st.maskMode === 'bidirectional') {
@@ -2197,12 +2304,11 @@ export default function AtlasObservatoryCanvas({
         if (rt.labelMat) rt.labelMat.opacity = Math.min(1, (px - 6.5) / 5) * (1 - rt.dim * 0.85)
       }
 
-      // ---------- UPDATE LIVING OPTICAL RIGS (Ch 00–08) ----------
-      // 00. Living Instanced Signal Pulses flowing gently down spire conduits (1 draw call!)
-      const wSig = actIdx === 2 || actIdx === 7 || actIdx === 8 ? 0 : 1
+      // ---------- UPDATE REAL THREE.JS & GLSL CHAPTER RIGS (Ch 00–08) ----------
+      const wSig = actIdx === 0 ? 1 : 0
       c.signalRig.mesh.visible = wSig > 0.01
       if (c.signalRig.mesh.visible) {
-        c.signalRig.mat.opacity = (actIdx === 0 ? 0.86 : 0.48) * (isDark ? 1 : 0.82)
+        c.signalRig.mat.opacity = 0.88 * (isDark ? 1 : 0.82)
         for (let i = 0; i < c.signalRig.count; i++) {
           const u = ((i / c.signalRig.count) + tAnim * 0.085) % 1
           c.signalRig.curve.getPointAt(u, tmpA)
@@ -2214,151 +2320,47 @@ export default function AtlasObservatoryCanvas({
         c.signalRig.mesh.instanceMatrix.needsUpdate = true
       }
 
-      // 01. Ch 01 Translucent Glass Code Plane ("The Myth") OR Backward Error Wave ("How It Learned")
-      const wCode = bell(p, 0.085, 0.11, 0.165, 0.192)
-      c.ch1Rig.group.visible = wCode > 0.01
-      if (c.ch1Rig.group.visible) {
-        const isLearned = st.ch1Tab === 'learned'
-        const scanSweep = (numbersLocal * 0.85 + tAnim * 0.18) % 1
-        c.ch1Rig.cardMat.opacity = isLearned ? 0 : wCode * (1 - smoothstep(0.55, 0.98, numbersLocal) * 0.55)
-        c.ch1Rig.scanMat.opacity = isLearned ? 0 : wCode * 0.92
-        c.ch1Rig.scanBar.position.y = c.ch1Rig.h * 0.44 - scanSweep * c.ch1Rig.h * 0.88
-        c.ch1Rig.partMat.opacity = isLearned ? 0 : wCode * 0.90
-        if (!isLearned) {
-          for (let i = 0; i < c.ch1Rig.partCount; i++) {
-            const frac = ((i / c.ch1Rig.partCount) + tAnim * 0.28 + numbersLocal * 0.4) % 1
-            dummy.position.set(17 + frac * 22, ((i % 7) - 3) * 2.8 + Math.sin(i + frac * 5) * 1.1, -frac * 8)
-            const sc = Math.sin(frac * Math.PI) * 1.15
-            dummy.scale.setScalar(Math.max(0.01, sc))
-            dummy.updateMatrix()
-            c.ch1Rig.particles.setMatrixAt(i, dummy.matrix)
-          }
-          c.ch1Rig.particles.instanceMatrix.needsUpdate = true
-        }
-        // Backprop red/amber error wave climbing UP spire + banana -> city -> London -> Paris morph
-        const bpCycle = (((now - bpStartMs) * 0.00025) % 1 + 1) % 1
-        c.ch1Rig.backpropMat.opacity = isLearned ? wCode * 0.82 * Math.sin(bpCycle * Math.PI) : 0
-        c.ch1Rig.backpropWave.position.y = -48 + bpCycle * 96
-        c.ch1Rig.morphMat.opacity = isLearned ? wCode * 0.96 : 0
-        if (isLearned) {
-          const stepIdx = Math.min(3, Math.floor(bpCycle * 4))
-          updateCh1MorphCard(c.ch1Rig, stepIdx, isDark)
-        }
-      }
+      // Hide legacy placeholder rigs so ONLY our real GLSL/OpticalPacketSystem rigs render!
+      c.ch1Rig.group.visible = false
+      c.ch2Rig.group.visible = false
+      if (c.ch3Rig) c.ch3Rig.group.visible = false
+      c.ch4Rig.group.visible = false
+      c.ch5ArcGroup.visible = false
+      c.ropeGroup.visible = false
+      c.ch6Rig.group.visible = false
+      c.normEqGroup.visible = false
+      c.skylineGroup.visible = false
+      c.ch7Rig.group.visible = false
+      c.moeBeams.forEach(mb => { mb.line.visible = false })
 
-      // 02. Ch 02 True 3D Beveled W_Q Wafer + Floating INPUT Tiles + Live Dot-Product Beams!
-      const wCh2 = bell(p, 0.185, 0.215, 0.305, 0.335)
-      c.ch2Rig.group.visible = wCh2 > 0.01
-      if (c.ch2Rig.group.visible) {
-        c.ch2Rig.waferMat.opacity = wCh2 * 0.98
-        c.ch2Rig.faceMat.opacity = wCh2 * 0.99
-        c.ch2Rig.outBoxMat.opacity = wCh2 * 0.96
-        c.ch2Rig.outMat.opacity = wCh2 * 0.99
-        c.ch2Rig.hBeamMat.opacity = wCh2 * 0.72
-        c.ch2Rig.inputTileMats.forEach(m => { m.opacity = wCh2 * 0.96 })
-        c.ch2Rig.inputMats.forEach(m => { m.opacity = wCh2 * 0.99 })
-        c.ch2Rig.vBeamMats.forEach((m, ci) => {
-          m.opacity = wCh2 * (ci === 2 ? 0.92 : 0.48)
-        })
-        c.ch2Rig.packets.forEach((pkt, ci) => {
-          const ph = ((tAnim * 0.72) + ci * 0.16) % 1
-          pkt.position.y = 9.8 - ph * 2.25
-          c.ch2Rig.packetMats[ci].opacity = wCh2 * Math.sin(ph * Math.PI) * 0.98
-        })
-      }
+      // 01. Ch 01 GLSL Code-Dissolve Glass Slab + 180 Cobalt Particles + Backprop Wave
+      const wCode = bell(p, 0.085, 0.11, 0.165, 0.19)
+      const bpCycle = (((now - bpStartMs) * 0.00025) % 1 + 1) % 1
+      c.codeDissolveRig.update(tAnim, wCode, st.ch1Tab === 'learned', bpCycle, isDark)
 
-      // 03. Ch 03 Enlarged Token Lookup Beams + Piano-Key Rows + Interactive Active Token (Amber, ZERO red crosshair!)
-      const wCh3 = bell(p, 0.325, 0.355, 0.415, 0.442)
-      if (c.ch3Rig) {
-        c.ch3Rig.group.visible = wCh3 > 0.01
-        if (c.ch3Rig.group.visible) {
-          const activeTok = Math.min(Math.max(0, c.ch3Rig.keyMats.length - 1), st.hoveredTokenIdx ?? 3)
-          const activeCol = TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'] // Tungsten Amber!
-          const normalCol = TENSOR_ROLES.act.color[isDark ? 'dark' : 'light']
-          c.ch3Rig.mats.forEach(entry => { entry.mat.opacity = wCh3 * entry.max })
-          c.ch3Rig.keyMats.forEach((km, i) => {
-            km.color.set(i === activeTok ? activeCol : normalCol)
-            km.opacity = wCh3 * (i === activeTok ? 0.96 : 0.34)
-          })
-          c.ch3Rig.beamMats.forEach((bm, i) => {
-            bm.color.set(i === activeTok ? activeCol : normalCol)
-            bm.opacity = wCh3 * (i === activeTok ? 0.92 : 0.32)
-          })
-        }
+      // 03. Ch 03 Token Tiles + OpticalPacketSystem Lookup Beams + W_E Piano Rows + Bottom Pillars
+      const wCh3 = bell(p, 0.325, 0.352, 0.415, 0.440)
+      if (c.embedLookupRig) {
+        c.embedLookupRig.update(tAnim, wCh3, st.customTokens, st.hoveredTokenIdx ?? 3, isDark)
       }
-
-      // 1. SafeTensors laser slice (Ch 8 Reveal OR Hero local file drop!)
-      c.headerWafer.visible = sliceStrength > 0.01
-      c.headerWaferMat.opacity = sliceStrength * 0.46
-      c.headerWafer.position.y = c.atlas.bounds.max.y + 3 + (localDropActive ? 5 : revealLocal * 7)
-      c.laserPlane.visible = sliceStrength > 0.01
-      c.laserMat.uniforms.uOpacity.value = sliceStrength * 0.90
-      c.laserMat.uniforms.uColor.value.set(localDropActive ? TENSOR_ROLES.act.color.dark : TENSOR_ROLES.agg.color.dark)
-      c.laserMat.uniforms.uTime.value = revealLocal * 2.5
-      c.laserPlane.position.y = c.atlas.bounds.max.y - 0.5 - (localDropActive ? 4 : revealLocal * c.size.y * 0.14)
-      c.brkLines.visible = sliceStrength > 0.01
-      c.brkMat.opacity = sliceStrength * 0.78
-      c.brkLines.position.set(c.center.x, c.atlas.bounds.max.y + 0.5, c.center.z)
-      c.brkLines.scale.y = Math.max(1, c.headerWafer.position.y - (c.atlas.bounds.max.y + 0.5))
-      if (c.sliceBadge) {
-        c.sliceBadge.visible = sliceStrength > 0.25 && !localDropActive
-        c.sliceBadge.position.y = c.headerWafer.position.y + 3.8
-        c.sliceBadge.quaternion.copy(camera.quaternion)
-      }
-
-      // 2. Ch 03 Elevated 3D Semantic Meaning Cloud (fades in strictly on Ch 03!)
-      const wConst = bell(p, 0.325, 0.355, 0.415, 0.445)
+      const wConst = wCh3
       c.constellationGroup.visible = wConst > 0.01
       if (c.constellationGroup.visible) {
         c.constellationGroup.rotation.y = (embedLocal - 0.5) * 0.36 + Math.sin(tAnim * 0.4) * 0.08
         c.constellationGroup.updateMatrixWorld()
         c.constellationGroup.getWorldQuaternion(tmpQuat).invert().multiply(camera.quaternion)
-        for (const lbl of c.constellationLabels) {
-          lbl.quaternion.copy(tmpQuat)
-        }
-        for (const entry of c.constellationMats) {
-          entry.mat.opacity = wConst * entry.maxOpacity
-        }
+        for (const lbl of c.constellationLabels) lbl.quaternion.copy(tmpQuat)
+        for (const entry of c.constellationMats) entry.mat.opacity = wConst * entry.maxOpacity
       }
 
-      // 3. Ch 04 Amber RMSNorm Aperture Ring + Spiky->Balanced Bars + Cyan Bypass Conduit
-      const wNorm = bell(p, 0.435, 0.46, 0.515, 0.545)
-      c.normEqGroup.visible = false
-      c.ch4Rig.group.visible = wNorm > 0.01
-      if (c.ch4Rig.group.visible) {
-        c.ch4Rig.mats.forEach(entry => { entry.mat.opacity = wNorm * entry.max })
-        c.ch4Rig.bypassCurve.getPointAt((tAnim * 0.36 + normLocal * 0.4) % 1, tmpA)
-        c.ch4Rig.pulseMesh.position.copy(tmpA)
-      }
-
-      // 4. Ch 05 Minimal W_Q/W_K/W_V/RoPE Tags + Optical RoPE Gimbal + Vivid Curved 3D Spotlight Arcs
-      const wCh5 = bell(p, 0.535, 0.565, 0.675, 0.705)
+      // 05. Ch 05 AttentionChamberRig (Spinning RoPE Rings + Spotlight Arcs + 3D Hatched Causal Wall)
+      const wCh5 = bell(p, 0.535, 0.562, 0.675, 0.700)
       for (const tg of c.ch5Tags) {
         tg.mesh.visible = wCh5 > 0.05
         tg.mat.opacity = wCh5 * 0.96
         tg.mesh.quaternion.copy(camera.quaternion)
       }
-      const wRope = wCh5
-      c.ropeGroup.visible = wRope > 0.01
-      c.ropeRings.forEach((ring, ri) => {
-        const rm = ring.material as THREE.MeshStandardMaterial
-        rm.opacity = wRope * (ri === 0 ? 0.85 : 0.62)
-        ring.visible = rm.opacity > 0.01
-        ring.rotation.z = (attnLocal * Math.PI * 1.4 + tAnim * 0.35) * (ri === 0 ? 0.8 : -0.55)
-        const bead = c.ropeBeads[ri]
-        if (bead) {
-          ;(bead.material as THREE.MeshBasicMaterial).opacity = wRope * 0.96
-        }
-      })
-      c.ropeTicksMat.opacity = wRope * 0.58
-
-      const wArcs = bell(p, 0.56, 0.59, 0.675, 0.702)
-      const row = computeAct4RowPercents(st.activeQueryIdx, st.maskMode, st.attnHead)
-      const arcSpan = Math.max(12, c.attnArcSpan * 1.35)
-      const arcKey = `${st.activeQueryIdx}|${st.maskMode}|${st.attnHead}`
-      const needRebuildArcs = c.lastArcKey !== arcKey
-      c.ch5ArcGroup.visible = wArcs > 0.01
-      // KV Cache Cyan stack bar beside W_K / W_V
+      c.attnChamberRig.update(tAnim, wCh5, st.activeQueryIdx, st.maskMode, st.attnHead, isDark)
       c.kvRig.group.visible = wCh5 > 0.01
       if (c.kvRig.group.visible) {
         const kvFrac = Math.max(0.06, Math.min(1, st.kvContextK / 40))
@@ -2368,49 +2370,10 @@ export default function AtlasObservatoryCanvas({
         c.kvRig.fillMat.opacity = wCh5 * 0.85
         c.kvRig.frameMat.opacity = wCh5 * 0.52
       }
-      if (c.ch5ArcGroup.visible) {
-        for (let kIdx = 0; kIdx < 6; kIdx++) {
-          const wt = row.weights[kIdx]
-          const allowed = wt !== null
-          const isStrong = (wt ?? 0) > 0.20
-          if (needRebuildArcs) {
-            const ax = (idx: number) => ((idx - 2.5) / 5) * arcSpan
-            const x1 = ax(st.activeQueryIdx)
-            const x2 = ax(kIdx)
-            const heightArc = (2.6 + Math.abs(x1 - x2) * 0.52) * (allowed ? 1 : 0.30)
-            const curve = new THREE.QuadraticBezierCurve3(
-              new THREE.Vector3(x1, 0, 0),
-              new THREE.Vector3((x1 + x2) / 2, heightArc, 2.8),
-              new THREE.Vector3(x2, 0, 0),
-            )
-            c.ch5ArcCurves[kIdx] = curve
-            const radius = allowed ? 0.09 + (wt ?? 0) * 0.42 : 0.05
-            c.ch5ArcMeshes[kIdx].geometry.dispose()
-            c.ch5ArcMeshes[kIdx].geometry = new THREE.TubeGeometry(curve, 24, radius, 8, false)
-          }
-          c.ch5ArcMeshes[kIdx].visible = allowed
-          c.ch5ArcMats[kIdx].opacity = wArcs * (allowed ? 0.46 + (wt ?? 0) * 0.52 : 0)
-          c.ch5ArcMats[kIdx].color.set(
-            isStrong ? TENSOR_ROLES.agg.color[isDark ? 'dark' : 'light'] : TENSOR_ROLES.act.color[isDark ? 'dark' : 'light'],
-          )
-          c.ch5Packets[kIdx].visible = allowed
-          if (allowed) {
-            const ph = (tAnim * 0.48 + kIdx * 0.17) % 1
-            c.ch5ArcCurves[kIdx].getPointAt(ph, tmpA)
-            c.ch5Packets[kIdx].position.copy(tmpA)
-            c.ch5PacketMats[kIdx].opacity = wArcs * 0.96
-          }
-        }
-        if (needRebuildArcs) c.lastArcKey = arcKey
-      }
 
-      // 5. Ch 06 3× Expanding Cyan Prism + Amber SiLU Gate + DeepSeek MoE Router Beams + Scale Ghosts + Ablation Cube
-      const wPrism = actIdx === 6 && ffnDepthLocal < 0.48 && !st.compareScale && st.ffnMode === 'dense' ? bell(p, 0.695, 0.715, 0.745, 0.76) : 0
-      c.ch6Rig.group.visible = wPrism > 0.01
-      if (c.ch6Rig.group.visible) {
-        c.ch6Rig.mats.forEach(entry => { entry.mat.opacity = wPrism * entry.max })
-        c.ch6Rig.gatePlane.position.y = Math.sin(ffnLocal * Math.PI * 2 + tAnim * 1.1) * 1.4
-      }
+      // 06. Ch 06 MLPAndCascadeRig (3× Fanning Prism + SiLU Gate OR 8 MoE Expert Slabs + Coral Router)
+      const wMlp = actIdx === 6 && ffnDepthLocal < 0.45 && !st.compareScale ? 1 : 0
+      c.mlpCascadeRig.update(tAnim, wMlp, st.ffnMode === 'moe', st.moeTokenIdx, isDark)
       const wScale = actIdx === 6 && st.compareScale ? 1 : 0
       c.scaleGhostRig.group.visible = wScale > 0.01
       if (c.scaleGhostRig.group.visible) {
@@ -2420,40 +2383,87 @@ export default function AtlasObservatoryCanvas({
       const wAblate = actIdx === 6 && st.ablation === 'one_weight' ? 1 : 0
       c.ablationCube.visible = wAblate > 0.01
       c.ablationCubeMat.opacity = wAblate * (0.55 + 0.40 * Math.sin(tAnim * 6.0))
-      const wMoe = actIdx === 6 && ffnDepthLocal < 0.48 && st.ffnMode === 'moe' ? 1 : 0
-      c.moeBeams.forEach(({ line, mat, expIdx }) => {
-        const show = wMoe > 0
-        line.visible = show
-        if (!show) return
-        mat.opacity = (0.45 + 0.55 * ffnLocal) * (expIdx < 3 ? 1 : 0.6)
-        const sx = (st.moeTokenIdx - 1) * 3.0
-        const tx = (expIdx - 2.5) * 5.2
-        const curve = new THREE.QuadraticBezierCurve3(
-          new THREE.Vector3(sx, 7, 2),
-          new THREE.Vector3((sx + tx) * 0.5, 2, 5.5),
-          new THREE.Vector3(tx, -5, -1.5),
-        )
-        line.geometry.setFromPoints(curve.getPoints(18))
-      })
 
-      // 6. Ch 07 Monumental Right-Stage 3D Probability Skyline — strictly exits BEFORE Ch 08 enters!
-      const wSky = bell(p, 0.815, 0.838, 0.875, 0.898)
-      updateCh7Skyline(c.ch7Rig, st.temperature, wSky, camera, isDark)
-      c.skylineGroup.visible = false
+      // 1. SafeTensors laser slice (Hero local file drop only — Ch 08 stage fades cleanly to 0!)
+      c.headerWafer.visible = localDropActive
+      c.headerWaferMat.opacity = localDropActive ? 0.46 : 0
+      c.headerWafer.position.y = c.atlas.bounds.max.y + 8
+      c.laserPlane.visible = localDropActive
+      c.laserMat.uniforms.uOpacity.value = localDropActive ? 0.90 : 0
+      c.laserMat.uniforms.uColor.value.set(TENSOR_ROLES.act.color.dark)
+      c.laserMat.uniforms.uTime.value = tAnim * 1.4
+      c.laserPlane.position.y = c.atlas.bounds.max.y - 4.5
+      c.brkLines.visible = localDropActive
+      c.brkMat.opacity = localDropActive ? 0.78 : 0
+      if (c.sliceBadge) c.sliceBadge.visible = false
 
-      // Ephemeral 3D block hover-to-inspect raycast (desktop only, skipped over UI cards, ZERO permanent HUD!)
-      if (width > 720 && pointerInside && !pointerOverUi && actIdx < 8 && now - lastHoverCheck > 80) {
+      // ISOLATED THREE.JS SCENE (Ch 02 Matrix Wafer + 16 3D Bits, Ch 04 RMSNorm Torus, Ch 07 Skyline)
+      isoCam.aspect = width / Math.max(1, height)
+      const isoMobileY = width <= 720 ? Math.round(height * 0.22) : 0
+      if (currentPanelPx > 1 || isoMobileY > 0) {
+        isoCam.setViewOffset(width, height, -currentPanelPx / 2, isoMobileY, width, height)
+      } else {
+        isoCam.clearViewOffset()
+      }
+      isoCam.updateProjectionMatrix()
+
+      // Compute exact visible half-angles inside the unobstructed right stage (accounts for setViewOffset!)
+      const isMobile = width <= 720
+      const isoFreeHalfW = Math.max(140, (width - currentPanelPx) * 0.5)
+      const isoTanV = Math.tan(THREE.MathUtils.degToRad(isoCam.fov) * 0.5)
+      const isoTanHFree = isoTanV * (isoFreeHalfW / Math.max(1, height * 0.5))
+      const isoPortBoost = isMobile ? 1.32 : 1.0
+      const fitIsoZ = (halfW: number, halfH: number, margin: number) =>
+        Math.max(halfW / isoTanHFree, (halfH / isoTanV) * isoPortBoost) * margin
+
+      const wCh2 = actIdx === 2 ? 1 : 0
+      const wCh4 = actIdx === 4 ? 1 : 0
+      const wCh7 = actIdx === 7 ? (1 - smoothstep(0.880, 0.896, p)) : 0
+      if (isoDatum) isoDatum.lines.visible = useIsolatedScene
+      if (matrixWaferRig) {
+        if (actIdx === 2) {
+          const isBits = st.ch2Tab === 'bits'
+          if (isBits) {
+            const zBits = isMobile ? fitIsoZ(2.35, 1.35, 1.24) : fitIsoZ(4.18, 0.95, 1.15)
+            isoCam.position.set(0.0 + px * 0.6, 0.0 + py * 0.25, zBits)
+            isoCam.lookAt(0.0, 0.0, 0)
+          } else {
+            const zMat = fitIsoZ(4.36, 2.45, 1.16)
+            isoCam.position.set(0.92 + px * 0.8, 0.65 + py * 0.4, zMat)
+            isoCam.lookAt(0.92, 0.42, 0)
+          }
+        }
+        matrixWaferRig.update(tAnim, wCh2, st.weightDial, st.ch2Tab === 'bits', pointerX, pointerY, isDark, isMobile)
+      }
+      if (rmsNormRig) {
+        if (actIdx === 4) {
+          const zNorm = fitIsoZ(2.58, 2.86, 1.22)
+          isoCam.position.set(0.56 + px * 0.8, 0.15 + py * 0.4, zNorm)
+          isoCam.lookAt(0.56, -0.06, 0)
+        }
+        rmsNormRig.update(tAnim, wCh4, isDark)
+      }
+      if (logitSkylineRig) {
+        if (actIdx === 7) {
+          const zLogit = fitIsoZ(3.98, 2.45, 1.16)
+          isoCam.position.set(0.18 + px * 0.7, 2.85 + py * 0.35, zLogit)
+          isoCam.lookAt(0.18, 1.55, -0.2)
+        }
+        logitSkylineRig.update(tAnim, wCh7, st.temperature, st.loopPulse, isoCam, isDark)
+      }
+
+      // Ephemeral 3D block hover-to-inspect raycast (desktop only, scroll velocity === 0, skipped over UI cards!)
+      if (width > 720 && pointerInside && !pointerOverUi && !useIsolatedScene && actIdx < 8 && now - lastScrollMs > 180 && now - lastHoverCheck > 80) {
         lastHoverCheck = now
         ndc.set((pointerClientX / Math.max(1, window.innerWidth)) * 2 - 1, -((pointerClientY - 56) / Math.max(1, window.innerHeight - 56)) * 2 + 1)
         raycaster.setFromCamera(ndc, camera)
         const targets: THREE.Object3D[] = []
-        if (c.ch2Rig.group.visible) targets.push(...c.ch2Rig.group.children)
         for (const rt of c.blocks.values()) {
           if (rt.mesh.visible && rt.dim < 0.82) targets.push(rt.mesh)
         }
         const hits = raycaster.intersectObjects(targets, false)
         const meta = hits.find(h => h.object.userData?.hoverMeta)?.object.userData.hoverMeta
-        if (meta && pointerClientX > (width <= 720 ? 0 : currentPanelPx)) {
+        if (meta && pointerClientX > currentPanelPx) {
           lastHoverName = meta.name
           hoverCbRef.current?.({
             name: meta.name,
@@ -2483,6 +2493,7 @@ export default function AtlasObservatoryCanvas({
         camDir.y.toFixed(4),
         st.theme,
         st.ch1Tab,
+        st.ch2Tab,
         st.backpropTrigger,
         st.maskMode,
         st.attnHead,
@@ -2508,11 +2519,15 @@ export default function AtlasObservatoryCanvas({
       }
       lastRenderKey = renderKey
 
-      // Render studio dome + bespoke decoupled 3D showcase
+      // Render studio dome + either HARD-ISOLATED scene (Ch 02, 04, 07) OR tower scene (Ch 00, 01, 03, 05, 06)
       renderer.autoClear = false
       renderer.clear()
       renderer.render(domeScene, domeCam)
-      renderer.render(scene, camera)
+      if (useIsolatedScene) {
+        renderer.render(isolatedScene, isoCam)
+      } else if (actIdx !== 8) {
+        renderer.render(scene, camera)
+      }
     }
 
     raf = requestAnimationFrame(renderFrame)
@@ -2522,10 +2537,22 @@ export default function AtlasObservatoryCanvas({
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerleave', onPointerLeave)
       window.removeEventListener('click', onCanvasClick)
+      window.removeEventListener('scroll', onScrollClear)
       document.removeEventListener('visibilitychange', onVisChange)
       ro.disconnect()
       io.disconnect()
+      matrixWaferRig?.dispose()
+      rmsNormRig?.dispose()
+      logitSkylineRig?.dispose()
+      if (isoDatum) {
+        isoDatum.lines.geometry.dispose()
+        isoDatum.mat.dispose()
+      }
       if (content) {
+        content.codeDissolveRig.dispose()
+        content.embedLookupRig?.dispose()
+        content.attnChamberRig.dispose()
+        content.mlpCascadeRig.dispose()
         scene.remove(content.root)
         content.lightMap.dispose()
         content.reg.disposeAll()

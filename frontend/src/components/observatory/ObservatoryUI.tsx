@@ -6,7 +6,6 @@ import {
   quantizeValue,
   type MemFormat,
 } from './observatoryData'
-import { observatoryAudio } from './observatoryAudio'
 
 export function JargonTerm({ term, children }: { term: keyof typeof JARGON_GLOSSARY; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -26,7 +25,6 @@ export function JargonTerm({ term, children }: { term: keyof typeof JARGON_GLOSS
         onClick={e => {
           e.stopPropagation()
           setOpen(v => !v)
-          observatoryAudio.tick('toggle')
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={e => {
@@ -104,7 +102,6 @@ export function BF16BitExplorer({
             className={memFormat === fmt.id ? 'is-active' : ''}
             onClick={() => {
               onMemFormatChange(fmt.id)
-              observatoryAudio.tick('toggle')
             }}
           >
             {fmt.label}

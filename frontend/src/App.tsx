@@ -19,7 +19,6 @@ import {
 
 import { GALLERY_MODELS } from './data/galleryModels'
 import { OBSERVATORY_ACTS, QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
-import { observatoryAudio } from './components/observatory/observatoryAudio'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -68,16 +67,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false)
   const [cmdQuery, setCmdQuery] = useState('')
   const [cmdResults, setCmdResults] = useState<Array<{ id: string; label: string; org?: string }>>([])
-  const [soundOn, setSoundOn] = useState(false)
   const cmdInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    observatoryAudio.setEnabled(soundOn)
-  }, [soundOn])
-
-  useEffect(() => {
-    return () => observatoryAudio.dispose()
-  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -228,34 +218,6 @@ export default function App() {
             <GridIcon size={13} />
             <span>Gallery</span>
             <span className="nav-gallery-count">{GALLERY_MODELS.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`obs-sound-btn${soundOn ? ' is-on' : ''}`}
-            onClick={() => {
-              const next = !soundOn
-              setSoundOn(next)
-              observatoryAudio.setEnabled(next)
-              if (next) observatoryAudio.tick('toggle')
-            }}
-            aria-label={soundOn ? 'Mute optical sound ticks' : 'Enable subtle optical sound ticks'}
-            aria-pressed={soundOn}
-            title={soundOn ? 'Optical ticks: ON' : 'Optical ticks: OFF'}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              {soundOn ? (
-                <>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </>
-              ) : (
-                <>
-                  <line x1="23" y1="9" x2="17" y2="15" />
-                  <line x1="17" y1="9" x2="23" y2="15" />
-                </>
-              )}
-            </svg>
           </button>
           <button
             type="button"

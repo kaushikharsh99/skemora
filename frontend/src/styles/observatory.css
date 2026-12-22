@@ -1490,7 +1490,6 @@
   .nav-links { gap: 5px; }
   .nav-gallery-pill,
   .theme-toggle { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
-  .obs-sound-btn { width: 26px; height: 26px; flex-shrink: 0; }
 }
 
 /* =========================================================================
@@ -1530,22 +1529,6 @@
   background: transparent;
   color: var(--ink-muted);
 }
-
-/* Navbar optical audio tick toggle (OFF by default) */
-.obs-sound-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-.obs-sound-btn:hover { border-color: var(--border-strong); color: var(--ink-primary); }
-.obs-sound-btn.is-on { border-color: var(--accent-tungsten); color: var(--accent-tungsten); background: var(--ui-primary-soft); }
 
 /* ⌘K group headings */
 .cmdk-group-lbl {

@@ -32,6 +32,7 @@ export interface ObservatoryControlState {
   lensMode: LensMode
   probeTab: ProbeTab
   ch1Tab: Ch1Tab
+  ch2Tab: Ch2Tab
   backpropTrigger: number
   weightDial: number
   memFormat: MemFormat

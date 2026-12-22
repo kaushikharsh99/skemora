@@ -49,7 +49,6 @@ import {
   type ObservatoryControlState,
   type ProbeTab,
 } from './observatoryData'
-import { observatoryAudio } from './observatoryAudio'
 import { BF16BitExplorer, JargonTerm } from './ObservatoryUI'
 import '../../styles/observatory.css'
 
@@ -315,11 +314,9 @@ export default function SkemoraObservatory({
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'ArrowRight') {
         e.preventDefault()
-        observatoryAudio.tick('step')
         jumpToAct(activeActIdx + 1)
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        observatoryAudio.tick('step')
         jumpToAct(activeActIdx - 1)
       }
     }
@@ -422,7 +419,6 @@ export default function SkemoraObservatory({
       step += 1
       setLoopTokens(seq.slice(0, step))
       setLoopPulse(v => v + 1)
-      observatoryAudio.tick('token')
       if (step < seq.length) {
         loopTimerRef.current = window.setTimeout(advance, 560)
       } else {
@@ -457,6 +453,7 @@ export default function SkemoraObservatory({
       lensMode: 'human',
       probeTab,
       ch1Tab,
+      ch2Tab,
       backpropTrigger,
       weightDial,
       memFormat,
@@ -480,6 +477,7 @@ export default function SkemoraObservatory({
       theme,
       probeTab,
       ch1Tab,
+      ch2Tab,
       backpropTrigger,
       weightDial,
       memFormat,
@@ -503,7 +501,7 @@ export default function SkemoraObservatory({
   )
 
   const heroFade = Math.max(0, Math.min(1, 1 - (progress - 0.025) / 0.06))
-  const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.892) / 0.048))
+  const stageFade = Math.max(0, Math.min(1, 1 - (progress - 0.880) / 0.025))
   const normLocal = Math.max(0, Math.min(1, (progress - 0.44) / 0.10))
   const ffnLocal = Math.max(0, Math.min(1, (progress - 0.70) / 0.12))
   const depthLocal = Math.max(0, Math.min(1, (progress - 0.76) / 0.06))
@@ -530,7 +528,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={ch1Tab === 'myth'}
                 className={ch1Tab === 'myth' ? 'is-active' : ''}
-                onClick={() => { setCh1Tab('myth'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setCh1Tab('myth') }}
               >
                 The Myth
               </button>
@@ -539,7 +537,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={ch1Tab === 'learned'}
                 className={ch1Tab === 'learned' ? 'is-active' : ''}
-                onClick={() => { setCh1Tab('learned'); setBackpropTrigger(v => v + 1); observatoryAudio.tick('toggle') }}
+                onClick={() => { setCh1Tab('learned'); setBackpropTrigger(v => v + 1) }}
               >
                 How It Learned
               </button>
@@ -592,7 +590,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={ch2Tab === 'multiply'}
                 className={ch2Tab === 'multiply' ? 'is-active' : ''}
-                onClick={() => { setCh2Tab('multiply'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setCh2Tab('multiply') }}
               >
                 Multiply &amp; Add
               </button>
@@ -601,7 +599,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={ch2Tab === 'bits'}
                 className={ch2Tab === 'bits' ? 'is-active' : ''}
-                onClick={() => { setCh2Tab('bits'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setCh2Tab('bits') }}
               >
                 Inside 1 Number (16 Bits)
               </button>
@@ -619,7 +617,6 @@ export default function SkemoraObservatory({
                 value={weightDial}
                 onChange={e => {
                   setWeightDial(parseFloat(e.target.value))
-                  observatoryAudio.tick('dial')
                 }}
               />
             </div>
@@ -667,7 +664,7 @@ export default function SkemoraObservatory({
                 <button
                   type="button"
                   className="obs-quick-chip"
-                  onClick={() => { setCustomSentence(DEFAULT_CUSTOM_PROMPT); setSelectedTokenIdx(3); observatoryAudio.tick('toggle') }}
+                  onClick={() => { setCustomSentence(DEFAULT_CUSTOM_PROMPT); setSelectedTokenIdx(3) }}
                 >
                   Reset
                 </button>
@@ -680,7 +677,7 @@ export default function SkemoraObservatory({
                   type="button"
                   aria-pressed={activeEmbedIdx === i}
                   className={`obs-token-chip${activeEmbedIdx === i ? ' is-active' : ''}`}
-                  onClick={() => { setSelectedTokenIdx(i); observatoryAudio.tick('toggle') }}
+                  onClick={() => { setSelectedTokenIdx(i) }}
                   onMouseEnter={() => setHoveredTokenIdx(i)}
                   onMouseLeave={() => setHoveredTokenIdx(null)}
                   onFocus={() => setHoveredTokenIdx(i)}
@@ -749,7 +746,7 @@ export default function SkemoraObservatory({
 
             <div className="obs-seg obs-seg-compact" role="tablist" aria-label="Attention mask mode">
               {(['causal', 'bidirectional', 'sliding'] as MaskMode[]).map(m => (
-                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => { setMaskMode(m); observatoryAudio.tick('toggle') }}>
+                <button key={m} type="button" role="tab" aria-selected={maskMode === m} className={maskMode === m ? 'is-active' : ''} onClick={() => { setMaskMode(m) }}>
                   {m === 'causal' ? 'Causal' : m === 'bidirectional' ? 'Bidirectional' : 'Sliding (w=3)'}
                 </button>
               ))}
@@ -763,7 +760,7 @@ export default function SkemoraObservatory({
                   role="tab"
                   aria-selected={attnHead === hId}
                   className={`obs-quick-chip${attnHead === hId ? ' is-active' : ''}`}
-                  onClick={() => { setAttnHead(hId); observatoryAudio.tick('toggle') }}
+                  onClick={() => { setAttnHead(hId) }}
                 >
                   {ATTENTION_HEAD_PROFILES[hId].label}
                 </button>
@@ -784,7 +781,7 @@ export default function SkemoraObservatory({
                     type="button"
                     role="rowheader"
                     className={`obs-attn-row-lbl${r === activeQueryIdx ? ' is-active' : ''}`}
-                    onClick={() => { setActiveQueryIdx(r); observatoryAudio.tick('toggle') }}
+                    onClick={() => { setActiveQueryIdx(r) }}
                   >
                     {MATRIX_TOKENS[r]}
                   </button>
@@ -799,7 +796,7 @@ export default function SkemoraObservatory({
                         role="gridcell"
                         className={`obs-attn-cell${isMasked ? ' is-masked' : ''}${isRow ? ' is-row' : ''}`}
                         style={isMasked ? undefined : { backgroundColor: `color-mix(in srgb, var(--tensor-adapter) ${Math.round(alpha * 100)}%, transparent)` }}
-                        onClick={() => { setActiveQueryIdx(r); observatoryAudio.tick('toggle') }}
+                        onClick={() => { setActiveQueryIdx(r) }}
                         aria-label={isMasked ? `${MATRIX_TOKENS[r]} cannot attend to ${MATRIX_TOKENS[c]}` : `${MATRIX_TOKENS[r]} to ${MATRIX_TOKENS[c]} ${pct}%`}
                       >
                         {isMasked ? '—' : `${pct}%`}
@@ -828,7 +825,7 @@ export default function SkemoraObservatory({
                 type="button"
                 className="obs-kv-toggle"
                 aria-expanded={kvOpen}
-                onClick={() => { setKvOpen(v => !v); observatoryAudio.tick('toggle') }}
+                onClick={() => { setKvOpen(v => !v) }}
               >
                 <span>Why long chats eat memory (<JargonTerm term="KV Cache">KV Cache</JargonTerm>)</span>
                 <code>{kvTotalGiB.toFixed(2)} GiB @ {kvContextK}K {kvOpen ? '▾' : '▸'}</code>
@@ -842,7 +839,7 @@ export default function SkemoraObservatory({
                     max="40"
                     step="1"
                     value={kvContextK}
-                    onChange={e => { setKvContextK(Number(e.target.value)); observatoryAudio.tick('dial') }}
+                    onChange={e => { setKvContextK(Number(e.target.value)) }}
                   />
                   <span className="obs-micro-note">
                     Qwen3-0.6B: <code>112.0 KiB/token</code> × {kvContextK}K = <strong>{kvTotalGiB.toFixed(2)} GiB</strong> (28L BF16). Saves past Keys &amp; Values so AI skips re-reading.
@@ -866,7 +863,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={!showAblationPanel && ffnMode === 'dense'}
                 className={!showAblationPanel && ffnMode === 'dense' ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('dense'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('dense') }}
               >
                 Dense FFN
               </button>
@@ -875,7 +872,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={!showAblationPanel && ffnMode === 'moe'}
                 className={!showAblationPanel && ffnMode === 'moe' ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('moe'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setShowAblationPanel(false); setAblation(null); setFfnMode('moe') }}
               >
                 Sparse MoE
               </button>
@@ -884,7 +881,7 @@ export default function SkemoraObservatory({
                 role="tab"
                 aria-selected={showAblationPanel}
                 className={showAblationPanel ? 'is-active' : ''}
-                onClick={() => { setShowAblationPanel(true); setAblation(prev => prev ?? 'one_weight'); observatoryAudio.tick('toggle') }}
+                onClick={() => { setShowAblationPanel(true); setAblation(prev => prev ?? 'one_weight') }}
               >
                 Break a Layer
               </button>
@@ -898,7 +895,7 @@ export default function SkemoraObservatory({
                       key={aid}
                       type="button"
                       className={`obs-quick-chip${ablation === aid ? ' is-active' : ''}`}
-                      onClick={() => { setAblation(aid); observatoryAudio.tick('toggle') }}
+                      onClick={() => { setAblation(aid) }}
                     >
                       {ABLATION_EXPERIMENTS[aid].label}
                     </button>
@@ -930,7 +927,7 @@ export default function SkemoraObservatory({
                     key={tok}
                     type="button"
                     className={`obs-quick-chip${moeTokenIdx === ti ? ' is-active' : ''}`}
-                    onClick={() => { setMoeTokenIdx(ti as 0 | 1 | 2); observatoryAudio.tick('toggle') }}
+                    onClick={() => { setMoeTokenIdx(ti as 0 | 1 | 2) }}
                   >
                     Route &ldquo;{tok}&rdquo;
                   </button>
@@ -944,7 +941,7 @@ export default function SkemoraObservatory({
                 type="button"
                 aria-pressed={compareScale}
                 className={`obs-quick-chip${compareScale ? ' is-active' : ''}`}
-                onClick={() => { setCompareScale(v => !v); observatoryAudio.tick('toggle') }}
+                onClick={() => { setCompareScale(v => !v) }}
               >
                 Compare Scale {compareScale ? 'ON' : 'OFF'}
               </button>
@@ -957,7 +954,7 @@ export default function SkemoraObservatory({
                   role="tab"
                   aria-selected={familyMorph === item.id}
                   className={`obs-family-btn${familyMorph === item.id ? ' is-active' : ''}`}
-                  onClick={() => { setFamilyMorph(item.id); observatoryAudio.tick('toggle') }}
+                  onClick={() => { setFamilyMorph(item.id) }}
                 >
                   {item.label}
                 </button>
@@ -996,7 +993,7 @@ export default function SkemoraObservatory({
                 max="2.0"
                 step="0.05"
                 value={temperature}
-                onChange={e => { setTemperature(parseFloat(e.target.value)); observatoryAudio.tick('dial') }}
+                onChange={e => { setTemperature(parseFloat(e.target.value)) }}
               />
             </div>
             <div className="obs-logit-bars" role="list" aria-label="Illustrative next-token probabilities">
@@ -1072,7 +1069,6 @@ export default function SkemoraObservatory({
             onClickBlock={info => {
               if (info.openBits) {
                 setCh2Tab('bits')
-                observatoryAudio.tick('toggle')
               } else if (activeActIdx < 8) {
                 onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })
               }
