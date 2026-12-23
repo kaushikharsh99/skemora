@@ -30,7 +30,7 @@ export const VAE_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_vae_enc', 'flow_vae_dec']
+    return []
   },
 }
 
@@ -46,7 +46,7 @@ export const DIT_BLOCK_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_dit_backbone', 'flow_mmdit_blocks']
+    return []
   },
 }
 
@@ -62,7 +62,7 @@ export const UNET_STAGE_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_down_stages', 'flow_mid_bottleneck', 'flow_up_stages']
+    return []
   },
 }
 
@@ -77,6 +77,6 @@ export const CONV_STAGE_PRIMITIVE: ComponentPrimitive = {
     )
   },
   atlasFlowIds() {
-    return ['flow_conv_pyramid']
+    return []
   },
 }

@@ -123,9 +123,11 @@ _PATTERNS: list[tuple[re.Pattern, str, str, str, str | None]] = [
 
     # Standard / MLA / Fused Attention
     (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.(q|k|v|o)_proj\.(weight|bias)$"), "text", "attention", "attention", None),
-    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.q_a_proj\.weight$"), "text", "attention_q_a", "attention", None),
-    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.q_b_proj\.weight$"), "text", "attention_q_b", "attention", None),
-    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.(q|kv)_a(_layernorm|_proj).*"), "text", "attention_kv_a", "attention", None),
+    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.q_a_proj\.(?:weight|bias)$"), "text", "attention_q_a", "attention", None),
+    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.q_a_layernorm\.(?:weight|bias)$"), "text", "attention_q_a_norm", "norm", None),
+    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.q_b_proj\.(?:weight|bias)$"), "text", "attention_q_b", "attention", None),
+    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.kv_a_layernorm\.(?:weight|bias)$"), "text", "attention_kv_a_norm", "norm", None),
+    (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.kv_a_proj.*"), "text", "attention_kv_a", "attention", None),
     (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.kv_b_proj\.weight$"), "text", "attention_kv_b", "attention", None),
     (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.o_proj\.(?:weight|bias)$"), "text", "attention_o", "attention", None),
     (re.compile(r"^" + _TXT_PRE + r"layers\.(?P<layer>\d+)\.self_attn\.(q|k|v|o)_norm\.weight$"), "text", "attention_qk_norm", "norm", None),

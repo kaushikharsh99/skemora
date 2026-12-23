@@ -474,7 +474,8 @@ export function buildAttention2D(detected: AttentionDetectedSpec, ctx: Block2DCo
     h * qWidth +
     2 * h * kvDim +
     qDim * h +
-    (spec.attention?.attention_bias ? qDim + 2 * kvDim + oBias : 0) +
+    (spec.attention?.attention_bias ? qDim + 2 * kvDim : 0) +
+    oBias +
     (hasQkNorm ? (spec.attention?.qk_norm_per_head !== false ? 2 * headDim : qDim + kvDim) : 0)
 
   const attnKindLabel = spec.delta?.indexBudget

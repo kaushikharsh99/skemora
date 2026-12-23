@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ArchSpec } from '../../engine/spec'
 import { CheckIcon, CloseIcon, ExternalLinkIcon } from '../../shared/ui/Icons'
 
@@ -95,16 +95,48 @@ export default function CustomModelRequestModal({
     setCopied(false)
   }, [open, resolvedInitial, isReport, isSubfamily, modelId])
 
+  const modalRef = useRef<HTMLDivElement>(null)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
   useEffect(() => {
     if (!open) return
+    prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusables = () =>
+      Array.from(
+        modalRef.current?.querySelectorAll<HTMLElement>('button, a[href], textarea, input, select, [tabindex]:not([tabindex="-1"])') ?? []
+      ).filter(el => !el.hasAttribute('disabled'))
+    focusables()[0]?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
         e.stopPropagation()
         onClose()
+      } else if (e.key === 'Tab') {
+        const list = focusables()
+        if (list.length === 0) return
+        const first = list[0]
+        const last = list[list.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      prevFocusRef.current?.focus()
+    }
   }, [open, onClose])
 
   if (!open) return null
@@ -179,7 +211,11 @@ export default function CustomModelRequestModal({
     try {
       await navigator.clipboard.writeText(`${issueTitle}\n\n${issueBody}`)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2200)
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 2200)
     } catch {
       // Clipboard fallback ignored if blocked in non-HTTPS test context
     }
@@ -194,6 +230,7 @@ export default function CustomModelRequestModal({
       }}
     >
       <div
+        ref={modalRef}
         className="custom-request-modal"
         role="dialog"
         aria-modal="true"
@@ -237,10 +274,10 @@ export default function CustomModelRequestModal({
             </strong>
             <p>
               {isReport
-                ? `Spotted an issue in \`${archName}\` (\`${subfamily}\`)? Describe any discrepancy in tensor shapes, layer parameters, 2D/3D topology, or Watch Live Explanation steps so maintainers can correct it.`
+                ? <>Spotted an issue in <code>{archName}</code> (<code>{subfamily}</code>)? Describe any discrepancy in tensor shapes, layer parameters, 2D/3D topology, or Watch Live Explanation steps so maintainers can correct it.</>
                 : isSubfamily
                   ? `${unavailableReason} Submitting this opens the GitHub "Request for a Subfamily" template with the repository ID and diagnostic details pre-filled.`
-                  : `Submit requested improvements for \`${subfamily}\`.`}
+                  : <>Submit requested improvements for <code>{subfamily}</code>.</>}
             </p>
           </div>
 

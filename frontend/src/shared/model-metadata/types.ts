@@ -3,7 +3,7 @@ import type { ArchSpec as EngineArchSpec } from '../../engine/spec'
 export type ArchSpec = EngineArchSpec
 
 export const fmtParams = (n: any): string =>
-  typeof n !== 'number' || !n
+  typeof n !== 'number' || !Number.isFinite(n) || !n
     ? '—'
     : n >= 1e9
       ? `${(n / 1e9).toFixed(2)}B`
@@ -12,4 +12,4 @@ export const fmtParams = (n: any): string =>
         : n.toLocaleString()
 
 export const fmtNum = (n: any): string =>
-  typeof n !== 'number' || n == null ? '—' : n.toLocaleString()
+  typeof n !== 'number' || !Number.isFinite(n) ? '—' : n.toLocaleString()

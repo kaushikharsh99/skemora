@@ -779,11 +779,13 @@
     box-shadow: var(--shadow-lg);
     padding: 12px 10px 24px;
     transform: translateX(-105%);
-    transition: transform 220ms var(--ease-snap);
+    visibility: hidden;
+    transition: transform 220ms var(--ease-snap), visibility 220ms;
     background: var(--bg-surface);
   }
   .tour3d-chapters.is-drawer-open {
     transform: translateX(0);
+    visibility: visible;
   }
   .tour-drawer-backdrop {
     display: block;

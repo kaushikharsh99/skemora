@@ -168,6 +168,23 @@ const ROLE_LEGEND = [
   { id: 'io', label: 'Tokens / IO', note: 'Embeds & logits' },
 ] as const
 
+const HERO_QUICK_PICKS = [
+  { label: 'Qwen 3 0.6B', id: 'Qwen/Qwen3-0.6B', preset: 3 as const },
+  { label: 'DeepSeek-V3', id: 'deepseek-ai/DeepSeek-V3' },
+  { label: 'Qwen2.5-VL', id: 'Qwen/Qwen2.5-VL-7B-Instruct', preset: 2 as const },
+  { label: 'FLUX.1 Lite 8B', id: 'Freepik/flux.1-lite-8B-alpha' },
+] as const
+
+const MULTIMODAL_MEDIA_PICKS = GALLERY_MODELS
+  .filter(m => m.category === 'diffusion' || m.category === 'audio')
+  .slice(0, 9)
+  .map(m => ({
+    label: m.name,
+    id: m.id,
+    category: m.category === 'diffusion' ? 'vision' : 'llm',
+    tag: m.badge,
+  }))
+
 const ALL_STICKER_IDS: StickerId[] = [
   'mascot_attn_head', 'mascot_kv_cache', 'mascot_rope_spin', 'mascot_moe_boss',
   'mascot_softmax_cool', 'mascot_cls_star', 'mascot_swiglu_gate', 'mascot_rmsnorm_zen',
@@ -194,7 +211,7 @@ export default function HomePage({
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
   const [showSug, setShowSug] = useState(false)
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'llm' | 'vision' | 'vlm'>('all')
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'llm' | 'vision' | 'vlm' | 'media'>('all')
   const [heroPreview, setHeroPreview] = useState<HeroPreviewKey>('tour')
   const [probeTab, setProbeTab] = useState<ProbeTab>('range')
   const [depthTab, setDepthTab] = useState<DepthTab>('deep')
@@ -228,16 +245,21 @@ export default function HomePage({
     const t = setTimeout(() => {
       searchModels(trimmed, c.signal)
         .then(res => {
+          if (c.signal.aborted) return
           setSug(res)
           setShowSug(res.length > 0)
         })
-        .catch(() => {})
-        .finally(() => setLoading(false))
+        .catch(() => {
+          if (c.signal.aborted) return
+          setErr('Model search failed. Try again or paste a full Hugging Face repo ID.')
+        })
+        .finally(() => {
+          if (!c.signal.aborted) setLoading(false)
+        })
     }, 280)
     return () => {
       clearTimeout(t)
       c.abort()
-      setLoading(false)
     }
   }, [q, isFullHfUrl])
 
@@ -264,7 +286,11 @@ export default function HomePage({
   }
 
   const visibleExamples =
-    categoryFilter === 'all' ? EXAMPLES : EXAMPLES.filter(x => x.category === categoryFilter)
+    categoryFilter === 'all'
+      ? EXAMPLES
+      : categoryFilter === 'media'
+        ? MULTIMODAL_MEDIA_PICKS
+        : EXAMPLES.filter(x => x.category === categoryFilter)
   const preview = HERO_PREVIEWS[heroPreview]
   const currentStop = WALKTHROUGH_STOPS[activeStop]
   const probe = PROBE_SNIPPETS[probeTab]
@@ -313,7 +339,12 @@ export default function HomePage({
                 <div className="search-input-wrap">
                   <SearchIcon size={16} className="studio-search-icon" />
                   <input
+                    role="combobox"
                     aria-label="Model search"
+                    aria-expanded={showSug && sug.length > 0}
+                    aria-autocomplete="list"
+                    aria-controls="home-model-suggestions"
+                    aria-activedescendant={showSug && idx >= 0 && sug[idx] ? `home-sug-${idx}` : undefined}
                     placeholder="org/model or HF URL"
                     value={q}
                     onChange={e => {
@@ -350,6 +381,7 @@ export default function HomePage({
                         setQ('')
                         setSug([])
                         setShowSug(false)
+                        setIdx(-1)
                       }}
                       aria-label="Clear search input"
                     >
@@ -362,10 +394,11 @@ export default function HomePage({
                 </button>
 
                 {showSug && sug.length > 0 && (
-                  <ul className="sug" role="listbox" aria-label="Model suggestions">
+                  <ul id="home-model-suggestions" className="sug" role="listbox" aria-label="Model suggestions">
                     {sug.map((s, i) => (
                       <li
                         key={s.id}
+                        id={`home-sug-${i}`}
                         role="option"
                         aria-selected={i === idx}
                         className={i === idx ? 'sel' : ''}
@@ -397,13 +430,36 @@ export default function HomePage({
                   e.target.value = ''
                 }}
               />
-              <button
-                type="button"
-                className="poster-secondary-link"
-                onClick={() => localFileRef.current?.click()}
-              >
-                <UploadIcon size={15} /> Inspect local .safetensors
-              </button>
+              <div className="poster-hero-action-row">
+                <button
+                  type="button"
+                  className="poster-gallery-link"
+                  onClick={onOpenGallery}
+                >
+                  Browse {GALLERY_MODELS.length} models <ArrowRightIcon size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="poster-secondary-link"
+                  onClick={() => localFileRef.current?.click()}
+                >
+                  <UploadIcon size={15} /> Inspect local .safetensors
+                </button>
+              </div>
+
+              <div className="poster-quick-picks" aria-label="Quick-start models">
+                <span className="poster-quick-label">Try:</span>
+                {HERO_QUICK_PICKS.map(pick => (
+                  <button
+                    key={pick.id}
+                    type="button"
+                    className="poster-quick-chip"
+                    onClick={() => onSelect(pick.id, 'preset' in pick ? { preset: pick.preset } : undefined)}
+                  >
+                    {pick.label}
+                  </button>
+                ))}
+              </div>
 
               {err && <p className="poster-err" role="alert">{err}</p>}
             </div>
@@ -435,12 +491,19 @@ export default function HomePage({
           </div>
 
           <div className="poster-stage-frame">
-            <img
-              key={`${heroPreview}-${theme}`}
-              src={isDark ? preview.dark : preview.light}
-              alt={preview.alt}
-              className="studio-preview-img"
-            />
+            <button
+              type="button"
+              className="poster-stage-img-btn"
+              onClick={() => onSelect(preview.model, { view: preview.view, preset: preview.preset })}
+              aria-label={`Open ${preview.label} for ${preview.model}`}
+            >
+              <img
+                key={`${heroPreview}-${theme}`}
+                src={isDark ? preview.dark : preview.light}
+                alt={preview.alt}
+                className="studio-preview-img"
+              />
+            </button>
             <div className="poster-stage-foot">
               <p>{preview.caption}</p>
               <button
@@ -448,7 +511,7 @@ export default function HomePage({
                 className="poster-btn-primary"
                 onClick={() => onSelect(preview.model, { view: preview.view, preset: preview.preset })}
               >
-                Open studio <ArrowRightIcon size={15} />
+                Open {preview.label.toLowerCase()} <ArrowRightIcon size={15} />
               </button>
             </div>
           </div>
@@ -597,10 +660,10 @@ export default function HomePage({
             <figure className="story-shot-frame">
               <img
                 src={isDark ? '/media/tour-zoom-dark.jpg' : '/media/tour-zoom-light.jpg'}
-                alt="WebGL2 3D chamfered tensor blocks with ochre 256-cell dividers"
+                alt="ViT-Base (google/vit-base-patch16-224) rendered in Skemora WebGL2 3D Tensor Atlas"
               />
               <figcaption className="poster-shot-cap">
-                WebGL2 3D blocks · each ochre divider marks 256 cells
+                ViT-Base in 3D · 16×16 patches on a 14×14 grid into 197 × 768 tokens across 12 layers
               </figcaption>
             </figure>
             <div className="story-role-legend">
@@ -740,6 +803,7 @@ export default function HomePage({
                   ['llm', 'LLMs'],
                   ['vision', 'Pure Vision'],
                   ['vlm', 'Vision-Language (VLMs)'],
+                  ['media', 'Diffusion & Audio'],
                 ] as const).map(([key, label]) => (
                   <button
                     key={key}

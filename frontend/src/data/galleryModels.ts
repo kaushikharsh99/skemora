@@ -3,7 +3,25 @@
  * against docs/MODEL_SUPPORT_UNION_ROADMAP.md, curatedModels.ts, and custom showcases.
  */
 
-import type { SchematicKind } from '../components/ModelMiniSchematic'
+export type SchematicKind =
+  | 'dense_llm'
+  | 'moe'
+  | 'mla'
+  | 'hybrid'
+  | 'enc_dec'
+  | 'encoder'
+  | 'vit'
+  | 'cnn'
+  | 'vision_det'
+  | 'vlm_merger'
+  | 'vlm_dual'
+  | 'dit'
+  | 'unet'
+  | 'vae'
+  | 'asr'
+  | 'audio_codec'
+  | 'ts_forecast'
+  | 'spatial_3d'
 
 export type GalleryCategory =
   | 'llm'
@@ -31,6 +49,80 @@ export interface GalleryModelItem {
   defaultPreset?: 1 | 2 | 3
 }
 
+export type GalleryCollectionId =
+  | 'qwen'
+  | 'foundation'
+  | 'deepseek_moe'
+  | 'vision_vlm'
+  | 'diffusion'
+  | 'audio_spatial'
+
+export interface GalleryCollection {
+  id: GalleryCollectionId
+  title: string
+  note: string
+  role: GalleryRoleColor
+}
+
+export const GALLERY_COLLECTIONS: GalleryCollection[] = [
+  {
+    id: 'qwen',
+    title: 'Qwen series',
+    note: 'Dense QK-Norm, DeltaNet hybrids, sparse MoE & VLMs',
+    role: 'weight',
+  },
+  {
+    id: 'foundation',
+    title: 'Foundation LLMs & encoders',
+    note: 'OLMo, SmolLM, GPT-2, LFM3, T5, BART, ModernBERT & embeddings',
+    role: 'io',
+  },
+  {
+    id: 'deepseek_moe',
+    title: 'DeepSeek & MoE',
+    note: 'MLA latent compression and sparse routed experts',
+    role: 'agg',
+  },
+  {
+    id: 'vision_vlm',
+    title: 'Vision & VLMs',
+    note: 'ViT, SigLIP, ConvNeXt, SAM, Qwen-VL & LLaVA',
+    role: 'vision',
+  },
+  {
+    id: 'diffusion',
+    title: 'Diffusion & video',
+    note: 'FLUX.1 Lite MMDiT, SDXL, SD 1.5, LTX-Video & VAE',
+    role: 'adapter',
+  },
+  {
+    id: 'audio_spatial',
+    title: 'Audio & spatial',
+    note: 'Whisper, WavLM, MusicGen, ChatTTS, Chronos & 3D',
+    role: 'act',
+  },
+]
+
+export function matchesGalleryCollection(
+  item: GalleryModelItem,
+  collectionId: GalleryCollectionId,
+): boolean {
+  switch (collectionId) {
+    case 'qwen':
+      return item.org === 'Qwen'
+    case 'foundation':
+      return (item.category === 'llm' || item.category === 'encoder') && item.org !== 'Qwen'
+    case 'deepseek_moe':
+      return item.category === 'moe'
+    case 'vision_vlm':
+      return item.category === 'vision' || item.category === 'vlm'
+    case 'diffusion':
+      return item.category === 'diffusion'
+    case 'audio_spatial':
+      return item.category === 'audio' || item.category === 'science'
+  }
+}
+
 export const GALLERY_CATEGORIES: { id: GalleryCategory | 'all'; label: string; role: GalleryRoleColor }[] = [
   { id: 'all', label: 'All Models', role: 'io' },
   { id: 'llm', label: 'LLMs', role: 'weight' },
@@ -45,7 +137,7 @@ export const GALLERY_CATEGORIES: { id: GalleryCategory | 'all'; label: string; r
 
 export const GALLERY_MODELS: GalleryModelItem[] = [
   // Dense & Hybrid LLMs
-  { id: 'Qwen/Qwen3-0.6B', name: 'Qwen 3 0.6B', org: 'Qwen', category: 'llm', role: 'weight', badge: 'LLM', mechanism: 'GQA 2:1 · QK-Norm · RoPE 1M', schematic: 'dense_llm', featured: true, defaultPreset: 3 },
+  { id: 'Qwen/Qwen3-0.6B', name: 'Qwen 3 0.6B', org: 'Qwen', category: 'llm', role: 'weight', badge: 'LLM', mechanism: 'GQA 2:1 · QK-Norm · RoPE θ=1M · 40k ctx', schematic: 'dense_llm', featured: true, defaultPreset: 3 },
   { id: 'Qwen/Qwen3-8B', name: 'Qwen 3 8B', org: 'Qwen', category: 'llm', role: 'weight', badge: 'LLM', mechanism: 'Dense GQA · QK-Norm · SwiGLU', schematic: 'dense_llm' },
   { id: 'Qwen/Qwen2.5-1.5B-Instruct', name: 'Qwen 2.5 1.5B', org: 'Qwen', category: 'llm', role: 'weight', badge: 'LLM', mechanism: 'Dense GQA · Tied embeddings', schematic: 'dense_llm' },
   { id: 'allenai/Olmo-3-7B-Instruct', name: 'OLMo 3 7B', org: 'AllenAI', category: 'llm', role: 'weight', badge: 'LLM', mechanism: 'Local / Full alternating attention', schematic: 'hybrid' },
@@ -74,7 +166,7 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'google/vit-base-patch16-224', name: 'ViT-Base 16/224', org: 'Google', category: 'vision', role: 'vision', badge: 'Vision', mechanism: '16x16 patches · Bidirectional ViT', schematic: 'vit', defaultView: '3d', defaultPreset: 2 },
   { id: 'google/siglip-so400m-patch14-384', name: 'SigLIP 400M', org: 'Google', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'No CLS token · MAP attention pool', schematic: 'vit' },
   { id: 'facebook/dinov2-with-registers-base', name: 'DINOv2 + Registers', org: 'Meta', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'Self-supervised ViT with registers', schematic: 'vit' },
-  { id: 'microsoft/swin-base-patch4-window7-224', name: 'Swin Base', org: 'Microsoft', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'Shifted-window spatial pyramid', schematic: 'cnn' },
+  { id: 'microsoft/swin-base-patch4-window7-224', name: 'Swin Base', org: 'Microsoft', category: 'vision', role: 'vision', badge: 'Vision', mechanism: 'Shifted-window spatial pyramid', schematic: 'vit' },
   { id: 'facebook/convnext-base-224-22k', name: 'ConvNeXt Base', org: 'Meta', category: 'vision', role: 'vision', badge: 'CNN', mechanism: '7x7 depthwise ConvNet + LayerNorm', schematic: 'cnn' },
   { id: 'microsoft/resnet-50', name: 'ResNet-50', org: 'Microsoft', category: 'vision', role: 'vision', badge: 'CNN', mechanism: 'Residual bottleneck conv pyramid', schematic: 'cnn' },
   { id: 'facebook/detr-resnet-50', name: 'DETR ResNet-50', org: 'Meta', category: 'vision', role: 'vision', badge: 'Detection', mechanism: 'CNN backbone + object query decoder', schematic: 'vision_det' },
@@ -95,12 +187,12 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'Salesforce/blip-image-captioning-base', name: 'BLIP Base', org: 'Salesforce', category: 'vlm', role: 'adapter', badge: 'Q-Former', mechanism: 'Cross-attention image caption bridge', schematic: 'vlm_dual' },
 
   // Diffusion & Video
-  { id: 'black-forest-labs/FLUX.1-dev', name: 'FLUX.1 dev', org: 'Black Forest Labs', category: 'diffusion', role: 'vision', badge: 'MMDiT', mechanism: 'Dual/single-stream DiT + Flow Matching + VAE', schematic: 'dit', featured: true },
+  { id: 'Freepik/flux.1-lite-8B-alpha', name: 'FLUX.1 Lite 8B', org: 'Freepik', category: 'diffusion', role: 'vision', badge: 'MMDiT', mechanism: 'Open Flux MMDiT + Flow Matching + VAE', schematic: 'dit', featured: true },
   { id: 'stabilityai/stable-diffusion-xl-base-1.0', name: 'SDXL Base 1.0', org: 'Stability AI', category: 'diffusion', role: 'vision', badge: 'U-Net', mechanism: 'Dual CLIP + asymmetric latent U-Net', schematic: 'unet', featured: true },
   { id: 'stable-diffusion-v1-5/stable-diffusion-v1-5', name: 'Stable Diffusion 1.5', org: 'SD v1.5', category: 'diffusion', role: 'vision', badge: 'U-Net', mechanism: 'CLIP-L + multi-scale skip U-Net + VAE', schematic: 'unet' },
   { id: 'madebyollin/sdxl-vae-fp16-fix', name: 'SDXL VAE', org: 'Community', category: 'diffusion', role: 'vision', badge: 'VAE', mechanism: 'Continuous 8x spatial latent codec', schematic: 'vae' },
   { id: 'Lightricks/LTX-Video', name: 'LTX-Video', org: 'Lightricks', category: 'diffusion', role: 'vision', badge: 'Video DiT', mechanism: '3D causal VAE + spatiotemporal DiT', schematic: 'dit' },
-  { id: 'facebook/sam2.1-hiera-base-plus', name: 'SAM 2.1 Hiera', org: 'Meta', category: 'diffusion', role: 'vision', badge: 'Video Seg', mechanism: 'Streaming memory attention backbone', schematic: 'vision_det' },
+  { id: 'facebook/sam2.1-hiera-base-plus', name: 'SAM 2.1 Hiera', org: 'Meta', category: 'vision', role: 'vision', badge: 'Video Seg', mechanism: 'Streaming memory attention backbone', schematic: 'vision_det' },
 
   // Audio & Speech
   { id: 'openai/whisper-large-v3-turbo', name: 'Whisper v3 Turbo', org: 'OpenAI', category: 'audio', role: 'act', badge: 'ASR', mechanism: 'Mel encoder + pruned seq2seq decoder', schematic: 'asr', featured: true },
@@ -115,5 +207,5 @@ export const GALLERY_MODELS: GalleryModelItem[] = [
   { id: 'amazon/chronos-2', name: 'Chronos-2', org: 'Amazon', category: 'science', role: 'act', badge: 'Time-Series', mechanism: 'Encoder forecaster on tokenized series', schematic: 'ts_forecast' },
   { id: 'amazon/chronos-bolt-base', name: 'Chronos-Bolt Base', org: 'Amazon', category: 'science', role: 'act', badge: 'Time-Series', mechanism: 'Multi-step patch quantile forecaster', schematic: 'ts_forecast' },
   { id: 'facebook/VGGT-1B', name: 'VGGT-1B', org: 'Meta', category: 'science', role: 'act', badge: 'Spatial 3D', mechanism: 'Multi-view geometry transformer', schematic: 'spatial_3d' },
-  { id: 'stabilityai/TripoSR', name: 'TripoSR', org: 'Stability AI', category: 'science', role: 'act', badge: '3D Mesh', mechanism: 'Single-image triplane reconstruction', schematic: 'spatial_3d' },
+  { id: 'VAST-AI/TripoSG', name: 'TripoSG', org: 'VAST AI', category: 'science', role: 'act', badge: '3D DiT', mechanism: 'DINOv2 + rectified-flow 3D DiT + VAE', schematic: 'spatial_3d' },
 ]

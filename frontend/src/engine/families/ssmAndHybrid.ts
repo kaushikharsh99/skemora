@@ -18,10 +18,18 @@ export const ssmAndHybridFamily: ArchFamilyPlugin = {
   applyTextOverrides({ mt, cfg, layers }) {
     const patternRaw = cfg.hybrid_override_pattern ?? cfg.layers_block_type ?? cfg.layer_types
     let layerTypes: string[] | null = Array.isArray(cfg.layer_types) ? cfg.layer_types : null
-    if (!layerTypes && typeof patternRaw === 'string' && patternRaw.length > 0) {
-      layerTypes = patternRaw.split('').map((ch: string) =>
-        ch === '*' || ch === 'A' ? 'attention' : ch === 'M' || ch === 'S' ? 'ssm' : 'mlp'
-      )
+    const mapBlockCode = (ch: string) =>
+      ch === '*' || ch === 'A' || ch === 'attention'
+        ? 'attention'
+        : ch === 'M' || ch === 'S' || ch === 'mamba' || ch === 'ssm'
+          ? 'ssm'
+          : ch === 'E' || ch === 'moe'
+            ? 'moe'
+            : 'mlp'
+    if (!layerTypes && Array.isArray(patternRaw) && patternRaw.length > 0) {
+      layerTypes = patternRaw.map(v => mapBlockCode(String(v)))
+    } else if (!layerTypes && typeof patternRaw === 'string' && patternRaw.length > 0) {
+      layerTypes = patternRaw.split('').map(mapBlockCode)
     } else if (!layerTypes && mt.startsWith('lfm') && layers) {
       layerTypes = Array.from({ length: layers }, (_, i) => (i % 4 === 2 ? 'full_attention' : 'short_conv'))
     }
@@ -30,7 +38,7 @@ export const ssmAndHybridFamily: ArchFamilyPlugin = {
       normTypeDefault: 'rmsnorm',
       positional: isPureSsm ? 'nope' : 'rope',
       isGatedMlp: true,
-      intermediateKeys: ['ssm_cfg_d_inner', 'conv_L_cache'],
+      intermediateKeys: ['ssm_cfg_d_inner'],
       ...(layerTypes ? { layerTypes } : {}),
       diffNote: isPureSsm
         ? `O(1)-state recurrent ${mt.toUpperCase()} selective scan / linear state mixing`

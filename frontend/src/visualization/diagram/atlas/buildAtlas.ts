@@ -111,7 +111,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
     if (spec.projector) {
       const pjStart = b.blocks.length
       const pj = resolveProjector(spec).build(st, spec, grid, Tv, vout.bottom - GAP_Y, vout.post)
-      b.section('projector', 'Projector', 'image features -> text space', b.blocks.slice(pjStart).map(x => x.id), '#a22e66')
+      b.section('projector', 'Projector', 'image features -> text space', b.blocks.slice(pjStart).map(x => x.id), '#b36b58')
       projOut = pj.out
     }
   }
@@ -126,14 +126,14 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
     const einStart = b.blocks.length
     const ein = buildTextInput(stEnc, spec, tokens, tokens.map(() => 1), Te, 0, 0, 'enc_')
     const encHidden = encoderTower.config?.hiddenSize ?? spec.hidden_size
-    b.section('enc_input', 'Encoder input', `${Te} source tokens · ${Te} × ${fmtNum(encHidden)}`, b.blocks.slice(einStart).map(x => x.id), '#0f766e')
+    b.section('enc_input', 'Encoder input', `${Te} source tokens · ${Te} × ${fmtNum(encHidden)}`, b.blocks.slice(einStart).map(x => x.id), '#3b8c7a')
     const encNL = Math.max(1, encoderTower.layerCount)
     const encSel = encoderTower.config?.selectedLayer ?? opts.selectedLayer
     const encCfgFor = (l: number) => textLayerCfg(spec, Te, l, opts, 0, encoderTower)
     const encStack = buildLayerStack(stEnc, encNL, encSel, ein.bottom - GAP_Y, ein.res0, detailed, encCfgFor, null)
     const eoutStart = b.blocks.length
     const eout = buildEncoderMemoryOutput(stEnc, spec, Te, encStack.bottom - 1, encStack.residOut)
-    b.section('enc_output', 'Encoder memory', `K_enc, V_enc -> cross-attention`, b.blocks.slice(eoutStart).map(x => x.id), '#0f766e')
+    b.section('enc_output', 'Encoder memory', `K_enc, V_enc -> cross-attention`, b.blocks.slice(eoutStart).map(x => x.id), '#3b8c7a')
     encOut = eout.out
     // Bind seq2seq encoder flow stages ('enc_input', 'enc_attention', 'enc_ffn') directly to the encoder tower blocks
     if (b.flows.has('enc_embed_tokens')) {
@@ -153,7 +153,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
       const dy = (projOut?.y ?? 0) - ein.res0.y
       shiftBlocks(b, startEncBlock, startEncArrow, startEncText, startEncStream, dx, dy)
       if (projOut) {
-        b.arrow('a_proj_enc', [projOut.x + projOut.dx / 2 + 0.3, projOut.y], [ein.res0.x - ein.res0.dx / 2 - 2, ein.res0.y], '#c24a84', ['projector_merger', 'mm_fusion'], 1.4)
+        b.arrow('a_proj_enc', [projOut.x + projOut.dx / 2 + 0.3, projOut.y], [ein.res0.x - ein.res0.dx / 2 - 2, ein.res0.y], '#b36b58', ['projector_merger', 'mm_fusion'], 1.4)
       }
     }
   }
@@ -211,7 +211,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
         'a_proj_text',
         [leftOut.x + leftOut.dx / 2 + 0.3, leftOut.y],
         [r0.x - r0.dx / 2 - featLen(spec.vocab_size ?? 32000) - GAP_X - 1.2, leftOut.y],
-        encOut ? '#0f766e' : '#c24a84',
+        encOut ? '#3b8c7a' : '#b36b58',
         ['mm_fusion', 'cross_attention', 'projector_merger'],
         1.4
       )
@@ -223,7 +223,7 @@ export function buildModelAtlas(spec: ArchSpec, opts: AtlasOptions): AtlasLayout
         z: 0.6,
         size: 1.1,
         weight: 650,
-        color: encOut ? '#0f766e' : '#a22e66',
+        color: encOut ? '#3b8c7a' : '#b36b58',
         stages: ['mm_fusion', 'cross_attention'],
       })
       heroIds.push(leftOut.id)

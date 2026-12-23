@@ -55,9 +55,16 @@ export function accentFor(modelType: string): string {
   return ACCENT_ORDER[sum % ACCENT_ORDER.length]
 }
 
+function normalizeHex6(accent: string): string | null {
+  const raw = accent.trim().replace(/^#/, '').toLowerCase()
+  if (/^[0-9a-f]{6}$/.test(raw)) return raw
+  if (/^[0-9a-f]{3}$/.test(raw)) return raw.split('').map(c => c + c).join('')
+  return null
+}
+
 export function blockTint(accent: string): string {
-  const a = accent.replace('#', '').toLowerCase()
-  if (a === '000000' || a === '0f172a' || a === '1e293b') {
+  const a = normalizeHex6(accent)
+  if (!a || a === '000000' || a === '0f172a' || a === '1e293b') {
     return '#e9e6d3'
   }
   const ch = [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * 0.67 + 255 * 0.33))
@@ -65,8 +72,8 @@ export function blockTint(accent: string): string {
 }
 
 export function pillTint(accent: string, weight: number, fallback = '#e9e6d3'): string {
-  const a = accent.replace('#', '').toLowerCase()
-  if (!/^[0-9a-f]{6}$/.test(a) || a === '000000' || a === '0f172a' || a === '1e293b') {
+  const a = normalizeHex6(accent)
+  if (!a || a === '000000' || a === '0f172a' || a === '1e293b') {
     return fallback
   }
   const ch = [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * weight + 255 * (1 - weight)))
@@ -74,8 +81,8 @@ export function pillTint(accent: string, weight: number, fallback = '#e9e6d3'): 
 }
 
 export function accentOnDark(accent: string): string {
-  const a = accent.replace('#', '').toLowerCase()
-  if (a === '000000' || a === '0f172a' || a === '1e293b') {
+  const a = normalizeHex6(accent)
+  if (!a || a === '000000' || a === '0f172a' || a === '1e293b') {
     return '#ffffff'
   }
   const ch = [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * 0.55 + 255 * 0.45))

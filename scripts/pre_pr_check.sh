@@ -31,6 +31,9 @@ step "5/6 Backend Syntax, Full Lint, Pytest & Detailed Subfamily Quality Gate"
 python3 -m compileall -q backend/app backend/tests
 if command -v ruff >/dev/null 2>&1; then
   ruff check backend/app backend/tests
+else
+  echo "ERROR: ruff is not installed (install with: pip install ruff)" >&2
+  exit 1
 fi
 python3 -m pytest backend/tests -q -k "not live"
 python3 scripts/test_detailed_subfamilies.py

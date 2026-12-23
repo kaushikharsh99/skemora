@@ -12,7 +12,7 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u24C2-\u24FF\u25C8]")
-HOME_PATH_RE = re.compile(r"(/home/[A-Za-z0-9._-]+/|C:\\\\Users\\\\[A-Za-z0-9._-]+\\\\)")
+HOME_PATH_RE = re.compile(r"(/home/[A-Za-z0-9._-]+/|C:\\Users\\[A-Za-z0-9._-]+\\)")
 CONFLICT_RE = re.compile(r"^(<{7}\s|={7}$|>{7}\s)", re.MULTILINE)
 
 
@@ -54,15 +54,22 @@ def check_personal_paths_and_conflicts() -> list[str]:
     targets = collect_files(
         [
             ROOT / "frontend" / "src",
+            ROOT / "frontend" / "vite.config.ts",
             ROOT / "backend" / "app",
+            ROOT / "backend" / "tests",
+            ROOT / "backend" / "pyproject.toml",
+            ROOT / "scripts",
             ROOT / ".github",
             ROOT / "README.md",
             ROOT / "CONTRIBUTING.md",
             ROOT / "docs",
             ROOT / "package.json",
             ROOT / "frontend" / "package.json",
+            ROOT / "vercel.json",
+            ROOT / "docker-compose.yml",
+            ROOT / "start.sh",
         ],
-        {".ts", ".tsx", ".py", ".css", ".html", ".md", ".yml", ".yaml", ".json"},
+        {".ts", ".tsx", ".py", ".css", ".html", ".md", ".yml", ".yaml", ".json", ".sh", ".toml"},
     )
     for f in targets:
         txt = f.read_text(encoding="utf-8", errors="replace")

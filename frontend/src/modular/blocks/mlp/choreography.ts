@@ -135,6 +135,17 @@ export function buildMlpWalkthroughSteps(
   const H = detected.hiddenSize
   const I = detected.intermediateSize
   const act = detected.activation
+  const actLow = act.toLowerCase()
+  const gatedTitle =
+    actLow === 'silu' || actLow === 'swish' || actLow === 'swiglu'
+      ? 'SwiGLU'
+      : actLow.startsWith('gelu') || actLow === 'geglu'
+        ? 'GeGLU'
+        : actLow === 'relu2' || actLow === 'squared_relu'
+          ? 'ReLU²GLU'
+          : actLow === 'relu' || actLow === 'reglu'
+            ? 'ReGLU'
+            : `${act} GLU`
   const phasePrefix = ctx.isEncoder ? 'Encoder' : 'Decoder'
   return [
     {
@@ -142,7 +153,7 @@ export function buildMlpWalkthroughSteps(
       phase: `${phasePrefix} Layer ${ctx.layerIdx}`,
       title: !detected.isGated
         ? `Feed-Forward MLP (${act.toUpperCase()})`
-        : `Gated FFN (${act.toUpperCase()}GLU)`,
+        : `Gated FFN (${gatedTitle})`,
       nodeId: ctx.ffnNodeId,
       component: 'text',
       summary: !detected.isGated

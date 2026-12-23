@@ -181,7 +181,7 @@ export const visionVlmFamily: ArchFamilyPlugin = {
 
     return ov
   },
-  buildProjector({ mt, vmt, rawCfg, vcfg, vision, textSpec, estimateParams }) {
+  buildProjector({ mt, rawCfg, vcfg, vision, textSpec, estimateParams }) {
     const outDim = textSpec.hidden_size
 
     if (mt === 'paligemma') {
@@ -225,7 +225,8 @@ export const visionVlmFamily: ArchFamilyPlugin = {
     }
 
     if (mt === 'internvl_chat' || mt === 'internvl' || 'downsample_ratio' in rawCfg) {
-      const downsampleRatio = rawCfg.downsample_ratio ?? 0.5
+      const rawRatio = Number(rawCfg.downsample_ratio)
+      const downsampleRatio = Number.isFinite(rawRatio) && rawRatio > 0 ? rawRatio : 0.5
       const mergeSize = Math.max(1, Math.round(1 / downsampleRatio))
       const inDim = vision.hidden_size * mergeSize * mergeSize
       const spec: ProjectorSpec = {
@@ -239,27 +240,6 @@ export const visionVlmFamily: ArchFamilyPlugin = {
         vision_feature_select_strategy: 'default',
         tokens_per_image: vision.num_patches != null ? Math.floor(vision.num_patches / (mergeSize * mergeSize)) : null,
         activation: 'gelu',
-        has_norm: true,
-        estimated_params: 0,
-      }
-      spec.estimated_params = estimateParams(spec, vision.hidden_size)
-      return spec
-    }
-
-    if (mt === 'mistral3' || ((mt === 'pixtral' || vmt === 'pixtral') && 'spatial_merge_size' in rawCfg)) {
-      const mergeSize = rawCfg.spatial_merge_size ?? 2
-      const inDim = vision.hidden_size * mergeSize * mergeSize
-      const spec: ProjectorSpec = {
-        kind: 'pixtral_patch_merger',
-        in_dim: inDim,
-        hidden_dim: null,
-        out_dim: outDim,
-        spatial_merge_size: mergeSize,
-        downsample_ratio: null,
-        vision_feature_layer: rawCfg.vision_feature_layer ?? -1,
-        vision_feature_select_strategy: rawCfg.vision_feature_select_strategy ?? 'full',
-        tokens_per_image: vision.num_patches != null ? Math.floor(vision.num_patches / (mergeSize * mergeSize)) : null,
-        activation: null,
         has_norm: true,
         estimated_params: 0,
       }

@@ -159,13 +159,13 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Dark Surfaces — Quiet Olive-Graphite Dusk */
-  --bg-app: #10140f;
-  --bg-surface: #151b13;
-  --bg-surface-elevated: #1b2218;
-  --bg-surface-subtle: #222a1f;
-  --bg-grid-dot: #2b3427;
-  --bg-glass: rgba(16, 20, 15, 0.9);
+  /* Dark Surfaces — Quiet Olive-Graphite Dusk (clear tonal steps) */
+  --bg-app: #0f140e;
+  --bg-surface: #161d14;
+  --bg-surface-elevated: #1f281c;
+  --bg-surface-subtle: #263123;
+  --bg-grid-dot: #2d3829;
+  --bg-glass: rgba(15, 20, 14, 0.9);
 
   /* Poster Field Tokens (dusk meadow) */
   --field-sky: #1a2216;
@@ -184,9 +184,9 @@
   --border-chamber: rgba(241, 239, 220, 0.08);
   --border-chamber-strong: rgba(241, 239, 220, 0.16);
 
-  /* Hairline Borders (8% cream ink) */
-  --border-subtle: rgba(241, 239, 220, 0.08);
-  --border-strong: rgba(241, 239, 220, 0.16);
+  /* Hairline Borders (crisp cream ink hairlines) */
+  --border-subtle: rgba(241, 239, 220, 0.1);
+  --border-strong: rgba(241, 239, 220, 0.19);
 
   /* Three Text Roles */
   --text-main: #f1efdc;

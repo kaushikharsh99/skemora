@@ -139,6 +139,7 @@ registerBlock3D({
     'proj_mlp',
     'proj_linear',
     'mm_fusion',
+    'cross_attention',
   ],
   matchesComposableNode: (node, spec) =>
     spec.subfamilyGraph?.domainFamily === 'multimodal' &&

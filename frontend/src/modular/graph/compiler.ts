@@ -431,18 +431,18 @@ function compileComposableSubfamilyGraph(params: {
 
   const towers = Array.from(towerMap.values())
   const unmappedTensors = tensors.filter(t => !claimedNames.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
 
   return {
     modelId,
     archetypeId,
     solverId: effectiveSolver,
     modality: spec.modality,
-    hasVision: false,
+    hasVision: Boolean(towerMap.has('vision') || spec.modality === 'vision' || spec.modality === 'vlm'),
     hasProjector: Boolean(towerMap.has('projector')),
     hasEncoder: Boolean(towerMap.has('encoder')),
     hasDecoder: Boolean(towerMap.has('decoder')),
-    isEncoderDecoder: false,
+    isEncoderDecoder: spec.modality === 'encoder_decoder' || (towerMap.has('encoder') && towerMap.has('decoder')),
     isStructural: false,
     towers,
     nodes,
@@ -578,7 +578,7 @@ function compileStructuralBlockGraph(params: {
   }
 
   const unmappedTensors = tensors.filter(t => !claimed.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
 
   return {
     modelId,
@@ -925,12 +925,12 @@ export function compileBlockGraph(
     const attnRole: BlockNodeRole =
       spec.attention.kind === 'MLA'
         ? 'mla'
-        : spec.delta
+        : role === 'decoder' && deltaAt(spec, config.selectedLayer)
           ? 'ssm'
           : 'attention'
     const attnPrimId =
       attnRole === 'mla' ? 'prim.mla' : attnRole === 'ssm' ? 'prim.ssm_hybrid' : 'prim.attention'
-    const ffnRole: BlockNodeRole = spec.moe ? 'moe' : 'mlp'
+    const ffnRole: BlockNodeRole = config.ffn.isMoe ? 'moe' : 'mlp'
     const ffnPrimId = ffnRole === 'moe' ? 'prim.moe' : 'prim.mlp'
 
     const attnClaimed = claimLayerBand(
@@ -966,7 +966,10 @@ export function compileBlockGraph(
         role: 'embed',
         label: 'Token Embedding',
         primitiveId: 'prim.embed',
-        ports: { in: ['ids'], out: ['x'] },
+        ports: {
+          in: role === 'decoder' && spec.modality === 'vlm' ? ['ids', 'vis_tokens'] : ['ids'],
+          out: ['x'],
+        },
         atlasFlowIds: role === 'encoder' && spec.modality === 'encoder_decoder' ? ['enc_input'] : ['embed_tokens'],
         claimedTensors: embClaimed,
       },
@@ -1374,7 +1377,7 @@ export function compileBlockGraph(
         source: projectorOutNodeId,
         target: isCrossVlm ? 'cross_attention' : 'embed_tokens',
         sourcePort: 'vis_tokens',
-        targetPort: isCrossVlm ? 'memory' : 'x',
+        targetPort: isCrossVlm ? 'memory' : 'vis_tokens',
         kind: isCrossVlm ? 'cross_attn' : 'conditioning',
         label: isCrossVlm ? 'K_vis, V_vis' : 'mm_fusion',
       })
@@ -1400,7 +1403,7 @@ export function compileBlockGraph(
   }
 
   const unmappedTensors = tensors.filter(t => !claimed.has(t.name)).map(t => t.name)
-  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 100
+  const coverage = tensors.length > 0 ? Math.round(((tensors.length - unmappedTensors.length) / tensors.length) * 1000) / 10 : 0
   const hasVision = towers.some(t => t.role === 'vision')
   const hasProjector = towers.some(t => t.role === 'projector')
   const hasEncoder = towers.some(t => t.role === 'encoder')
