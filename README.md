@@ -37,7 +37,7 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
     </td>
     <td width="50%" valign="top">
       <strong>WebGL2 3D Tensor Atlas</strong><br>
-      Inspect true relative tensor shapes and weight/activation volumes in an interactive Three.js WebGL2 viewport with orbit/pan/zoom controls, depth spacing modes, and per-stage camera framing.
+      Inspect true relative tensor shapes and weight/activation volumes in an interactive Three.js WebGL2 viewport with orbit/pan/zoom controls, depth spacing modes, and per-stage camera framing. Shared 3D links preserve the selected tensor spacing; older links open with Standard spacing.
     </td>
   </tr>
   <tr>
