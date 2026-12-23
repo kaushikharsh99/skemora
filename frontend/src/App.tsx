@@ -17,8 +17,9 @@ import {
   SearchIcon,
 } from './shared/ui/Icons'
 
+import { CHAPTERS } from './components/film/filmScript'
 import { GALLERY_MODELS } from './data/galleryModels'
-import { OBSERVATORY_ACTS, QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
+import { QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -295,11 +296,11 @@ export default function App() {
               {!cmdQuery.trim() && (
                 <>
                   <li className="cmdk-group-lbl">Chapters</li>
-                  {OBSERVATORY_ACTS.slice(1).map(act => (
-                    <li key={act.id}>
-                      <button type="button" className="cmdk-item" onClick={() => jumpHomeChapter(act.index)}>
-                        <strong>{act.num} · {act.shortLabel}</strong>
-                        <code>#ch={act.num}</code>
+                  {[...CHAPTERS.map(c => c.label), 'Explore models'].map((label, i) => (
+                    <li key={label}>
+                      <button type="button" className="cmdk-item" onClick={() => jumpHomeChapter(i + 1)}>
+                        <strong>{label}</strong>
+                        <code>#ch=0{i + 1}</code>
                       </button>
                     </li>
                   ))}

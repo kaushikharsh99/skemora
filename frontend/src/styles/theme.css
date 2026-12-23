@@ -159,7 +159,8 @@
   --scroll-thumb-hover: rgba(20, 22, 26, 0.42);
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.film {
   color-scheme: dark;
 
   --scroll-track: #0C0D10;

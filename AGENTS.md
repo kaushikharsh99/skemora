@@ -68,6 +68,7 @@ Read the relevant guide(s) before changing a subsystem:
 | Add/fix domain subfamilies | `frontend/src/modular/subfamilies/<domain>/subfamilies.ts`, `scripts/build_subfamily_index.ts`, `backend/app/engine/domains.py` | `docs/DETAILED_SUBFAMILY_CHECKLIST.md`, `docs/ADDING_ARCHITECTURES.md`, `docs/DIAGRAMS_2D.md` |
 | Compose a new architecture / side branch | `frontend/src/modular/grammar/*`, `frontend/src/modular/custom/showcases/*` | `docs/ADDING_ARCHITECTURES.md`, `docs/ADDING_CURATED_MODELS.md` |
 | Add/modify a neural mechanism vertically | `frontend/src/modular/blocks/<name>/{detect,build2d,choreography,atlas3d,index}.ts` | `docs/ADDING_ARCHITECTURES.md`, `docs/DIAGRAMS_2D.md`, `docs/DIAGRAMS_3D_AND_TOUR.md` |
+| Edit the scroll-driven homepage film | `frontend/src/components/film/*`, `frontend/src/styles/film.css`, `scripts/export_film_data.py` (regenerates `frontend/public/film/`) | `docs/DIAGRAMS_3D_AND_TOUR.md` |
 | Edit 2D layout, solvers, colors, or labels | `frontend/src/modular/solvers/*`, `engine/semantic/{tree,layout,render}.ts`, `domains/composableRenderer.ts`, `engine/render/tokens.ts` | `docs/DIAGRAMS_2D.md` |
 | Add/edit 3D block layouts or animators | `frontend/src/visualization/diagram/atlas/*`, `frontend/src/modular/blocks/*/atlas3d.ts` | `docs/DIAGRAMS_3D_AND_TOUR.md`, `frontend/src/visualization/diagram/atlas/README.md` |
 | Fix 3D WebGL2 shaders, camera, or Pause clock | `frontend/src/visualization/diagram/Scene3DCanvas.tsx`, `scene3dModels.ts`, `studioLighting.ts` | `docs/DIAGRAMS_3D_AND_TOUR.md` |

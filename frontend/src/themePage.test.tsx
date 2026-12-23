@@ -4,7 +4,7 @@ import { act } from 'react'
 import App from './App'
 import { GALLERY_MODELS } from './data/galleryModels'
 import { ATLAS_COLORS } from './visualization/diagram/atlas/core'
-import { computeAct4RowPercents } from './components/observatory/observatoryData'
+import { CHAPTERS } from './components/film/filmScript'
 import { previewSafeTensorsHeaderFromFiles } from './engine/structural/localCheckpoint'
 
 describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
@@ -68,7 +68,7 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     container.remove()
   })
 
-  it('renders Hero + 8 beginner chapters, pinned safe card zone, rail, Telemetry HUD, 18-card launchpad, and 100% attention sums', async () => {
+  it('renders the hero, the scroll-driven film with its chapters, and the 18-card launchpad', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -86,38 +86,22 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     expect(container.querySelectorAll('.obs-launch-grid .obs-launch-card').length).toBe(18) // balanced 3x6
     expect(container.querySelector('.obs-chapter-rail')).toBeNull()
     expect(container.querySelector('.obs-telemetry-hud')).toBeNull()
-    expect(container.querySelector('.obs-left-scrim')).not.toBeNull()
+    // The hero stands inside the film, above the first chapter
+    expect(container.querySelector('.film .film-hero h1')?.textContent).toBe('What lives inside an AI model?')
+    expect(container.querySelector('.film .film-stage')).not.toBeNull()
+    expect(Array.from(container.querySelectorAll('.film-foot button')).map(b => b.textContent)).toEqual([
+      ...CHAPTERS.map(c => c.label),
+      'Skip to explorer',
+    ])
 
-    // Largest-remainder attention math strictly sums to 100% for every mode & row
-    for (const mode of ['causal', 'bidirectional', 'sliding'] as const) {
-      for (let q = 0; q < 6; q++) {
-        const { percents } = computeAct4RowPercents(q, mode)
-        const sum = percents.reduce<number>((a, v) => a + (v ?? 0), 0)
-        expect(sum).toBe(100)
-      }
-    }
-
-    // Chapter 8 reveal SafeTensors probe switcher
+    // Launch area SafeTensors probe switcher
     const configBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('#act-launch .obs-reveal-probe .obs-seg button'))
       .find(b => b.textContent?.trim() === 'config.json')!
     await act(async () => configBtn.click())
     expect(container.querySelector('#act-launch .obs-probe-box')?.textContent).toContain('num_key_value_heads')
     expect(container.querySelector('#act-launch .obs-probe-box')?.textContent).toContain('596.05M')
 
-    // Verify all 8 chapter anchor sections exist cleanly with zero duplicates
-    for (const id of [
-      'act-hero',
-      'act-numbers',
-      'act-matrix',
-      'act-embed',
-      'act-norm',
-      'act-attn',
-      'act-ffn',
-      'act-logits',
-      'act-launch',
-    ]) {
-      expect(container.querySelectorAll(`#${id}`).length).toBe(1)
-    }
+    expect(container.querySelectorAll('#act-launch').length).toBe(1)
 
     await act(async () => root.unmount())
     container.remove()

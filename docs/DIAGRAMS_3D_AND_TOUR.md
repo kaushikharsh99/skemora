@@ -77,3 +77,15 @@ The 3D builder combines **vertical `BlockPlugin3D` registrations** (`frontend/sr
   - Steps flagged `isSignatureInnovation: true` display a **Key Innovation** badge; active `DataProbe` transitions show a compact `inShape -> outShape` tensor-journey pill in the step card.
   - The tour header provides a unified **`Report Error`** button opening `CustomModelRequestModal.tsx` pre-filled with the active model details.
 - **Keyboard shortcuts:** `Space` (Play/Pause, guarded against focused buttons), `Left` / `Right` arrows (step back/forward, auto-pausing), `Esc` (close).
+
+---
+
+## Homepage Film (`frontend/src/components/film/`)
+
+The homepage opens with a scroll-driven film of Qwen3-0.6B, followed by the launch area.
+
+- `filmScript.ts`: beats, camera keys and every animated value, as pure functions of film time. Never read a clock or a random source here: scrolling up must be the exact reverse of scrolling down.
+- `filmScroll.ts`: maps scroll position (in screens) to film time, with a still stretch after each beat for reading.
+- `FilmStage.ts`, `filmShaders.ts`: the Three.js scene, loaded lazily. The subject is re-centred on the origin each frame so the 4,000x zoom stays steady. `marks` gives the page 2D positions for part names.
+- `FilmStory.tsx`, `styles/film.css`: sticky layout, words, chapters, arrow keys, `#ch=01` to `#ch=04` links and reduced-motion stills. The film is always dark.
+- `frontend/public/film/`: numbers from one real run, written by `scripts/export_film_data.py` (needs PyTorch and Transformers; not part of the app or CI). Do not edit by hand. `film.test.ts` checks the on-screen claims against these files.
