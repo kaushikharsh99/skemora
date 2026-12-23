@@ -479,11 +479,11 @@ export function computeAct4RowPercents(
 }
 
 export const ACT7_RAW_LOGITS = [
-  { token: 'Paris', z: 14.20, freqRank: 420, role: 'adapter' as TensorSemanticRole },
-  { token: 'a', z: 12.29, freqRank: 18, role: 'act' as TensorSemanticRole },
-  { token: 'known', z: 11.69, freqRank: 640, role: 'weight' as TensorSemanticRole },
-  { token: 'located', z: 11.51, freqRank: 1120, role: 'agg' as TensorSemanticRole },
-  { token: 'the', z: 11.28, freqRank: 12, role: 'io' as TensorSemanticRole },
+  { token: 'Paris', z: 14.20, freqRank: 420, role: 'agg' as TensorSemanticRole }, // Solid Tungsten Amber winner
+  { token: 'a', z: 12.29, freqRank: 18, role: 'act' as TensorSemanticRole }, // Solid Teal-Cyan
+  { token: 'known', z: 11.69, freqRank: 640, role: 'act' as TensorSemanticRole }, // Solid Teal-Cyan
+  { token: 'located', z: 11.51, freqRank: 1120, role: 'weight' as TensorSemanticRole }, // Solid Cobalt Blue
+  { token: 'the', z: 11.28, freqRank: 12, role: 'weight' as TensorSemanticRole }, // Solid Cobalt Blue
 ] as const
 
 export function computeSoftmaxLogits(temperature: number): Array<{ token: string; pct: number; prob: number; z: number; freqRank: number; role: TensorSemanticRole }> {

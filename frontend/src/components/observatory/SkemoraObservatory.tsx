@@ -557,7 +557,7 @@ export default function SkemoraObservatory({
                 >
                   <span className="is-kw">if</span> prompt == <span className="is-str">&quot;capital of France&quot;</span>:{'\n'}
                   {'    '}<span className="is-kw">return</span> <span className="is-str">&quot;Paris&quot;</span>{'\n'}
-                  <span className="is-kw">elif</span> ... <span className="is-cmt">// {numbersLocal > 0.65 ? '0 rules found → folded into weights' : 'would need endless rules'}</span>
+                  <span className="is-kw">elif</span> ... <span className="is-cmt">// {numbersLocal > 0.48 ? '0 rules found → crossed out' : 'would need endless rules'}</span>
                 </motion.pre>
               </>
             ) : (
@@ -662,7 +662,7 @@ export default function SkemoraObservatory({
             reducedMotion={reducedMotion}
           >
             <p>
-              Your sentence splits into <JargonTerm term="Token">tokens</JargonTerm>. Each looks up its own row of 1,024 numbers—placing related meanings like <strong>France</strong> and <strong>Paris</strong> close together.
+              1) Each word gets an ID number. 2) That ID pulls one row of 1,024 numbers out of <code>W_E</code>. 3) Words with similar meanings share similar numbers—putting <strong>France</strong> right next to <strong>Paris</strong>, far away from <strong>toaster</strong>.
             </p>
             <div className="obs-tokenizer-row">
               <input
