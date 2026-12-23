@@ -20,6 +20,8 @@ const MARKS: Record<string, { name: string; note: string }> = {
   combine: { name: 'Combine', note: '1,024 \u00d7 2,048' },
 }
 
+const isLight = () => document.documentElement.dataset.theme !== 'dark'
+
 const plain = (headline: string) => headline.replace(/\*/g, '')
 
 function Headline({ text }: { text: string }) {
@@ -185,7 +187,7 @@ export default function FilmStory({ children }: { children: ReactNode }) {
     Promise.all([loadFilmData(), import('./FilmStage'), document.fonts?.load('500 100px "IBM Plex Mono"')])
       .then(([loaded, mod]) => {
         if (!alive) return
-        stage.current = new mod.FilmStage(host, loaded)
+        stage.current = new mod.FilmStage(host, loaded, isLight())
         observer = new ResizeObserver(() => {
           stage.current?.resize()
           kick.current()
@@ -197,8 +199,14 @@ export default function FilmStory({ children }: { children: ReactNode }) {
       .catch(() => {
         if (alive) setError('The 3D view could not start in this browser. You can still explore any model.')
       })
+    const onTheme = () => {
+      stage.current?.setLight(isLight())
+      kick.current()
+    }
+    window.addEventListener('themechange', onTheme)
     return () => {
       alive = false
+      window.removeEventListener('themechange', onTheme)
       observer?.disconnect()
       stage.current?.dispose()
       stage.current = null
@@ -271,7 +279,7 @@ export default function FilmStory({ children }: { children: ReactNode }) {
     if (el) jump(el.getBoundingClientRect().top + window.scrollY - 56)
   }, [jump])
 
-  /** 1 to 3 are the film's chapters, 4 is the explorer. */
+  /** 1 to 3 are the film's chapters, 4 is the explorer. The jump event also takes 0: play from the top. */
   const toChapter = useCallback((n: number) => {
     if (n > CHAPTERS.length) { toLaunch(); return }
     const first = BEATS.findIndex(b => b.slide === CHAPTERS[Math.max(0, n - 1)].slide)
@@ -294,7 +302,8 @@ export default function FilmStory({ children }: { children: ReactNode }) {
     }
     const onJump = (e: Event) => {
       const n = (e as CustomEvent<number>).detail
-      if (typeof n === 'number') toChapter(n)
+      if (n === 0) playTo(0)
+      else if (typeof n === 'number') toChapter(n)
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('skemora:jump-act', onJump)

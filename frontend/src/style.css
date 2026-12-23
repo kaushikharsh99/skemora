@@ -2560,20 +2560,6 @@ code {
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
-.theme-toggle {
-  padding: 6px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm, 10px);
-  background: var(--bg-surface);
-  color: var(--text-main);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--dur-fast, 150ms) var(--ease-snap, ease), border-color var(--dur-fast, 150ms) var(--ease-snap, ease);
-}
-.theme-toggle:hover { background: var(--bg-surface-subtle); }
-.theme-toggle:focus-visible { outline: 2px solid var(--text-main); outline-offset: 3px; }
 
 /* Windowed Skeleton Loading Screen for Watch Live Explanation */
 @keyframes skeletonShimmer {

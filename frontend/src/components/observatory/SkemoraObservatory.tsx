@@ -241,11 +241,18 @@ export default function SkemoraObservatory({
             What lives inside an <em className="obs-italic">AI model?</em>
           </h1>
           <p className="obs-hero-copy">
-            Scroll down into <strong>Qwen3-0.6B</strong>, all the way to a single number. Or paste any Hugging Face model to see its real layers.
+            Take a real AI model apart, all the way down to a single number.
           </p>
+          <div className="obs-hero-start">
+            <button type="button" className="obs-btn-cta" onClick={() => window.dispatchEvent(new CustomEvent('skemora:jump-act', { detail: 0 }))}>
+              Start the tour <span aria-hidden="true">↓</span>
+            </button>
+            <span>or just scroll</span>
+          </div>
 
+          <p id="obs-search-title" className="obs-search-title">Already have a model in mind?</p>
           {/* Front-Door Search & Explore */}
-          <form ref={searchFormRef} className="obs-search-form" onSubmit={submitSearch} role="search">
+          <form ref={searchFormRef} className="obs-search-form" onSubmit={submitSearch} role="search" aria-labelledby="obs-search-title">
             <div className="obs-search-wrap">
               <SearchIcon size={15} className="obs-search-icon" />
               <input
@@ -255,7 +262,7 @@ export default function SkemoraObservatory({
                 aria-autocomplete="list"
                 aria-controls="obs-model-suggestions"
                 aria-activedescendant={showSug && idx >= 0 && sug[idx] ? `obs-sug-${idx}` : undefined}
-                placeholder="org/model or HF URL…"
+                placeholder="Model name or link"
                 value={q}
                 onChange={e => {
                   setQ(e.target.value)
@@ -295,8 +302,8 @@ export default function SkemoraObservatory({
                 </button>
               )}
             </div>
-            <button type="submit" className="obs-btn-cta">
-              {loading ? 'Searching…' : 'Explore →'}
+            <button type="submit" className="obs-btn-ghost">
+              {loading ? 'Searching…' : 'Explore'}
             </button>
             {showSug && sug.length > 0 && (
               <ul id="obs-model-suggestions" className="sug obs-sug-list" role="listbox" aria-label="Model suggestions">
@@ -317,16 +324,10 @@ export default function SkemoraObservatory({
             )}
           </form>
 
-          <div className="obs-hero-actions">
-            <button type="button" className="obs-btn-bone" onClick={() => localFileRef.current?.click()}>
-              <UploadIcon size={14} /> Inspect local .safetensors
-            </button>
-            <button type="button" className="obs-btn-ghost" onClick={onOpenGallery}>
-              Browse {GALLERY_MODELS.length} models
-            </button>
-          </div>
+          {err && <p className="obs-error" role="alert">{err}</p>}
 
           <div className="obs-quick-row" aria-label="Quick-start models">
+            <span>Try</span>
             {HERO_QUICK_PICKS.map(pick => (
               <button
                 key={pick.id}
@@ -339,11 +340,10 @@ export default function SkemoraObservatory({
             ))}
           </div>
 
-          {err && <p className="obs-error" role="alert">{err}</p>}
-
-          <button type="button" className="obs-scroll-prompt" onClick={() => window.dispatchEvent(new CustomEvent('skemora:jump-act', { detail: 1 }))}>
-            Scroll to explore <span aria-hidden="true">↓</span>
-          </button>
+          <div className="obs-hero-links">
+            <button type="button" onClick={onOpenGallery}>Browse {GALLERY_MODELS.length} models</button>
+            <button type="button" onClick={() => localFileRef.current?.click()}>Open a model file</button>
+          </div>
         </div>
       </FilmStory>
 
@@ -353,17 +353,17 @@ export default function SkemoraObservatory({
             <div>
               <h2 className="obs-display-h2">Every number you just saw <em className="obs-italic">is real.</em></h2>
               <p className="obs-launch-sub">
-                Skemora reads only the tiny <code>18 KB</code> <JargonTerm term="SafeTensors">SafeTensors</JargonTerm> header prefix in your browser—mapping real shapes without downloading gigabytes of weights.
+                Skemora reads only the tiny <code>18 KB</code> <JargonTerm term="SafeTensors">SafeTensors</JargonTerm> header in your browser, so you see real shapes without downloading gigabytes of weights.
               </p>
               <div className="obs-launch-ctas" style={{ marginTop: 18 }}>
                 <button type="button" className="obs-btn-cta" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '3d', preset: 3 })}>
-                  Open Qwen3-0.6B in 3D Atlas →
+                  Open Qwen3-0.6B in 3D
                 </button>
                 <button type="button" className="obs-btn-bone" onClick={() => onSelect('Qwen/Qwen3-0.6B', { view: '2d', preset: 3 })}>
-                  Open 2D Vector Graph →
+                  See the 2D diagram
                 </button>
                 <button type="button" className="obs-btn-ghost" onClick={() => localFileRef.current?.click()}>
-                  <UploadIcon size={14} /> Drop .safetensors
+                  <UploadIcon size={15} /> Open a file
                 </button>
               </div>
             </div>

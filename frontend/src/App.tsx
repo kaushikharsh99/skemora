@@ -8,14 +8,7 @@ import ThemePage from './components/ThemePage'
 import { searchModels } from './shared/api/api'
 import { EXAMPLES, type CuratedExample } from './data/curatedModels'
 export { EXAMPLES, type CuratedExample }
-import {
-  ArrowLeftIcon,
-  BrandLogoIcon,
-  CloseIcon,
-  ExternalLinkIcon,
-  GridIcon,
-  SearchIcon,
-} from './shared/ui/Icons'
+import { ArrowLeftIcon, BrandLogoIcon, CloseIcon, ExternalLinkIcon, GridIcon, MoonIcon, SearchIcon, SunIcon } from './shared/ui/Icons'
 
 import { CHAPTERS } from './components/film/filmScript'
 import { GALLERY_MODELS } from './data/galleryModels'
@@ -222,12 +215,15 @@ export default function App() {
           </button>
           <button
             type="button"
-            className="theme-toggle"
+            className="theme-switch"
+            role="switch"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            aria-pressed={theme === 'dark'}
+            aria-label="Dark mode"
+            aria-checked={theme === 'dark'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            <SunIcon size={15} />
+            <MoonIcon size={15} />
           </button>
           <a
             href="https://github.com/kaushikharsh99/skemora"

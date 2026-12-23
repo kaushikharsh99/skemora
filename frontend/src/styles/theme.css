@@ -159,8 +159,7 @@
   --scroll-thumb-hover: rgba(20, 22, 26, 0.42);
 }
 
-:root[data-theme="dark"],
-.film {
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   --scroll-track: #0C0D10;
@@ -263,6 +262,11 @@
 ::selection {
   background: var(--ui-primary-soft);
   color: var(--ink-primary);
+}
+
+/* Browsers give form controls their own font (often Arial) unless told otherwise. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
 }
 
 input,

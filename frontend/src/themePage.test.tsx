@@ -89,6 +89,9 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
     // The hero stands inside the film, above the first chapter
     expect(container.querySelector('.film .film-hero h1')?.textContent).toBe('What lives inside an AI model?')
     expect(container.querySelector('.film .film-stage')).not.toBeNull()
+    // One main action, then search
+    expect(Array.from(container.querySelectorAll('.film-hero .obs-btn-cta')).map(b => b.textContent)).toEqual(['Start the tour ↓'])
+    expect(container.querySelector('.film-hero [role="search"]')?.getAttribute('aria-labelledby')).toBe('obs-search-title')
     expect(Array.from(container.querySelectorAll('.film-foot button')).map(b => b.textContent)).toEqual([
       ...CHAPTERS.map(c => c.label),
       'Skip to explorer',
@@ -103,6 +106,33 @@ describe('Tungsten Optical Observatory, Model Gallery & Theme Guide', () => {
 
     expect(container.querySelectorAll('#act-launch').length).toBe(1)
 
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
+  it('switches theme for the whole page, tells the film, and remembers the choice', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(<App />)
+    })
+    let heard = 0
+    const count = () => { heard++ }
+    window.addEventListener('themechange', count)
+    const button = container.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Dark mode"]')!
+    const isDark = () => document.documentElement.dataset.theme === 'dark'
+    const before = isDark()
+    for (const expected of [!before, before]) {
+      await act(async () => button.click())
+      expect(isDark()).toBe(expected)
+      expect(button.getAttribute('aria-checked')).toBe(String(expected))
+      expect(document.documentElement.style.colorScheme).toBe(expected ? 'dark' : 'light')
+      expect(window.localStorage.getItem('skemora-theme')).toBe(expected ? 'dark' : 'light')
+    }
+    expect(heard).toBe(2)
+    window.removeEventListener('themechange', count)
+    window.localStorage.removeItem('skemora-theme')
     await act(async () => root.unmount())
     container.remove()
   })

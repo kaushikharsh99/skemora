@@ -4,16 +4,9 @@ import { loadFullWall, num, type FilmData } from './filmData'
 import {
   ATTN, CELL, CELL_POS, FLOORS, SUM_POS, clamp01, floorY, mix, shotAt, stateAt, type FilmState,
 } from './filmScript'
+import { DARK, LIGHT, type FilmPalette } from './filmPalette'
 import { SLAB_FRAG, SLAB_VERT, WALL_FRAG, WALL_VERT } from './filmShaders'
 
-const BG = '#08090B'
-const BLUE = '#5B9AFF'
-const DEEP_BLUE = '#3B6FC4'
-const CYAN = '#38D3E8'
-const DEEP_CYAN = '#1A7B8C'
-const AMBER = '#F2A93B'
-const SILVER = '#B8C0CC'
-const INK = '#F0F2F5'
 const FOV = 32
 const GLYPHS = '0123456789.,+\u2212'
 const SANS = 'Inter, system-ui, sans-serif'
@@ -57,26 +50,53 @@ export class FilmStage {
   private outputs!: { mesh: THREE.Mesh; u: Record<string, THREE.IUniform> }
   private products: number[]
   private point = new THREE.Vector3()
+  private full: Uint8Array | null = null
+  private paint: FilmPalette
   marks: StageMark[] = []
 
-  constructor(private host: HTMLElement, private data: FilmData) {
+  constructor(private host: HTMLElement, private data: FilmData, light = false) {
+    this.paint = light ? LIGHT : DARK
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-    this.renderer.setClearColor(BG, 1)
     host.appendChild(this.renderer.domElement)
     this.scene.add(this.root)
     this.products = data.film.one.x.map((x, i) => x * data.film.one.w[i])
+    this.build()
+    this.resize()
+    loadFullWall().then(bytes => {
+      if (this.disposed) return
+      this.full = bytes
+      this.showFullWall()
+      this.render(this.lastT)
+    }).catch(() => { /* the averaged picture stays in place */ })
+  }
+
+  /** Repaint for the light or dark theme. The WebGL context and the moment of the film are kept. */
+  setLight(light: boolean) {
+    if (light === this.paint.light) return
+    this.paint = light ? LIGHT : DARK
+    for (const item of this.trash) item.dispose()
+    this.trash = []
+    this.root.clear()
+    this.floors = []
+    this.rigTexts = []
+    this.build()
+    this.render(this.lastT)
+  }
+
+  private build() {
+    this.renderer.setClearColor(this.paint.bg, 1)
     this.buildTower()
     this.buildWalls()
     this.buildCell()
     this.buildRow()
-    this.resize()
-    loadFullWall().then(bytes => {
-      if (this.disposed) return
-      const u = this.walls[0].u
-      u.uFine.value = this.bytesTexture(bytes, 1024, 2048)
-      u.uHasFine.value = 1
-      this.render(this.lastT)
-    }).catch(() => { /* the averaged picture stays in place */ })
+    this.showFullWall()
+  }
+
+  private showFullWall() {
+    if (!this.full) return
+    const u = this.walls[0].u
+    u.uFine.value = this.bytesTexture(this.full, 1024, 2048)
+    u.uHasFine.value = 1
   }
 
   /* ---------- Small helpers ---------- */
@@ -98,7 +118,9 @@ export class FilmStage {
     const u: Record<string, THREE.IUniform> = {
       uSize: { value: new THREE.Vector3(w, h, d) },
       uColor: { value: raw(color) },
-      uFlash: { value: raw(CYAN) },
+      uFlash: { value: raw(this.paint.cyan) },
+      uBg: { value: raw(this.paint.bg) },
+      uPaper: { value: this.paint.light ? 1 : 0 },
       uLines: { value: new THREE.Vector2(...lines) },
       uLight: { value: 1 }, uGlow: { value: 0 }, uOpacity: { value: opacity },
     }
@@ -123,7 +145,7 @@ export class FilmStage {
       ctx.roundRect(0, 0, canvas.width, canvas.height, px * 0.12)
       ctx.fill()
     }
-    ctx.fillStyle = opts.ink ?? opts.color ?? INK
+    ctx.fillStyle = opts.ink ?? opts.color ?? this.paint.ink
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     let fontPx = px * 0.74
@@ -149,9 +171,10 @@ export class FilmStage {
     canvas.width = canvas.height = 128
     const ctx = canvas.getContext('2d')!
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-    g.addColorStop(0, '#FFFFFF')
-    g.addColorStop(0.1, color)
-    g.addColorStop(0.24, `${color}66`)
+    // A white core glows on black. On paper the light needs a solid centre instead.
+    g.addColorStop(0, this.paint.light ? color : '#FFFFFF')
+    g.addColorStop(this.paint.light ? 0.16 : 0.1, color)
+    g.addColorStop(this.paint.light ? 0.19 : 0.24, `${color}66`)
     g.addColorStop(1, `${color}00`)
     ctx.fillStyle = g
     ctx.fillRect(0, 0, 128, 128)
@@ -167,6 +190,7 @@ export class FilmStage {
   /* ---------- Building ---------- */
 
   private buildTower() {
+    const { blue: BLUE, deepBlue: DEEP_BLUE, cyan: CYAN, amberFill } = this.paint
     const table = this.slab(143.5, 22, 26, BLUE, [18, 3])
     table.mesh.position.set(-82, floorY(0) + 24, 0)
     const last = this.slab(143.5, 22, 26, BLUE, [18, 3])
@@ -182,10 +206,11 @@ export class FilmStage {
     this.river = this.slab(9, 316, 9, CYAN, [1, 40], 0.5)
     this.river.mesh.position.set(0, 0, 0)
     ;(this.river.mesh.material as THREE.ShaderMaterial).depthWrite = false
-    this.spark = this.glow(AMBER)
+    this.spark = this.glow(amberFill)
   }
 
   private wall(over: Uint8Array, cols: number, rows: number, w: number, h: number) {
+    const { paint } = this
     const u: Record<string, THREE.IUniform> = {
       uOver: { value: this.bytesTexture(over, cols / 8, rows / 8, true) },
       uFine: { value: null }, uChars: { value: null }, uGlyphs: { value: null },
@@ -193,6 +218,9 @@ export class FilmStage {
       uTarget: { value: new THREE.Vector2(-1, -1) }, uTile: { value: new THREE.Vector2(-999, -999) },
       uHasFine: { value: 0 }, uOpacity: { value: 1 }, uDim: { value: 1 }, uFlip: { value: 0 }, uSolo: { value: 0 },
       uExact: { value: 0 }, uRowFocus: { value: 0 }, uFire: { value: 0 }, uGlyphCount: { value: GLYPHS.length },
+      uBg: { value: raw(paint.bg) }, uLow: { value: raw(paint.wallLow) }, uHigh: { value: raw(paint.wallHigh) },
+      uNegative: { value: raw(paint.wallNegative) }, uWave: { value: raw(paint.cyan) }, uCard: { value: raw(paint.card) },
+      uInk: { value: raw(paint.ink) }, uMuted: { value: raw(paint.muted) }, uPaper: { value: paint.light ? 1 : 0 },
     }
     const mat = this.keep(new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: WALL_VERT, fragmentShader: WALL_FRAG, uniforms: u, transparent: true, side: THREE.DoubleSide,
@@ -229,18 +257,19 @@ export class FilmStage {
     const u: Record<string, THREE.IUniform> = {
       uValues: { value: this.bytesTexture(strength, 1, 2048, true) },
       uFire: { value: 0 }, uOpacity: { value: 0 },
+      uLow: { value: raw(this.paint.outputLow) }, uHigh: { value: raw(this.paint.amberFill) },
     }
     const mat = this.keep(new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, transparent: true, uniforms: u, vertexShader: WALL_VERT,
       fragmentShader: /* glsl */ `
         precision highp float;
         in vec2 vUv; out vec4 outColor;
-        uniform sampler2D uValues; uniform float uFire, uOpacity;
+        uniform sampler2D uValues; uniform float uFire, uOpacity; uniform vec3 uLow, uHigh;
         void main() {
           float row = (1.0 - vUv.y) * 2048.0;
           float on = smoothstep(0.0, 60.0, uFire * 2548.0 - 160.0 - row);
           float v = texture(uValues, vec2(0.5, 1.0 - vUv.y)).r;
-          outColor = vec4(mix(vec3(0.10, 0.07, 0.03), vec3(0.949, 0.663, 0.231), v), uOpacity * on);
+          outColor = vec4(mix(uLow, uHigh, v), uOpacity * on);
         }`,
     }))
     const mesh = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(4, 92)), mat)
@@ -289,6 +318,7 @@ export class FilmStage {
   }
 
   private buildCell() {
+    const { bg: BG, ink: INK, blue: BLUE, muted: SILVER } = this.paint
     const { one } = this.data.film
     this.exact = this.label(num(one.value, 9), 0.88 * CELL, 0.2 * CELL, { font: MONO, px: 256 })
     this.exact.mesh.position.set(CELL_POS.x, CELL_POS.y + 0.01 * CELL, CELL_POS.z)
@@ -312,6 +342,7 @@ export class FilmStage {
   }
 
   private buildRow() {
+    const { paint } = this
     const { one } = this.data.film
     const geo = this.keep(new THREE.PlaneGeometry(1, 1))
     const strip = (paint: (i: number, c: THREE.Color) => void) => {
@@ -327,31 +358,36 @@ export class FilmStage {
       this.root.add(mesh)
       return this.keep(mesh)
     }
-    const bg = new THREE.Color('#15181E')
+    const bg = new THREE.Color(paint.cell)
     const tint = (hex: string) => new THREE.Color(hex)
-    const amber = tint(AMBER), blue = tint(BLUE), cyan = tint(CYAN), deep = tint(DEEP_CYAN)
-    this.strips = {
-      x: strip((i, c) => c.copy(bg).lerp(amber, clamp01(Math.abs(one.x[i]) / 1.6) * 0.75 + 0.12)),
-      w: strip((i, c) => c.copy(bg).lerp(blue, clamp01(Math.abs(one.w[i]) / 0.12) * 0.7 + 0.12)),
-      p: strip((i, c) => c.copy(this.products[i] >= 0 ? cyan : deep)),
+    const amber = tint(paint.amberFill), blue = tint(paint.light ? paint.wallHigh : paint.blue), cyan = tint(paint.cyan), deep = tint(paint.deepCyan)
+    const cells = {
+      x: (i: number, c: THREE.Color) => c.copy(bg).lerp(amber, clamp01(Math.abs(one.x[i]) / 1.6) * 0.75 + 0.12),
+      w: (i: number, c: THREE.Color) => c.copy(bg).lerp(blue, clamp01(Math.abs(one.w[i]) / 0.12) * 0.7 + 0.12),
+      p: (i: number, c: THREE.Color) => c.copy(this.products[i] >= 0 ? cyan : deep),
     }
-    // Dark figures on bright cells, light figures on dark ones.
-    const ink = (kind: string, i: number) =>
-      (kind === 'p' ? this.products[i] >= 0 : kind === 'x' ? Math.abs(one.x[i]) > 0.9 : kind === 'w' && Math.abs(one.w[i]) > 0.045) ? BG : INK
+    this.strips = { x: strip(cells.x), w: strip(cells.w), p: strip(cells.p) }
+    // Each figure takes whichever of the two inks stands out more on its own cell.
+    const shine = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b + 0.05
+    const [a, b] = [shine(tint(paint.ink)), shine(tint(paint.bg))]
+    const ink = (kind: 'x' | 'w' | 'p', i: number) => {
+      const cell = shine(cells[kind](i, new THREE.Color()))
+      return Math.max(a / cell, cell / a) >= Math.max(b / cell, cell / b) ? paint.ink : paint.bg
+    }
     for (let col = one.col - LEGIBLE; col <= one.col + LEGIBLE; col++) {
       const texts = { x: num(one.x[col], 2), w: num(one.w[col]), p: num(this.products[col]), times: '\u00d7', equals: '=' } as const
       for (const kind of ['x', 'w', 'p', 'times', 'equals'] as const) {
         const small = kind === 'times' || kind === 'equals'
         this.rigTexts.push({
           ...this.label(texts[kind], (small ? 0.4 : 0.8) * CELL, (small ? 0.4 : 0.3) * CELL, {
-            font: small ? SANS : MONO, px: 128, color: small ? SILVER : ink(kind, col),
+            font: small ? SANS : MONO, px: 128, color: kind === 'times' || kind === 'equals' ? paint.muted : ink(kind, col),
           }),
           col, kind,
         })
       }
     }
-    this.sum = this.label(num(one.sum), 17, 5.6, { font: MONO, px: 256, color: AMBER })
-    this.orb = this.glow(CYAN)
+    this.sum = this.label(num(one.sum), 17, 5.6, { font: MONO, px: 256, color: paint.amber })
+    this.orb = this.glow(paint.cyan)
   }
 
   /* ---------- One frame ---------- */

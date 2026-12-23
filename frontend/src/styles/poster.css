@@ -8,7 +8,6 @@ body {
   font-family: var(--font-sans);
   background: var(--bg-app);
   color: var(--text-main);
-  font-variant-numeric: tabular-nums;
   overflow-x: clip;
 }
 
@@ -36,7 +35,6 @@ body {
 
 .nav-gallery-pill,
 .nav-link-btn,
-.theme-toggle,
 .github-nav-link {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -53,7 +51,6 @@ body {
 
 .nav-gallery-pill:hover,
 .nav-link-btn:hover,
-.theme-toggle:hover,
 .github-nav-link:hover {
   background: var(--bg-surface-subtle);
   border-color: var(--border-strong);
@@ -61,8 +58,7 @@ body {
   transform: none;
 }
 
-.nav-gallery-pill:active,
-.theme-toggle:active {
+.nav-gallery-pill:active {
   transform: scale(0.97);
 }
 
@@ -1770,7 +1766,6 @@ body {
   }
   .nav-gallery-pill,
   .nav-link-btn,
-  .theme-toggle,
   .github-nav-link {
     padding: 0 10px;
     font-size: 12px;

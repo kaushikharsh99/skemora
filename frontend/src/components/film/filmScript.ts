@@ -16,7 +16,7 @@ export interface Beat {
 }
 
 const LENGTHS: Array<Omit<Beat, 'start' | 'end'> & { length: number }> = [
-  { id: 'tower', slide: 18, length: 3.5, headline: 'This is the *whole model.*', lines: ['The small amber light is the word \u201cis\u201d, waiting on the first floor.'] },
+  { id: 'tower', slide: 18, length: 3.5, headline: 'This is the *whole model.*', lines: ['The small amber light is the word \u201cis\u201d, waiting on the first floor.'], next: 'Go inside' },
   { id: 'open', slide: 18, length: 6.5, headline: 'One floor. *One block.*', lines: ['A floor is called a layer.', 'This block inside it is called attention.'] },
   { id: 'matrix', slide: 18, length: 7, headline: 'One grid *of numbers.*', lines: ['2,048 rows by 1,024 columns.', 'Up close, the pattern turns into tiles.'] },
   { id: 'one', slide: 18, length: 7, headline: 'One *dial.*', lines: ['Row 267, column 27.', 'It was learned before you arrived. It never moves.'] },

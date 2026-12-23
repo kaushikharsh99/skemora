@@ -16,12 +16,8 @@ in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uOver, uFine, uChars, uGlyphs;
 uniform vec2 uCells, uTarget, uTile;
-uniform float uHasFine, uOpacity, uDim, uFlip, uSolo, uExact, uRowFocus, uFire, uGlyphCount;
-
-const vec3 BASE = vec3(0.055, 0.090, 0.165);
-const vec3 POS = vec3(0.357, 0.604, 1.0);
-const vec3 NEG = vec3(0.130, 0.270, 0.560);
-const vec3 CYAN = vec3(0.220, 0.827, 0.910);
+uniform float uHasFine, uOpacity, uDim, uFlip, uSolo, uExact, uRowFocus, uFire, uGlyphCount, uPaper;
+uniform vec3 uBg, uLow, uHigh, uNegative, uWave, uCard, uInk, uMuted;
 
 float glyph(ivec2 tc, int slot, vec2 g, vec2 dx, vec2 dy) {
   if (g.x < 0.0 || g.x > 1.0 || g.y < 0.0 || g.y > 1.0) return 0.0;
@@ -47,17 +43,17 @@ void main() {
   vec2 id = floor(cell), f = cell - id;
 
   float coarse = texture(uOver, at).r;
-  vec3 col = mix(BASE, POS, clamp(pow(coarse, 0.8) * 1.15, 0.0, 1.0));
+  vec3 col = mix(uLow, uHigh, clamp(pow(coarse, 0.8) * 1.15, 0.0, 1.0));
 
   float near = smoothstep(0.8, 3.0, px) * uHasFine;
   if (near > 0.0) {
     float s = textureLod(uFine, (id + 0.5) / uCells, 0.0).r * 2.0 - 1.0;
-    vec3 fine = s > 0.0 ? mix(BASE, POS, pow(s, 0.7)) : mix(BASE, NEG, pow(-s, 0.7));
+    vec3 fine = s > 0.0 ? mix(uLow, uHigh, pow(s, 0.7)) : mix(uLow, uNegative, pow(-s, 0.7));
     col = mix(col, fine, near);
   }
   vec2 e = min(f, 1.0 - f);
   float gap = 1.0 - smoothstep(0.025, 0.025 + 1.5 / px, min(e.x, e.y));
-  col = mix(col, vec3(0.031, 0.035, 0.043), gap * smoothstep(4.0, 12.0, px));
+  col = mix(col, uBg, gap * smoothstep(4.0, 12.0, px));
 
   bool isTarget = all(equal(id, uTarget));
   ivec2 tc = ivec2(id - uTile);
@@ -65,27 +61,29 @@ void main() {
     float turn = clamp(uFlip * 2.2 - length(id - uTarget) / 14.0, 0.0, 1.0);
     float c = cos(3.14159265 * turn);
     vec2 g = vec2((f.x - 0.5) / max(abs(c), 0.02) + 0.5, f.y);
-    vec3 back = vec3(0.031, 0.035, 0.043);
+    vec3 back = uBg;
     if (g.x < 0.03 || g.x > 0.97 || g.y < 0.03 || g.y > 0.97) col = turn > 0.0 ? back : col;
     else if (turn > 0.5) {
-      col = mix(vec3(0.075, 0.086, 0.110), col, 0.34);
+      col = mix(uCard, col, 0.34);
       float show = smoothstep(18.0, 44.0, px);
       float value = line(tc, g, 0, 6, vec4(0.10, 0.34, 0.80, 0.267), ddx, ddy);
       float place = line(tc, g, 6, 10, vec4(0.20, 0.72, 0.60, 0.12), ddx, ddy);
       float keep = isTarget ? 1.0 - uExact : 1.0;
-      col = mix(col, vec3(0.941, 0.949, 0.961), value * show * keep);
-      col = mix(col, vec3(0.690, 0.737, 0.800), place * show * 0.8);
+      col = mix(col, uInk, value * show * keep);
+      col = mix(col, uMuted, place * show * 0.8);
     }
-    col *= mix(1.0, 0.55 + 0.45 * abs(c), step(0.001, turn) * step(turn, 0.999));
+    col = mix(uBg, col, mix(1.0, 0.55 + 0.45 * abs(c), step(0.001, turn) * step(turn, 0.999)));
   }
-  if (!isTarget) col *= 1.0 - 0.97 * uSolo;
-  if (id.y != uTarget.y) col *= 1.0 - 0.86 * uRowFocus;
+  if (!isTarget) col = mix(col, uBg, 0.97 * uSolo);
+  if (id.y != uTarget.y) col = mix(col, uBg, 0.86 * uRowFocus);
 
   float front = uFire * (uCells.y + 500.0) - 160.0;
   float behind = front - cell.y;
   float wave = uFire > 0.0 && uFire < 1.0 ? (behind > 0.0 ? exp(-behind / 170.0) : exp(behind / 26.0)) : 0.0;
-  col += CYAN * wave * (0.35 + 0.8 * coarse);
-  outColor = vec4(col * uDim, uOpacity);
+  // Light adds up on black. On paper it has to tint instead, or it would vanish into white.
+  float lit = wave * (0.35 + 0.8 * coarse);
+  col = mix(col + uWave * lit, mix(col, uWave, min(1.0, lit * 1.4)), uPaper);
+  outColor = vec4(mix(uBg, col, uDim), uOpacity);
 }`
 
 export const SLAB_VERT = /* glsl */ `
@@ -101,9 +99,9 @@ export const SLAB_FRAG = /* glsl */ `
 precision highp float;
 in vec3 vN, vP;
 out vec4 outColor;
-uniform vec3 uColor, uFlash;
+uniform vec3 uColor, uFlash, uBg;
 uniform vec2 uLines;
-uniform float uLight, uGlow, uOpacity;
+uniform float uLight, uGlow, uOpacity, uPaper;
 float rule(float v, float n) {
   float x = v * n, w = fwidth(x) * 1.2;
   float d = abs(fract(x + 0.5) - 0.5);
@@ -115,6 +113,8 @@ void main() {
   vec3 col = uColor * shade;
   float r = max(rule(vP.x, uLines.x), abs(n.y) > 0.5 ? rule(vP.z, 4.0) : rule(vP.y, uLines.y));
   col = mix(col, col * 1.55 + 0.05, r * 0.45);
-  col = mix(vec3(0.031, 0.035, 0.043), col, uLight) + uFlash * uGlow;
+  // Pale slabs look washed out on paper, so resting ones keep more of their colour there.
+  col = mix(uBg, col, mix(uLight, smoothstep(0.0, 0.85, uLight), uPaper));
+  col = mix(col + uFlash * uGlow, mix(col, uFlash, min(1.0, uGlow * 1.6)), uPaper);
   outColor = vec4(col, uOpacity);
 }`

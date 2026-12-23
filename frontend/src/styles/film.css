@@ -1,7 +1,7 @@
-/* The story at the top of the homepage. It is always dark, whatever the site theme:
-   theme.css gives .film the dark tokens. */
+/* The story at the top of the homepage, in both themes. The 3D colours are in filmPalette.ts;
+   --film-bg must match its bg. */
 .film {
-  --film-bg: #08090B; --film-line: #2E3442; --film-gutter: clamp(24px, 3.4vw, 56px);
+  --film-bg: light-dark(#F7F5F0, #08090B); --film-line: light-dark(#D6D0C4, #2E3442); --film-dot: light-dark(#B4AD9F, #465066); --film-gutter: clamp(24px, 3.4vw, 56px);
   position: relative; background: var(--film-bg); color: var(--ink-primary); font-family: var(--font-sans);
   height: calc((var(--film-screens) + 1) * (100vh - 56px));
   height: calc((var(--film-screens) + 1) * (100svh - 56px));
@@ -17,7 +17,9 @@
 .film-hero { grid-row: 1 / -1; grid-column: 1 / 3; z-index: 3; align-self: center; justify-self: start; padding-left: var(--film-gutter); pointer-events: none; }
 .film-hero > * { pointer-events: auto; }
 .film-hero .obs-hero-col { position: static; max-width: 540px; }
-.film-hero .obs-hero-copy { font-size: 18px; line-height: 1.55; max-width: 42ch; }
+.film-hero .obs-hero-copy { font-size: 21px; line-height: 1.45; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance; }
+/* Search sits low on the first screen, so its suggestions open upwards. */
+.film-hero .obs-sug-list { top: auto; bottom: calc(100% + 6px); }
 
 .film-text { grid-area: text; z-index: 2; display: flex; align-items: center; padding-left: var(--film-gutter); min-width: 0; }
 .film-text > div { width: 100%; }
@@ -31,9 +33,9 @@
 .film-text p.film-sum { font: 500 clamp(19px, 1.75vw, 29px)/1.4 var(--font-mono); letter-spacing: -0.03em; color: var(--ink-primary); white-space: nowrap; max-width: none; }
 .film-text p.film-sum.is-big { font-size: clamp(46px, 4.8vw, 80px); line-height: 1.1; letter-spacing: -0.06em; color: var(--accent-tungsten); font-variant-numeric: tabular-nums; }
 .film .is-act { color: var(--accent-tungsten); }
-.film .is-weight { color: #7DB0FF; }
+.film .is-weight { color: light-dark(#1D5BD6, #7DB0FF); }
 .film-tag { display: inline-block; margin-top: 16px; padding: 6px 11px; border: 1px dashed var(--ink-rule); border-radius: 5px; font-size: 14px; color: var(--ink-muted); }
-.film-next { margin-top: 18px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--accent-bone); color: var(--accent-bone-ink); font: 600 16px var(--font-sans); cursor: pointer; }
+.film-next { margin-top: 18px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--ink-display); color: var(--film-bg); font: 600 16px var(--font-sans); cursor: pointer; }
 .film-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .film-board { max-width: 380px; }
@@ -42,8 +44,8 @@
 .film-board li { display: grid; grid-template-columns: minmax(0, 1fr) 42% 52px; align-items: center; gap: 14px; height: 42px; border-top: 1px solid var(--border-subtle); font-size: 20px; letter-spacing: -0.012em; }
 .film-board li:last-child { border-bottom: 1px solid var(--border-subtle); }
 .film-board li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.film-board li i { display: block; height: 8px; background: rgba(255, 255, 255, 0.07); }
-.film-board li u { display: block; height: 100%; background: #38D3E8; }
+.film-board li i { display: block; height: 8px; background: light-dark(rgba(20, 22, 26, 0.08), rgba(255, 255, 255, 0.07)); }
+.film-board li u { display: block; height: 100%; background: light-dark(#1AA3BC, #38D3E8); }
 .film-board li b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .film-board li.is-answer { font-weight: 600; color: var(--ink-display); }
 .film-board li.is-answer u { background: var(--ink-display); }
@@ -67,11 +69,11 @@
 
 /* ---- Depth and chapters ---- */
 .film-gauge { grid-area: gauge; align-self: center; list-style: none; margin: 0; padding: 0; }
-.film-gauge li { position: relative; height: 50px; padding-left: 18px; display: flex; align-items: center; font-size: 15px; letter-spacing: -0.01em; color: #8793A6; }
-.film-gauge li::before { content: ''; position: absolute; left: 0; width: 6px; height: 6px; border-radius: 50%; background: #465066; }
+.film-gauge li { position: relative; height: 50px; padding-left: 18px; display: flex; align-items: center; font-size: 15px; letter-spacing: -0.01em; color: light-dark(#6A7180, #8793A6); }
+.film-gauge li::before { content: ''; position: absolute; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--film-dot); }
 .film-gauge li + li::after { content: ''; position: absolute; left: 2.5px; bottom: 33px; width: 1px; height: 34px; background: var(--film-line); }
 .film-gauge li[aria-current] { color: var(--ink-display); font-weight: 600; }
-.film-gauge li[aria-current]::before { background: var(--ink-display); box-shadow: 0 0 0 4px rgba(240, 242, 245, 0.16); }
+.film-gauge li[aria-current]::before { background: var(--ink-display); box-shadow: 0 0 0 4px light-dark(rgba(20, 22, 26, 0.12), rgba(240, 242, 245, 0.16)); }
 
 .film-foot { grid-area: foot; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 0 var(--film-gutter); }
 .film-foot button { min-height: 48px; padding: 0; border: 0; background: none; color: var(--ink-muted); font: 500 15px var(--font-sans); letter-spacing: -0.01em; text-align: left; cursor: pointer; white-space: nowrap; }
@@ -109,7 +111,12 @@
 
   .film-hero { grid-column: 1 / -1; align-self: end; justify-self: stretch; padding: 90px 20px 18px; background: linear-gradient(to bottom, transparent, var(--film-bg) 100px); }
   .film-hero .obs-hero-col { max-width: none; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-  .film-hero .obs-hero-copy { font-size: 16px; }
+  .film-hero .obs-hero-copy { font-size: 18px; max-width: none; }
+  .film-hero .obs-search-title { margin-top: 10px; }
   .film-hero .obs-search-form { flex-direction: row; align-items: center; }
-  .film-hero .obs-quick-row { display: none; }
+}
+
+@media (max-width: 480px) {
+  /* Two examples, so they stay on one line. */
+  .film-hero .obs-quick-chip:nth-of-type(n + 3) { display: none; }
 }

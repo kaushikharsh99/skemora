@@ -1849,7 +1849,6 @@
   .nav-left { gap: 8px; }
   .nav-links { gap: 6px; }
   .nav-link-btn,
-  .theme-toggle,
   .github-nav-link {
     font-size: 12px;
     padding: 5px 8px;
