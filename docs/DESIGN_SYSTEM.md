@@ -9,7 +9,7 @@ Every color token originates from [tokens.ts](../frontend/src/styles/tokens.ts),
 ## 1. Core Principles
 
 - **Darkroom Graphite & Architectural Warm Paper:** Dark canvas surfaces use strictly neutral, low-chroma matte carbon graphite (`#0C0D10` shell, `#08090B` film stage). Warmth is reserved for display ink (`#F4EFE6`), incandescent tungsten accents (`#F2A93B`), and focal highlights. Light mode uses sunlit warm rag paper (`#F7F5F0`) with obsidian ink (`#14161A`).
-- **Zero Gradients in Brand Marks & 2D Diagrams:** The 3-bar Skemora mark ([Icons.tsx](../frontend/src/shared/ui/Icons.tsx), [favicon.svg](../frontend/public/favicon.svg), `docs/media/logo-*.svg`) uses three rising flat bars representing stored weights (Cobalt Blue), temporary activations (Optical Cyan), and the focal tungsten spark (Amber).
+- **Zero Gradients in Brand Marks & 2D Diagrams:** The 3-bar Skemora mark ([Icons.tsx](../frontend/src/shared/ui/Icons.tsx), [favicon.svg](../frontend/public/favicon.svg), `docs/media/logo-*.svg`) uses three flat rising bars stepped in opacity (`0.34`, `0.66`, `1.0`) — `#F1EEDB` on `#101011` in dark mode and `#14161A` on `#F7F5F0` in light mode.
 - **Zero Unicode Emojis in Source:** All interface iconography uses monoline SVGs from `frontend/src/shared/ui/Icons.tsx` (enforced by `scripts/check_repo_hygiene.py`).
 - **Editorial Typography:** `Inter` (display/UI), `Instrument Serif` italic (closing cadence inside major headlines), and `IBM Plex Mono` (repo IDs, code, tensor shapes, and tabular numeric columns).
 - **Reduced Motion First:** Transitions collapse gracefully under `prefers-reduced-motion: reduce`, and theme fades skip view transitions when reduced motion is enabled.
