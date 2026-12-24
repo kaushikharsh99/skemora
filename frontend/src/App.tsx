@@ -122,6 +122,8 @@ export default function App() {
     if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
     if (id) {
       url.searchParams.set('model', id)
+      // A different model starts at Standard spacing: never restore the previous model's spacing from the URL.
+      if (id !== model) url.searchParams.delete('spacing')
       if (opts?.view) url.searchParams.set('view', opts.view)
       else url.searchParams.delete('view')
       if (opts?.preset) url.searchParams.set('preset', String(opts.preset))
@@ -131,6 +133,7 @@ export default function App() {
     } else {
       url.searchParams.delete('model')
       url.searchParams.delete('view')
+      url.searchParams.delete('spacing')
       url.searchParams.delete('preset')
       url.searchParams.delete('compare')
       url.searchParams.delete('layer')

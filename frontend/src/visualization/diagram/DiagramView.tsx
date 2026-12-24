@@ -14,6 +14,7 @@ import {
 import type { CompiledModelScene } from '../../modular'
 import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/types'
 import { EXAMPLES } from '../../data/curatedModels'
+import type { AtlasOptions } from './atlas/core'
 import { tableAt, deltaAt, usesRope, isLayerMoe, verifySpecAgainstTensors } from '../../engine/spec'
 import { annotate } from '../../graph/mapping'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
@@ -302,6 +303,7 @@ export default function DiagramView({ model }: { model: string }) {
     if (trigger?.isConnected) trigger.focus({ preventScroll: true })
   }, [showInference])
   const [spatial, setSpatial] = useState(() => new URLSearchParams(window.location.search).get('view') === '3d')
+  const [depth, setDepth] = useState<NonNullable<AtlasOptions['depth']>>('standard')
   const [showExportMenu, setShowExportMenu] = useState(false)
   const exportRef = useRef<HTMLDivElement>(null)
 
@@ -343,8 +345,24 @@ export default function DiagramView({ model }: { model: string }) {
   const fittedKeyRef = useRef<string | null>(null)
   const prevFocusRef = useRef<string | null>(null)
 
+  // Spacing lives in the URL; re-reading must also work on back/forward to the same model.
+  const applySpacingFromUrl = () => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const spacing = params.get('spacing')
+      if (params.get('view') === '3d' && (spacing === 'compact' || spacing === 'expanded')) {
+        setDepth(spacing)
+      } else if (params.get('view') === '3d') {
+        setDepth('standard')
+      }
+    } catch {
+      // Ignore URL parsing errors
+    }
+  }
+
   // Restore state from URL query parameters on initial mount
   useEffect(() => {
+    applySpacingFromUrl()
     try {
       const params = new URLSearchParams(window.location.search)
       const p = parseInt(params.get('preset') || '', 10)
@@ -376,6 +394,14 @@ export default function DiagramView({ model }: { model: string }) {
     } catch {
       // Ignore URL parsing errors
     }
+  }, [])
+
+  // Back/forward to a URL with different spacing must apply even when the model (and this mount) did not change.
+  useEffect(() => {
+    const onPop = () => applySpacingFromUrl()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Close search & export dropdowns on click outside + Escape
@@ -1128,6 +1154,8 @@ export default function DiagramView({ model }: { model: string }) {
       params.set('preset', String(preset))
       if (spatial) params.set('view', '3d')
       else params.delete('view')
+      if (spatial && depth !== 'standard') params.set('spacing', depth)
+      else params.delete('spacing')
       params.set('layer', String(selectedLayer))
       if (selectedVisionLayer > 0) params.set('vlayer', String(selectedVisionLayer))
       else params.delete('vlayer')
@@ -2017,6 +2045,8 @@ export default function DiagramView({ model }: { model: string }) {
                   buildAtlasOverride={compiledScene?.buildAtlas}
                   narrateStageOverride={compiledScene?.narrateStage}
                   mode="explore"
+                  depth={depth}
+                  onDepthChange={setDepth}
                 />
               </Suspense>
             </div>

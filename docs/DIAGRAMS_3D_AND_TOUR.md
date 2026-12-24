@@ -40,7 +40,7 @@ The 3D builder combines **vertical `BlockPlugin3D` registrations** (`frontend/sr
 
 ### Explore Shortcuts, Spacing & Lighting
 - Numbered camera shortcuts fit each section's combined `AtlasSection.blockIds` bounds; **Fit model** restores the complete scene.
-- **Compact**, **Standard**, and **Spread** adjust physical thickness and Z-separation without changing logical cell counts or tensor shapes.
+- **Compact**, **Standard**, and **Spread** adjust physical thickness and Z-separation without changing logical cell counts or tensor shapes. Shared 3D links preserve the selected spacing in the `spacing` query parameter (missing/unknown values fall back to Standard; 2D links and cleared models omit it). Switching to a different model clears any inherited spacing, and browser back/forward re-applies the spacing from the target URL even when the model stays the same.
 - `studioLighting.ts` caches rounded geometry and bakes a 1024px directional depth map on layout/theme/context changes for soft shadows and reflections.
 
 ### Camera Navigation, Orbit & Screen-Space Panning
