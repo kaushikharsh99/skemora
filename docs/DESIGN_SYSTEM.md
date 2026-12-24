@@ -79,3 +79,12 @@ Semantic color roles stay strictly reserved for **neural tensor roles & status b
 ## 6. Interactive Reference
 
 Open **`?view=theme`** inside Skemora to inspect every swatch live in both light and dark modes (wired directly to `ATLAS_COLORS`), copy CSS variables in one click, and verify UI primitives.
+
+---
+
+## Top Bar, Theme Switch & Shared Type (`frontend/src/styles/shell.css`)
+
+- `shell.css` loads last and holds the top bar layout, the light/dark switch and the gallery type sizes.
+- The switch is a `role="switch"` button named "Dark mode". Its look follows `data-theme` on the page, so it is correct before React starts. `switchTheme()` in `theme.ts` fades the whole page where the browser supports view transitions, and changes at once under reduced motion.
+- Anything drawn outside CSS (WebGL, canvas) must listen for the `themechange` event and repaint.
+- Use Inter for words and IBM Plex Mono only for code, model IDs and tensor values. Avoid text under 12.5px on the homepage and gallery. Set `tabular-nums` only where figures line up in columns: across prose it widens hyphens.

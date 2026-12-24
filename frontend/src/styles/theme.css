@@ -264,6 +264,11 @@
   color: var(--ink-primary);
 }
 
+/* Browsers give form controls their own font (often Arial) unless told otherwise. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
 input,
 textarea {
   caret-color: var(--accent-tungsten);

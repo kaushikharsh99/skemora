@@ -326,7 +326,7 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
             <input
               type="text"
               aria-label="Custom Hugging Face repository ID"
-              placeholder="org/model or HF URL…"
+              placeholder="Model name or link"
               value={customRepo}
               onChange={e => {
                 setCustomRepo(e.target.value)

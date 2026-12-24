@@ -8,17 +8,11 @@ import ThemePage from './components/ThemePage'
 import { searchModels } from './shared/api/api'
 import { EXAMPLES, type CuratedExample } from './data/curatedModels'
 export { EXAMPLES, type CuratedExample }
-import {
-  ArrowLeftIcon,
-  BrandLogoIcon,
-  CloseIcon,
-  ExternalLinkIcon,
-  GridIcon,
-  SearchIcon,
-} from './shared/ui/Icons'
+import { ArrowLeftIcon, BrandLogoIcon, CloseIcon, ExternalLinkIcon, GridIcon, MoonIcon, SearchIcon, SunIcon } from './shared/ui/Icons'
 
+import { CHAPTERS } from './components/film/filmScript'
 import { GALLERY_MODELS } from './data/galleryModels'
-import { OBSERVATORY_ACTS, QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
+import { QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -221,12 +215,15 @@ export default function App() {
           </button>
           <button
             type="button"
-            className="theme-toggle"
+            className="theme-switch"
+            role="switch"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            aria-pressed={theme === 'dark'}
+            aria-label="Dark mode"
+            aria-checked={theme === 'dark'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            <SunIcon size={15} />
+            <MoonIcon size={15} />
           </button>
           <a
             href="https://github.com/kaushikharsh99/skemora"
@@ -295,11 +292,11 @@ export default function App() {
               {!cmdQuery.trim() && (
                 <>
                   <li className="cmdk-group-lbl">Chapters</li>
-                  {OBSERVATORY_ACTS.slice(1).map(act => (
-                    <li key={act.id}>
-                      <button type="button" className="cmdk-item" onClick={() => jumpHomeChapter(act.index)}>
-                        <strong>{act.num} · {act.shortLabel}</strong>
-                        <code>#ch={act.num}</code>
+                  {[...CHAPTERS.map(c => c.label), 'Explore models'].map((label, i) => (
+                    <li key={label}>
+                      <button type="button" className="cmdk-item" onClick={() => jumpHomeChapter(i + 1)}>
+                        <strong>{label}</strong>
+                        <code>#ch=0{i + 1}</code>
                       </button>
                     </li>
                   ))}
