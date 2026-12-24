@@ -1,90 +1,84 @@
-# Skemora Design System (Archival Paper & Moss)
+# Skemora Design System (Tungsten Optical Observatory)
 
-One universal visual guideline governing the poster-horizon landing page, dedicated **Theme Guide** (`?view=theme`), 2D SVG diagrams, inspector chrome, modals, loading skeletons, and live forward-pass walkthrough.
+One unified visual guideline governing the Deep Zoom homepage film (`FilmStory`), Model Gallery, Studio chrome, 2D SVG diagrams, WebGL2 3D Tensor Atlas, Live Explanation walkthrough, and Theme Guide (`?view=theme`).
 
-Every color token is anchored directly to the six botanical mineral tensor roles rendered in the WebGL2 3D Tensor Atlas ([atlas/core.ts](../frontend/src/visualization/diagram/atlas/core.ts)) and implemented once inside [theme.css](../frontend/src/styles/theme.css).
+Every color token originates from [tokens.ts](../frontend/src/styles/tokens.ts), is mirrored in CSS variables inside [theme.css](../frontend/src/styles/theme.css), and drives `ATLAS_COLORS` in [core.ts](../frontend/src/visualization/diagram/atlas/core.ts) as well as the homepage film palette in [filmPalette.ts](../frontend/src/components/film/filmPalette.ts).
 
 ---
 
 ## 1. Core Principles
 
-- **Archival Paper & Quiet Olive Dusk:** Warm cream drafting paper (`#f3f1e2`) in light mode and olive-graphite dusk (`#10140f`) in dark mode, with subtle dot-grid canvases and crisp 1px hairlines. Both modes share the exact same hero image (`/media/hero-field-light.webp`); dark mode applies a twilight CSS filter.
-- **Zero Gradients in Brand Marks & 2D Diagrams:** The 3-strata Skemora mark ([Icons.tsx](../frontend/src/shared/ui/Icons.tsx), [favicon.svg](../frontend/public/favicon.svg), `docs/media/logo-*.svg`) uses flat rising horizontal bars in single `currentColor`.
-- **Zero Unicode Emojis in Source:** Use monoline SVG icons from `frontend/src/shared/ui/Icons.tsx` (enforced by `scripts/check_repo_hygiene.py`).
-- **Editorial Typography:** `Bricolage Grotesque` (display), `IBM Plex Sans` (UI/body), and `IBM Plex Mono` (shapes/repo IDs/tabular numerals) with offline-safe system fallbacks.
-- **Reduced Motion First:** Transitions and shimmer animations collapse instantly under `prefers-reduced-motion: reduce`.
+- **Darkroom Graphite & Architectural Warm Paper:** Dark canvas surfaces use strictly neutral, low-chroma matte carbon graphite (`#0C0D10` shell, `#08090B` film stage). Warmth is reserved for display ink (`#F4EFE6`), incandescent tungsten accents (`#F2A93B`), and focal highlights. Light mode uses sunlit warm rag paper (`#F7F5F0`) with obsidian ink (`#14161A`).
+- **Zero Gradients in Brand Marks & 2D Diagrams:** The 3-bar Skemora mark ([Icons.tsx](../frontend/src/shared/ui/Icons.tsx), [favicon.svg](../frontend/public/favicon.svg), `docs/media/logo-*.svg`) uses three rising flat bars representing stored weights (Cobalt Blue), temporary activations (Optical Cyan), and the focal tungsten spark (Amber).
+- **Zero Unicode Emojis in Source:** All interface iconography uses monoline SVGs from `frontend/src/shared/ui/Icons.tsx` (enforced by `scripts/check_repo_hygiene.py`).
+- **Editorial Typography:** `Inter` (display/UI), `Instrument Serif` italic (closing cadence inside major headlines), and `IBM Plex Mono` (repo IDs, code, tensor shapes, and tabular numeric columns).
+- **Reduced Motion First:** Transitions collapse gracefully under `prefers-reduced-motion: reduce`, and theme fades skip view transitions when reduced motion is enabled.
 
 ---
 
-## 2. Primary UI Accent & Six Tensor Roles
+## 2. Surfaces, Inks & Primary Actions
 
-All **interactive chrome** (primary buttons, `Export 2D/3D`, `2D/3D` toggle, `Watch Live` play/scrubber/active step numbers, tabs, focus rings, and top-bar **Gallery** pill) uses **one single accent (`--ui-primary`)** — Forest Moss in light mode and Warm Cream in dark mode:
-
-| Token | Light Mode | Dark Mode | Usage |
+| Role Token | Light Mode (Warm Paper) | Dark Mode (Darkroom Graphite) | Usage |
 | --- | --- | --- | --- |
-| `--ui-primary` | `#2d4a1d` | `#d8dab9` | Primary buttons, active switches, active step badges, play CTA |
-| `--ui-primary-hover` | `#3a5c26` | `#e7e9cc` | Hover state for primary controls |
-| `--ui-primary-soft` | `#e4e8d4` | `rgba(186, 201, 140, 0.12)` | Selected step rows, active pills, subtle focus rings |
-| `--ui-primary-ink` | `#233b16` | `#cdd8a7` | Eyebrows, active tab text, step counters, monospace highlights |
-| `--ui-on-primary` | `#f5f3e2` | `#141b10` | Foreground ink on `--ui-primary` |
-
-Semantic color roles stay strictly reserved for **neural tensor roles & status badges** (1:1 with `ATLAS_COLORS` in `atlas/core.ts`):
-
-| Role | CSS Variable | Base Hex | Deep / Bevel | Light Tint | Dark Tint | Semantic Usage |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Weights (learned)** | `--tensor-weight` | `#3d6338` | `#264222` | `#e4ede1` | `rgba(61, 99, 56, 0.22)` | Projections, linear layers, LLM badges |
-| **Activations** | `--tensor-act` | `#3b8c7a` | `#1f5e50` | `#e0f0ec` | `rgba(59, 140, 122, 0.2)` | Per-token states, `SafeTensors Verified` pills |
-| **Norm / Softmax** | `--tensor-agg` | `#cf973c` | `#8f6118` | `#f6edd9` | `rgba(207, 151, 60, 0.2)` | RMSNorm, Softmax, MoE gates, `Partial Shards` notices |
-| **Vision input** | `--tensor-vision` | `#5c6a8e` | `#3b4766` | `#e5e9f2` | `rgba(92, 106, 142, 0.24)` | Patch embeddings, ViT blocks, Pure Vision chips |
-| **Projector** | `--tensor-adapter` | `#b36b58` | `#804435` | `#f4e6e2` | `rgba(179, 107, 88, 0.22)` | Cross-modal connectors, spatial mergers, VLM chips |
-| **Tokens / IO** | `--tensor-io` | `#939686` | `#636658` | `#f0efe7` | `rgba(147, 150, 134, 0.16)` | Token streams, neutral drafting chrome, config badges |
+| `--surface-0` | `#F7F5F0` | `#0C0D10` | Primary page canvas (`#08090B` for film stage backdrop) |
+| `--surface-1` | `#FFFFFF` | `#13161C` | Cards, panels, modals, glass surfaces |
+| `--surface-2` | `#EFECE5` | `#1B1F28` | Inset wells, toolbars, segmented tracks |
+| `--surface-3` | `#E5E0D6` | `#242936` | Elevated controls and active rows |
+| `--border-subtle` | `rgba(20, 22, 26, 0.11)` | `rgba(255, 255, 255, 0.09)` | Structural 1px hairlines |
+| `--border-strong` | `rgba(20, 22, 26, 0.22)` | `rgba(255, 255, 255, 0.18)` | Inputs, frames, outlines |
+| `--border-warm` | `rgba(180, 83, 9, 0.30)` | `rgba(242, 169, 59, 0.28)` | Active tungsten highlight border |
+| `--ink-display` | `#14161A` | `#F4EFE6` | Display headlines |
+| `--ink-primary` | `#14161A` | `#F0F2F5` | Headings and active UI text |
+| `--ink-secondary` | `#434A58` | `#D0D7E2` | Body prose |
+| `--ink-muted` | `#5E6574` | `#B0BCCC` | Metadata and telemetry |
+| `--accent-cta` / `--accent-cta-ink` | `#14161A` / `#FFFFFF` | `#F2A93B` / `#0C0D10` | Primary call-to-action controls |
+| `--accent-tungsten` | `#B45309` | `#F2A93B` | Focus rings, highlights, active film spark |
 
 ---
 
-## 3. Surfaces, Drafting Grids & Deep Field Chamber
+## 3. Unified Six-Role Semantic Tensor Taxonomy
 
-| Token | Light Mode (`STUDIO_BG`) | Dark Mode (Olive Dusk) | Usage |
-| --- | --- | --- | --- |
-| `--bg-app` | `#f3f1e2` | `#10140f` | Primary page canvas (dot-matrix drafting background) |
-| `--bg-surface` | `#fbfaf0` | `#151b13` | Specimen cards, inspector panels, hardware frames |
-| `--bg-surface-subtle` | `#e9e6d3` | `#222a1f` | Recessed tab bars, secondary surfaces, code backgrounds |
-| `--bg-chamber` | `#131c0e` | `#0c100b` | Full-bleed shadowed moss chamber |
-| `--border-subtle` | `rgba(27, 36, 21, 0.1)` | `rgba(241, 239, 220, 0.08)` | 1px structural hairline rules |
-| `--border-strong` | `rgba(27, 36, 21, 0.2)` | `rgba(241, 239, 220, 0.16)` | Inputs, outer viewport frames, tactile buttons |
+All 2D SVG blocks, 3D WebGL slabs, legend dots, badges, and walkthrough visuals share these six roles (defined in `TENSOR_ROLES` inside `tokens.ts`):
+
+| Role | Name | CSS Variable | Light Hex | Dark Hex | Semantic Usage |
+| --- | --- | --- | --- | --- | --- |
+| **Weights** | Cobalt Blue | `--tensor-weight` | `#1D5BD6` | `#5B9AFF` | Learned matrices (`W_E`, `W_Q`, `W_K`, `W_V`, `W_O`, MLP) |
+| **Activations** | Optical Cyan | `--tensor-act` | `#0B7285` | `#38D3E8` | Per-token states, residual streams, verified pills |
+| **Norm / Gate / Softmax** | Tungsten Amber | `--tensor-agg` | `#B45309` | `#F5A623` | `RMSNorm`, `QK-Norm`, `RoPE`, `SiLU`, causal masks |
+| **Vision** | Spectral Violet | `--tensor-vision` | `#6D28D9` | `#A78BFA` | Patch embeddings, ViT blocks, vision registers |
+| **Projector / Router** | Signal Coral | `--tensor-adapter` | `#BE123C` | `#FB7185` | Cross-modal projectors, MoE Top-K routers |
+| **Tokens / IO** | Titanium Silver | `--tensor-io` | `#475569` | `#B8C0CC` | Input prompt tokens, vocab IDs, neutral scaffolding |
 
 ---
 
-## 4. Rounded-Box Geometry & Elevation
+## 4. Radii, Elevation & Custom Scrollbars
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--radius-xs` | `6px` | Micro badges, `kbd`, mono chips |
-| `--radius-sm` | `10px` | Buttons, inputs, menu rows |
-| `--radius-md` | `14px` | Modals, nested blocks, specimen chips |
-| `--radius-lg` | `20px` | Feature panels, story cards, Theme Guide tiles |
-| `--radius-xl` | `28px` | Showcase viewport frames, Theme callout container |
-| `--radius-pill` | `9999px` | Segmented switchers, status pills, progress rails |
+| `--radius-xs` | `4px` | Micro badges, inline code tags |
+| `--radius-sm` | `6px` | Compact buttons, chips |
+| `--radius-md` | `8px` | Inputs, toolbar controls, nav pills |
+| `--radius-lg` | `12px` | Cards, panels, preview frames |
+| `--radius-xl` | `14px` | Large modals and showcase containers |
+| `--radius-pill` | `9999px` | Theme switch, pills |
+
+Scrollbars use theme-matched tokens (`--scroll-track`, `--scroll-thumb`, `--scroll-thumb-hover`) with `scrollbar-width: thin` so Dark Mode never displays native light scrollbars.
 
 ---
 
-## 5. Typography & Motion
+## 5. Homepage Film Palette (`frontend/src/components/film/filmPalette.ts`)
 
-- **Display (`--font-display`):** `Bricolage Grotesque`, weight `400–600`, tight `-0.025em` to `-0.03em` tracking.
-- **Body (`--font-sans`):** `IBM Plex Sans`, `14px–16px`, `line-height: 1.5–1.6`, constrained to `< 72ch`.
-- **Mono (`--font-mono`):** `IBM Plex Mono`, reserved for tensor shapes (`[1, 16, 5, 128]`), repo IDs, and CSS tokens with `font-variant-numeric: tabular-nums`.
-- **Motion:** Standard curve `--ease-snap: cubic-bezier(0.22, 1, 0.36, 1)`. No continuous pulse or scroll-linked parallax clutter.
+The scroll-driven `Qwen3-0.6B` film mirrors the same semantic roles against a seamless canvas backdrop (`--film-bg` in `film.css` must match `bg` in `filmPalette.ts`):
 
----
-
-## 6. Interactive Reference
-
-Open **`?view=theme`** inside Skemora to inspect every swatch live in both light and dark modes (wired directly to `ATLAS_COLORS`), copy CSS variables in one click, and verify UI primitives.
+- **Dark:** `bg: #08090B`, `blue: #5B9AFF`, `cyan: #38D3E8`, `amber: #F2A93B`, `card: #13161C`
+- **Light:** `bg: #F7F5F0`, `blue: #3F7DF0`, `cyan: #1AA3BC`, `amber: #A84A06` (`amberFill: #EE9A2B`), `card: #FFFFFF`
 
 ---
 
-## Top Bar, Theme Switch & Shared Type (`frontend/src/styles/shell.css`)
+## 6. Top Bar, Theme Switch & Shared Type (`frontend/src/styles/shell.css`)
 
-- `shell.css` loads last and holds the top bar layout, the light/dark switch and the gallery type sizes.
-- The switch is a `role="switch"` button named "Dark mode". Its look follows `data-theme` on the page, so it is correct before React starts. `switchTheme()` in `theme.ts` fades the whole page where the browser supports view transitions, and changes at once under reduced motion.
-- Anything drawn outside CSS (WebGL, canvas) must listen for the `themechange` event and repaint.
-- Use Inter for words and IBM Plex Mono only for code, model IDs and tensor values. Avoid text under 12.5px on the homepage and gallery. Set `tabular-nums` only where figures line up in columns: across prose it widens hyphens.
+- `shell.css` loads last and holds the top bar layout, the light/dark switch, and shared gallery type sizes.
+- The switch is a `role="switch"` button named "Dark mode". Its state tracks `data-theme` on `document.documentElement` before React mounts (`index.html`), and `switchTheme()` in `theme.ts` applies a short View Transition fade when supported and motion is allowed.
+- Non-CSS renderers (WebGL2 3D Atlas, `FilmStage`) listen for the `themechange` window event and repaint live.
+- Use `Inter` for prose and UI, `Instrument Serif` italic only for headline emphasis, and `IBM Plex Mono` for code, model IDs, and tensor shapes. Keep `tabular-nums` strictly on aligned numeric columns.
+- Visit **`?view=theme`** directly to inspect `ATLAS_COLORS` swatches and copy CSS variables live (no longer linked in the top navbar or homepage footer).

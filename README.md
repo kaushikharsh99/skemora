@@ -8,13 +8,13 @@
   <p>
     <a href="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml"><img src="https://github.com/kaushikharsh99/skemora/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-334155?style=flat" alt="Apache License 2.0"></a>
-    <a href="https://skemora.vercel.app/"><img src="https://img.shields.io/badge/Execution-100%25_Client--Side-0f766e?style=flat" alt="100% client-side execution"></a>
-    <a href="#verification-badges"><img src="https://img.shields.io/badge/Shapes-SafeTensors_Verified-334155?style=flat" alt="SafeTensors verified shapes"></a>
-    <a href="docs/DETAILED_SUBFAMILY_CHECKLIST.md"><img src="https://img.shields.io/badge/Coverage-18_Families_%C2%B7_268_Subfamilies-334155?style=flat" alt="18 families and 268 subfamilies"></a>
+    <a href="https://skemora.vercel.app/"><img src="https://img.shields.io/badge/Execution-100%25_Client--Side-0B7285?style=flat" alt="100% client-side execution"></a>
+    <a href="#verification-badges"><img src="https://img.shields.io/badge/Shapes-SafeTensors_Verified-1D5BD6?style=flat" alt="SafeTensors verified shapes"></a>
+    <a href="docs/DETAILED_SUBFAMILY_CHECKLIST.md"><img src="https://img.shields.io/badge/Coverage-18_Families_%C2%B7_268_Subfamilies-B45309?style=flat" alt="18 families and 268 subfamilies"></a>
   </p>
   <p>
     <a href="https://skemora.vercel.app/"><strong>Open Skemora</strong></a> ·
-    <a href="docs/media/demo.mp4">Watch Demo Video</a> ·
+    <a href="docs/media/demo.mp4">Watch Legacy Demo Video</a> ·
     <a href="#run-locally">Run Locally</a> ·
     <a href="#documentation">Documentation</a> ·
     <a href="CONTRIBUTING.md">Contributing</a>
@@ -56,6 +56,21 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
 
 <table>
   <tr>
+    <th colspan="2" align="center">Interactive Deep Zoom Homepage (Real Qwen3-0.6B Weights)</th>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="docs/media/showcase-home.jpg">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-home-dark.jpg">
+          <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-home.jpg">
+          <img alt="Skemora homepage showing the standing 3D Qwen3-0.6B Deep Zoom film in Tungsten Optical Observatory theme" src="docs/media/showcase-home.jpg" width="100%">
+        </picture>
+      </a>
+      <sub><em>Scroll-driven homepage zooming into real <code>Qwen3-0.6B</code> weights, down to individual BF16 bits, before launching into the full studio.</em></sub>
+    </td>
+  </tr>
+  <tr>
     <th width="50%" align="center">2D Architecture Diagram (Qwen3 0.6B)</th>
     <th width="50%" align="center">3D Tensor Atlas (Qwen3 0.6B)</th>
   </tr>
@@ -85,10 +100,10 @@ Everything runs directly in your browser. Start from a public Hugging Face repo 
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/media/showcase-tour-dark.jpg">
           <source media="(prefers-color-scheme: light)" srcset="docs/media/showcase-tour.jpg">
-          <img alt="Live Explanation walkthrough for Qwen3 0.6B Step 9 showing causal mask and softmax in 3D" src="docs/media/showcase-tour.jpg" width="100%">
+          <img alt="Live Explanation walkthrough for Qwen3 0.6B showing step-by-step attention and causal masking in 3D" src="docs/media/showcase-tour.jpg" width="100%">
         </picture>
       </a>
-      <sub><em>Live Explanation Walkthrough (Qwen3 0.6B · Step 9: Causal Mask + Softmax) — <a href="docs/media/demo.mp4">Watch Demo Video</a></em></sub>
+      <sub><em>Live Explanation Walkthrough (Qwen3 0.6B · Step 9) — <a href="docs/media/demo.mp4">Watch Legacy Demo Video</a></em></sub>
     </td>
   </tr>
 </table>
