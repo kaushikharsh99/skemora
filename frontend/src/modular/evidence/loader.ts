@@ -77,8 +77,9 @@ function isSafeRangeResponse(res: Response, maxBytes: number): boolean {
   if (contentRange) return true
   const rawLen = res.headers?.get?.('Content-Length') || res.headers?.get?.('content-length')
   if (rawLen === null || rawLen === undefined || rawLen === '') {
-    // Allow mock test Response instances without headers ONLY if Content-Length wasn't stripped on huge files
-    // Wait: real browsers always expose Content-Length or Content-Range on 200; jsdom unit mocks omit headers.
+    // Callers read streams only up to the header and cancel the rest, so an unknown length is safe there.
+    // Without a stream the whole body would be buffered: allow that for test doubles, never for Hugging Face.
+    if (typeof res.body?.getReader === 'function') return true
     return typeof window === 'undefined' || !res.url?.startsWith('https://huggingface.co')
   }
   const num = Number(rawLen)

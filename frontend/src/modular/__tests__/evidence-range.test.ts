@@ -35,6 +35,12 @@ function countedBody(prefix: Uint8Array, totalBytes: number) {
   return { stream, stats }
 }
 
+/** `Response.url` is empty when built by hand; a browser reports the Hugging Face URL here. */
+function fromHuggingFace(res: Response): Response {
+  Object.defineProperty(res, 'url', { value: 'https://huggingface.co/test/repo/resolve/main/model.safetensors' })
+  return res
+}
+
 /** Serves `config.json` and answers every `model.safetensors` request with `respond(range)`. */
 function repoFetch(respond: (range: string) => Response, ranges: string[] = []): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -77,15 +83,29 @@ describe('bounded SafeTensors header reads', () => {
     expect(stats.sent).toBeLessThanOrEqual(prefix.byteLength + CHUNK)
   })
 
-  it('caps a probe response whose length is unknown', async () => {
+  it('caps a Hugging Face probe response whose length is unknown', async () => {
     const { stream, stats } = countedBody(safetensorsPrefix(), CHECKPOINT_BYTES)
     const fetchFn = repoFetch(range =>
-      range === 'bytes=0-7' ? new Response(stream, { status: 200 }) : new Response(null, { status: 500 })
+      range === 'bytes=0-7' ? fromHuggingFace(new Response(stream, { status: 200 })) : new Response(null, { status: 500 })
     )
     const evidence = await loadModelEvidence('test/unknown-length', { fetchFn })
     expect(evidence.tensorMeta[KEY].shape).toEqual([4, 4])
     expect(stats.cancelled).toBe(true)
     expect(stats.sent).toBeLessThanOrEqual(safetensorsPrefix().byteLength + CHUNK)
+  })
+
+  it('caps a Hugging Face header response whose length is unknown', async () => {
+    const prefix = safetensorsPrefix()
+    const { stream, stats } = countedBody(prefix, CHECKPOINT_BYTES)
+    const fetchFn = repoFetch(range =>
+      range === 'bytes=0-7'
+        ? new Response(prefix.slice(0, 8), { status: 206 })
+        : fromHuggingFace(new Response(stream, { status: 200 }))
+    )
+    const evidence = await loadModelEvidence('test/unknown-length-header', { fetchFn })
+    expect(evidence.tensorMeta[KEY].shape).toEqual([4, 4])
+    expect(stats.cancelled).toBe(true)
+    expect(stats.sent).toBeLessThanOrEqual(prefix.byteLength + CHUNK)
   })
 
   it('cancels the body of an error response', async () => {
