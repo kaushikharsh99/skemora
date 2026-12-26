@@ -1,6 +1,6 @@
-# Core Architecture (`ModelEvidence`, Verification & Backend Parity)
+# Core Architecture (`ModelEvidence`, Verification & Rendering Pipeline)
 
-This document describes the core pipeline that converts a Hugging Face repository ID, `config.json`, or local `.safetensors` checkpoint into dual-source `ModelEvidence`, a unified `BlockGraphIR`, verified `ArchSpec`, and consistent frontend/backend outputs.
+This document describes the core client-side pipeline that converts a Hugging Face repository ID, `config.json`, or local `.safetensors` checkpoint into dual-source `ModelEvidence`, a unified `BlockGraphIR`, verified `ArchSpec`, and consistent 2D/3D/walkthrough outputs.
 
 For the modular layer-by-layer directory tree (`frontend/src/modular/`), see [ARCHITECTURE_MIGRATION.md](ARCHITECTURE_MIGRATION.md).
 
@@ -29,10 +29,6 @@ User Input (HF URL, org/repo, or local .safetensors files)
   |      |-- 268 lazy Subfamilies (modular/subfamilies/*) + 9 sparse Showcases (modular/custom/*)
   |      |-- BlockGraphIR (modular/graph/*) -> 5 2D Layout Solvers (modular/solvers/*)
   |      +-- DataProbe + Motion Primitives (modular/choreography/*) -> 3D Atlas & Walkthrough
-  |
-  +--> backend/app/ (optional FastAPI parity server)
-         |-- app/engine/spec.py, domains.py, render/
-         +-- app/graph/{tensors,mapping,topology,graph,export}.py
 ```
 
 For indexed SafeTensors checkpoints, verification requires a valid shape for every weight in its declared shard. If a header omits an indexed weight, the inventory note names the first unresolved weight and shard. Known shapes still contribute to the partial parameter count, even when every shard has been inspected.
@@ -58,7 +54,7 @@ Each local import keeps its own model ID for the session. If a filename would re
 
 ---
 
-## 3. Config Normalization (`engine/spec.ts` / `backend/app/engine/spec.py`)
+## 3. Config Normalization (`frontend/src/engine/spec.ts`)
 
 ### Modality Detection Order (`parseConfig`)
 1. **Dual-Encoder Check:** `CLIPModel`, `SiglipModel`, `Siglip2Model` (without `ForConditionalGeneration` / `Chat`) classify as Pure Vision (`modality = 'vision'`) showing the Vision Encoder.
@@ -70,7 +66,7 @@ Each local import keeps its own model ID for the session. If a filename would re
 6. **Structural Auto-Discovery & 268-Subfamily Domain Pipeline:** Diffusers (`model_index.json`), Audio (`whisper`, `wav2vec2`, codecs), State-Space (`mamba`, `mamba2`, `rwkv`), `timm` CNNs, Graph/Tabular/Robotics/Science models, and local `.safetensors` files route through `modular/evidence/domainClassifier.ts`, `graph/discovery.ts`, and `engine/structural/structuralGraph.ts` across the 18 domain families / 268 subfamilies without fabricating weights.
 
 ### Modular Family Plugins & Unified `BlockGraphIR`
-- **Family Registry (`frontend/src/engine/families/*`):** Declarative family plugins (`qwen.ts`, `gemma.ts`, `olmoSmol.ts`, `classicAndParallel.ts`, `encoders.ts`, `t5AndSeq2Seq.ts`, `visionVlm.ts`, `deepseek.ts`, `llama4AndMllama.ts`, `mistralAndMixtral.ts`, `glmAndKimi.ts`, `ssmAndHybrid.ts`) register text/vision/projector overrides and SafeTensors regex rules via `registerArchFamily`. Shared trait lists live in `traits.json` and are verified 1:1 against Python in `backend/tests/test_family_traits_sync.py`.
+- **Family Registry (`frontend/src/engine/families/*`):** Declarative family plugins (`qwen.ts`, `gemma.ts`, `olmoSmol.ts`, `classicAndParallel.ts`, `encoders.ts`, `t5AndSeq2Seq.ts`, `visionVlm.ts`, `deepseek.ts`, `llama4AndMllama.ts`, `mistralAndMixtral.ts`, `glmAndKimi.ts`, `ssmAndHybrid.ts`) register text/vision/projector overrides and SafeTensors regex rules via `registerArchFamily`. Shared trait lists live in `traits.json`.
 - **Unified `BlockGraphIR` (`frontend/src/modular/graph/`):** Replaces the retired `ArchitectureIR` with one canonical graph representation shared by the 5 2D Layout Solvers, the 3D WebGL2 Tensor Atlas, and the `DataProbe` / `choreography/` walkthrough compiler.
 
 ### Key Parameter & Architecture Derivations
@@ -89,31 +85,17 @@ Each local import keeps its own model ID for the session. If a filename would re
 
 ## 4. SafeTensors Verification & Tensor Mapping (`graph/`)
 
-- **`frontend/src/graph/mapping.ts` / `backend/app/graph/mapping.py` (`annotate` / `map_tensor_full`):**
+- **`frontend/src/graph/mapping.ts` (`annotate`):**
   - Classifies quantization scale tensors (`weight_scale_inv`) into `'quant_scale'` (excluded from parameter summation so FP8 scale matrices never double-count weights).
   - Matches Vision tower, Projector, Cross-Attention, Standard/Fused Attention, MLA, MLP/SwiGLU, and Sparse/Mixtral/Stacked-3D MoE experts.
   - Unrecognized tensors retain their exact shard and shape in category `'unknown'`.
-- **`verifySpecAgainstTensors` (`spec.ts` / `spec.py`):**
+- **`verifySpecAgainstTensors` (`frontend/src/engine/spec.ts`):**
   - Reconciles tied `lm_head`, shard `dtype`, `q_norm` presence and per-head vs. full-hidden shape, `o_proj` bias, Vision `conv2d`/`conv3d` patch kernel shape and input channels, CLS token presence, and fused QKV.
   - Sets `spec.verification.status` (`'verified' | 'partial' | 'mismatch' | 'unverified'`).
 
 ---
 
-## 5. Optional FastAPI Parity Backend (`backend/app/`)
-
-Optional local API (`PYTHONPATH=backend uvicorn app.main:app --port 8000` or `./start.sh`) with TTL caching (`CACHE_TTL`) and per-IP rate limiting (`RATE_LIMIT_PER_MIN`):
-
-- `GET /api/v1/health`
-- `GET /api/v1/models/search`
-- `GET /api/v1/models/architecture` — `ArchSpec` JSON matching frontend `spec.ts`
-- `GET /api/v1/models/diagram` & `GET /api/v1/models/download` — SVG & CairoSVG PNG exports
-- `GET /api/v1/models/graph`, `/tensors`, `/graph/download` — canonical graph & verified tensor inventory
-
-Every shared fixture in `backend/tests/fixtures/*.json` is expected to maintain matching `modality`, layer counts, `active_params`, projector kinds, and tensor counts between Vitest and Pytest.
-
----
-
-## 6. Tracked Future Roadmap
+## 5. Tracked Future Roadmap
 
 1. **Interactive Architecture Sandbox:** Edit loaded architectures hypothetically (layers, hidden size, attention kind, MoE, norm mode, RoPE) with live shape and parameter recalculation badged as estimates.
 2. **Hardware & Inference Memory Explorer:** Analytical decomposition of weight memory, KV-cache growth over context length/batch size, activation memory, quantization precision, and GPU/TP fit.

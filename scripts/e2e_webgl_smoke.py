@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FIXTURES = ROOT / "backend" / "tests" / "fixtures"
+FIXTURES = ROOT / "tests" / "fixtures"
 
 def _make_st_header(entries: dict[str, tuple[str, list[int]]]) -> bytes:
     raw = {k: {"dtype": dt, "shape": sh, "data_offsets": [0, 64]} for k, (dt, sh) in entries.items()}
@@ -85,6 +85,7 @@ def _build_st_payloads(fixtures: dict[str, dict]) -> dict[str, tuple[dict, bytes
     return payloads
 
 MODEL_FIXTURES = {
+    "allenai/Olmo-3-7B-Instruct": FIXTURES / "olmo3_7b.json",
     "HuggingFaceTB/SmolLM3-3B": FIXTURES / "smollm3_3b.json",
     "Qwen/Qwen3-0.6B": FIXTURES / "qwen3_06b.json",
     "google/vit-base-patch16-224": FIXTURES / "vit_base.json",
@@ -575,7 +576,14 @@ def main() -> int:
 
             # 6. Mobile & tablet responsive layout invariants (Issue #102)
             page.set_viewport_size({"width": 390, "height": 844})
-            page.wait_for_timeout(300)
+            page.wait_for_function(
+                """() => {
+                  const panel = document.querySelector('.contextual-inspector-panel');
+                  return Boolean(panel && panel.getBoundingClientRect().top >= window.innerHeight - 4);
+                }""",
+                polling=100,
+                timeout=5000,
+            )
             mob = page.evaluate("""() => {
               const stage = document.querySelector('.interactive-stage')?.getBoundingClientRect();
               const bar = document.querySelector('.diagram-workspace-toolbar')?.getBoundingClientRect();

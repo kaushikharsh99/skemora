@@ -1,6 +1,7 @@
 Skemora
-Portions of backend/app/engine/ (spec.py, fetch.py, gguf.py, render/) reuse and modify
-llmviz by Hesham Haroon (https://github.com/h9-tec/llmviz), licensed under the Apache License 2.0 (see LICENSE).
-Modifications include package renaming (app.engine), Skemora branding/scope identifiers,
-and extended vision, VLM, and SafeTensors parity support.
+Portions of frontend/src/engine/ (and the historical backend/app/engine/, retired after commit 4fac45f)
+reuse, port, and modify llmviz by Hesham Haroon (https://github.com/h9-tec/llmviz), licensed under
+the Apache License 2.0 (see LICENSE).
+Modifications include TypeScript porting, Skemora branding/scope identifiers,
+and extended vision, VLM, and SafeTensors verification support.
 Skemora is not affiliated with or an official website of the upstream project.

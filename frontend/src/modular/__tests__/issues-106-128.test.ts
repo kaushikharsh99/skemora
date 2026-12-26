@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import llama3Fixture from '../../../../backend/tests/fixtures/llama3_8b.json'
-import mllamaFixture from '../../../../backend/tests/fixtures/llama3_2_11b_vision.json'
+import llama3Fixture from '../../../../tests/fixtures/llama3_8b.json'
+import mllamaFixture from '../../../../tests/fixtures/llama3_2_11b_vision.json'
 import { parseConfig, verifySpecAgainstTensors } from '../../engine/spec'
 import { clearLocalCheckpoints, registerLocalCheckpointFiles } from '../../engine/structural/localCheckpoint'
 import { clearEvidenceCache, loadModelEvidence, probeLayerShardIntoEvidence } from '../evidence/loader'

@@ -1,6 +1,6 @@
 # Supported Architectures & Extension Matrix
 
-This file is the canonical inventory of what **Skemora** supports across TypeScript config parsing, SafeTensors weight mapping, 2D semantic diagrams, 3D Tensor Atlas, and FastAPI backend parity—along with known gaps and a checklist for adding or requesting new architectures. For the prioritized **Top 100 Hugging Face models support checklist**, see [MODEL_SUPPORT_CHECKLIST.md](MODEL_SUPPORT_CHECKLIST.md).
+This file is the canonical inventory of what **Skemora** supports across TypeScript config parsing, SafeTensors weight mapping, 2D semantic diagrams, and the 3D Tensor Atlas—along with known gaps and a checklist for adding or requesting new architectures. For the prioritized **Top 100 Hugging Face models support checklist**, see [MODEL_SUPPORT_CHECKLIST.md](MODEL_SUPPORT_CHECKLIST.md).
 
 > **Maintenance Rule:** Whenever a PR adds a `model_type`, projector, attention variant, topology rule, or SafeTensors mapping regex, update this matrix in the same PR.
 
@@ -108,7 +108,7 @@ Rather than duplicating 2D/3D renderers per Hugging Face repository, Skemora com
 
 1. **Level 0 — 24 Primitives & 14 Vertical `BlockPlugin`s (`modular/primitives/`, `modular/blocks/`):** Reusable neural mechanisms owning detection, Preset 1/2/3 nodes, choreography, and lazy `atlas3d.ts` bindings.
 2. **Level 1 — 10 Archetypes & 5 Layout Solvers (`modular/archetypes/`, `modular/solvers/`):** Macro topology skeletons (`decoder_llm`, `hybrid_ssm`, `encoder_only`, `encoder_decoder`, `vlm_dual_tower`, `vision_backbone`, `diffusion_dit`, `diffusion_unet`, `audio_cascade`, `composable_domain`) rendered by `spine`, `cycle`, `dual_column`, `multi_branch`, and `hourglass` solvers.
-3. **Level 2 — 268 Lazy Subfamilies (`modular/subfamilies/<domain>/subfamilies.ts`):** Declarative recipes tested end-to-end by `all-268-subfamilies.test.ts` and `scripts/test_detailed_subfamilies.py --all`.
+3. **Level 2 — 268 Lazy Subfamilies (`modular/subfamilies/<domain>/subfamilies.ts`):** Declarative recipes tested end-to-end by `all-268-subfamilies.test.ts`.
 4. **Level 3 — 9 Sparse Flagship Showcases (`modular/custom/showcases/`):** High-signal editorial polish and non-weight mechanics (`deepseek-v3`, `qwen2-5-1-5b`, `qwen2-5-vl-7b`, `qwen3-30b-a3b`, `gemma-3-4b-it`, `smollm2-1-7b`, `flux-1-dev`, `sdxl-base-1-0`, `chattts`).
 
 Remaining explicit scope boundaries:
@@ -117,7 +117,6 @@ Remaining explicit scope boundaries:
 2. **Router Auxiliary Biases & Custom Offsets:** Tensors like `mlp.gate.e_score_correction_bias` (MiniCPM5) or `self_attn.softmax_offset` map to `unknown` (`<0.2%` of weights; they do not distort main parameter verification).
 3. **Specialized Sparse Sublayers on DeepSeek/Qwen4:** Qwen 4 maps indexer, hyper-connection, n-gram, and multi-token prediction weights by name; sparse attention token selection is visualized by configured budget rather than live inference weights.
 4. **Proprietary Binary Formats & Gated Repos:** Closed formats (`CoreML`, `CTranslate2`, `ultralytics`) without HF configs/SafeTensors, custom `auto_map` repos, or gated repos without access surface explicit unavailability states rather than guessing shapes.
-5. **Trait Parity:** `frontend/src/engine/families/traits.json` is enforced 1:1 against `backend/app/engine/spec.py` and `topology.py` by `backend/tests/test_family_traits_sync.py`.
 
 ---
 
@@ -131,7 +130,7 @@ Use the **Request for a Subfamily** template and include:
 
 ### Implementing an Architecture
 See step-by-step recipes in [ADDING_ARCHITECTURES.md](ADDING_ARCHITECTURES.md) and [ADDING_CURATED_MODELS.md](ADDING_CURATED_MODELS.md):
-1. **Family alias / parser rules:** Add a declarative plugin under `frontend/src/engine/families/` (`registerArchFamily`, including `tensorRules`), update `traits.json`, and mirror in `backend/app/engine/spec.py` and `backend/app/graph/mapping.py`.
+1. **Family alias / parser rules:** Add a declarative plugin under `frontend/src/engine/families/` (`registerArchFamily`, including `tensorRules`) and update `traits.json`.
 2. **Subfamily or composition:** Add a recipe under `frontend/src/modular/subfamilies/<domain>/subfamilies.ts` or compose via `defineArchitecture()` under `frontend/src/modular/grammar/`.
 3. **New mechanism:** Add a self-contained vertical folder under `frontend/src/modular/blocks/<name>/` (`detect`, `build2d`, `choreography`, `atlas3d`, `index`).
-4. **Fixtures & verification:** Add a stripped config fixture under `backend/tests/fixtures/` (and/or `atlas/__fixtures__/`), add Vitest + Pytest parity tests, run `npm run check:all`, and update this matrix.
+4. **Fixtures & verification:** Add a stripped config fixture under `tests/fixtures/` (and/or `atlas/__fixtures__/`), add Vitest tests, run `npm run check:all`, and update this matrix.

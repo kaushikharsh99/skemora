@@ -17,11 +17,10 @@ Use when an architecture reuses existing neural mechanisms (`attention`, `mla`, 
 
 ```bash
 ./frontend/node_modules/.bin/vite-node scripts/build_subfamily_index.ts
-python3 scripts/test_detailed_subfamilies.py --all
 npm --prefix frontend test
 ```
 
-The generated files `frontend/src/modular/subfamilies/index.generated.ts` and `backend/app/engine/subfamilies.generated.json` also refresh automatically during `npm run dev` and `npm run build` (`predev` / `prebuild` hooks).
+The generated file `frontend/src/modular/subfamilies/index.generated.ts` also refreshes automatically during `npm run dev` and `npm run build` (`predev` / `prebuild` hooks).
 
 ---
 
@@ -90,4 +89,4 @@ Finally, run the full repository verification gate before opening a pull request
 npm run check:all
 ```
 
-(`npm run check:all` runs `bash scripts/pre_pr_check.sh --all`, including `scripts/test_detailed_subfamilies.py --all` and the Chromium WebGL2 smoke test.)
+(`npm run check:all` runs `bash scripts/pre_pr_check.sh --all`, including the 268-subfamily Vitest gate and the Chromium WebGL2 smoke test.)

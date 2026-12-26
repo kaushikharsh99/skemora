@@ -1023,8 +1023,8 @@ describe('unified interactive diagram viewer test', () => {
   })
 })
 
-describe('UI hygiene: zero Unicode emojis across frontend and backend sources', () => {
-  it('contains no disallowed Unicode emojis, pictographs, or dingbats in frontend/src or backend/app', async () => {
+describe('UI hygiene: zero Unicode emojis across frontend sources', () => {
+  it('contains no disallowed Unicode emojis, pictographs, or dingbats in frontend/src', async () => {
     const { readdirSync, readFileSync, statSync } = await loadNodeMod('node:fs')
     const { resolve, join } = await loadNodeMod('node:path')
     const collectSourceFiles = (dir: string, out: string[] = []): string[] => {
@@ -1041,8 +1041,7 @@ describe('UI hygiene: zero Unicode emojis across frontend and backend sources', 
     }
 
     const frontendSrc = resolve(process.cwd(), 'src')
-    const backendApp = resolve(process.cwd(), '..', 'backend', 'app')
-    const files = [...collectSourceFiles(frontendSrc), ...collectSourceFiles(backendApp)]
+    const files = collectSourceFiles(frontendSrc)
     expect(files.length).toBeGreaterThan(20)
 
     const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u24C2-\u24FF\u25C8]/u

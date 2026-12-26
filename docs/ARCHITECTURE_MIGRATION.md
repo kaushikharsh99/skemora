@@ -77,7 +77,7 @@ frontend/src/modular/
 
 ## 3. Automated Generators & CI Test Gates
 
-- `scripts/build_subfamily_index.ts` (via `predev` / `prebuild`): generates `frontend/src/modular/subfamilies/index.generated.ts` and syncs `backend/app/engine/subfamilies.generated.json`.
+- `scripts/build_subfamily_index.ts` (via `predev` / `prebuild`): generates `frontend/src/modular/subfamilies/index.generated.ts`.
 - `scripts/build_catalog_index.ts` (via `predev` / `prebuild`): generates `frontend/src/modular/custom/index.generated.ts`.
 - `frontend/src/modular/__tests__/` (11 dedicated Vitest suites):
   - `evidence-and-scene.test.ts` — dual-source fusion, HTTP Range safety, zero duplicate fetches
