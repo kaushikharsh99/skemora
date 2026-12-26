@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { MotionConfig } from 'framer-motion'
+import { Analytics } from '@vercel/analytics/react'
 import { useTheme } from './theme'
 import DiagramView from './visualization/diagram/DiagramView'
 import HomePage from './components/HomePage'
@@ -365,6 +366,7 @@ export default function App() {
         </div>
       )}
     </div>
+    <Analytics />
     </MotionConfig>
   )
 }
