@@ -1076,7 +1076,7 @@ def _parse_text_spec(
         inter_keys = (*inter_keys, "hidden_dim")
     raw_inter = _get(cfg, *inter_keys)
     if raw_inter is None and is_pure_ssm and isinstance(cfg.get("expand"), (int, float)) and cfg["expand"] > 0:
-        raw_inter = int(round(hidden * cfg["expand"]))
+        raw_inter = round(hidden * cfg["expand"])
     inter = raw_inter if raw_inter is not None else 0
     missing_dims: list[str] = []
     if not is_pure_ssm and raw_heads is None:
