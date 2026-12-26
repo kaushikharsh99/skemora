@@ -8,6 +8,7 @@ import { getLocalCheckpoint } from '../../engine/structural/localCheckpoint'
 import { buildRepoDiscoveryPlan } from '../../graph/discovery'
 import { annotate } from '../../graph/mapping'
 import { computeTensorBytes } from '../../engine/quantization/dtypes'
+import { MAX_HEADER_BYTES, MAX_UNRANGED_PROBE_BYTES } from '../../formats/common/binaryReader'
 import type { InventoryResult } from '../../graph/tensors'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
 import { preloadShowcaseForRepo } from '../custom/registry'
@@ -15,7 +16,7 @@ import { preloadSubfamiliesForEvidence } from '../subfamilies/registry'
 import { computeShapeAlgebra, parseBlockSchedule } from './topology'
 import type { BlockScheduleIR, ModelEvidence, SafeTensorsSourceKind, TensorShapeMeta } from './types'
 
-const HEADER_LIMIT_BYTES = 16 * 1024 * 1024
+const HEADER_LIMIT_BYTES = MAX_HEADER_BYTES
 
 const SKIP_MODEL_INDEX_KEYS = new Set([
   '_class_name',
@@ -138,7 +139,7 @@ async function fetchShardHeaderMeta(
     await cancelBody(headRes)
     throw new EvidenceHttpError(`HTTP ${headRes.status} probing '${url}'`, headRes.status)
   }
-  if (!isSafeRangeResponse(headRes, 8 + HEADER_LIMIT_BYTES)) {
+  if (!isSafeRangeResponse(headRes, MAX_UNRANGED_PROBE_BYTES)) {
     await cancelBody(headRes)
     throw new Error(`Unsafe unranged HTTP 200 stream refused for ${url}`)
   }

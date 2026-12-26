@@ -216,7 +216,7 @@ export default function SkemoraObservatory({
         <div className="obs-drop-veil" role="status">
           <div className="obs-drop-card">
             <UploadIcon size={24} />
-            <strong>Drop `.safetensors` (+ optional `config.json`)</strong>
+            <strong>Drop `.safetensors`, `.gguf`, `.onnx`, `.pt` (+ optional `config.json`)</strong>
             <span>Reads only the 8-byte header prefix locally. Zero upload.</span>
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function SkemoraObservatory({
       <input
         ref={localFileRef}
         type="file"
-        accept=".safetensors,.json"
+        accept=".safetensors,.gguf,.onnx,.pt,.pth,.bin,.tflite,.mlmodel,.metadata,.json"
         multiple
         hidden
         onChange={e => {

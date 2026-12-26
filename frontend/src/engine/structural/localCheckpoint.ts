@@ -11,8 +11,9 @@ import type { MetadataCoverage, TensorInfo } from '../../graph/types'
 import type { InventoryResult } from '../../graph/tensors'
 import { annotate } from '../../graph/mapping'
 import { computeTensorBytes, getScalarByteWidth } from '../quantization/dtypes'
+import { MAX_HEADER_BYTES, detectDiffusersSingleFileCheckpoint, resolveFormatReaderForFiles, type FormatGraphIR } from '../../formats'
 
-export const MAX_HEADER_BYTES = 100 * 1024 * 1024 // 100 MB spec safety cap
+export { MAX_HEADER_BYTES }
 
 export interface LocalSafeTensorsPreview {
   fileName: string
@@ -32,6 +33,9 @@ export interface LocalCheckpointBundle {
   modelIndex: Record<string, unknown> | null
   inventory: InventoryResult
   unverifiedMetadata: Record<string, string>
+  format?: string
+  graphIr?: FormatGraphIR
+  warnings?: string[]
 }
 
 const LOCAL_BUNDLES = new Map<string, LocalCheckpointBundle>()
@@ -206,7 +210,24 @@ export async function previewSafeTensorsHeaderFromFiles(files: FileList | File[]
   const list = Array.from(files)
   const sf = list.find(f => f.name.toLowerCase().endsWith('.safetensors'))
   if (!sf) {
-    throw new Error('Drop at least one .safetensors file to inspect its header slice.')
+    const reader = await resolveFormatReaderForFiles(list)
+    if (!reader) {
+      throw new Error('Drop at least one .safetensors, .gguf, .onnx, .pt, .pth, .bin, .tflite, .mlmodel, or .metadata file to inspect its header.')
+    }
+    const res = await reader.readFiles(list)
+    const entries = Object.entries(res.tensorMeta)
+    const dtypeSet = new Set<string>()
+    for (const [, meta] of entries) if (meta.dtype) dtypeSet.add(meta.dtype)
+    const primary = list.find(f => reader.canReadFile(f.name)) ?? list[0]
+    return {
+      fileName: primary.name,
+      headerBytes: Math.min(primary.size, MAX_HEADER_BYTES),
+      fileBytes: primary.size,
+      tensorCount: entries.length,
+      dtypes: Array.from(dtypeSet).sort(),
+      topKeys: entries.slice(0, 5).map(([name, meta]) => ({ name, dtype: meta.dtype, shape: meta.shape })),
+      unverifiedMetadata: res.unverifiedMetadata,
+    }
   }
   const { header, headerBytes, unverifiedMetadata } = await parseSafeTensorsHeaderStrict(sf)
   const tensors = buildLocalTensors(header, sf.name)
@@ -231,7 +252,82 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
   const list = Array.from(files)
   const stFiles = list.filter(f => f.name.toLowerCase().endsWith('.safetensors'))
   if (stFiles.length === 0) {
-    throw new Error('Please select at least one .safetensors checkpoint file (optionally alongside config.json).')
+    const reader = await resolveFormatReaderForFiles(list)
+    if (!reader) {
+      throw new Error('Please select at least one supported checkpoint file (.safetensors, .gguf, .onnx, .pt, .pth, .bin, .tflite, .mlmodel, or .metadata).')
+    }
+    const parsed = await reader.readFiles(list)
+    let rawConfig = parsed.rawConfig
+    for (const jf of list) {
+      if (jf.name.toLowerCase() === 'config.json') {
+        rawConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
+      }
+    }
+    const allTensors: TensorInfo[] = Object.entries(parsed.tensorMeta)
+      .map(([name, meta]) => {
+        const shape = Array.isArray(meta.shape) ? meta.shape : null
+        const numel = shape && shape.every(d => Number.isSafeInteger(d) && d >= 0) ? shape.reduce((a, b) => a * b, 1) : null
+        const dtype = meta.dtype ?? null
+        const bytes = parsed.tensorBytes?.[name] !== undefined
+          ? parsed.tensorBytes[name]!
+          : numel !== null && dtype
+            ? computeTensorBytes(dtype, numel)
+            : null
+        return {
+          name,
+          shape,
+          dtype,
+          numel,
+          bytes,
+          shard: parsed.weightMap[name] ?? list[0].name,
+          layer: null,
+          module: 'unknown',
+          category: 'unknown',
+          expert: null,
+          is_verified_shape: shape !== null && shape.every(d => Number.isSafeInteger(d) && d >= 0),
+        } satisfies TensorInfo
+      })
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    annotate(allTensors)
+    const primaryFile = list.find(f => reader.canReadFile(f.name)) ?? list[0]
+    const slug = primaryFile.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '-')
+    const baseId = `local/${slug || 'checkpoint'}`
+    let modelId = baseId
+    for (let suffix = 2; LOCAL_BUNDLES.has(modelId); suffix++) modelId = `${baseId}-${suffix}`
+    const missingShards = parsed.missingShards ?? []
+    const isPartial = missingShards.length > 0
+    const coverage: MetadataCoverage = {
+      totalNamedTensors: allTensors.length,
+      tensorsWithVerifiedShapes: allTensors.filter(t => t.is_verified_shape).length,
+      tensorsWithoutShapeMetadata: allTensors.filter(t => !t.is_verified_shape).length,
+      shardsInspected: Math.max(1, list.filter(f => reader.canReadFile(f.name)).length),
+      shardsNotInspected: missingShards.length,
+      expectedShards: parsed.expectedShards ?? Math.max(1, list.filter(f => reader.canReadFile(f.name)).length),
+      ...(missingShards.length > 0 ? { missingShards } : {}),
+      confidence: isPartial ? 'partial' : allTensors.length > 0 ? 'verified' : 'unknown',
+      modelRevision: 'local',
+    }
+    const note = [
+      `Local ${parsed.format.toUpperCase()} header inspected (${allTensors.length} tensors)`,
+      ...parsed.warnings,
+    ].join(' · ')
+    LOCAL_BUNDLES.set(modelId, {
+      modelId,
+      displayName: primaryFile.name,
+      rawConfig,
+      modelIndex: null,
+      unverifiedMetadata: parsed.unverifiedMetadata,
+      format: parsed.format,
+      ...(parsed.graphIr ? { graphIr: parsed.graphIr } : {}),
+      warnings: parsed.warnings,
+      inventory: {
+        tensors: allTensors,
+        available: allTensors.length > 0 || parsed.graphIr !== undefined,
+        note,
+        coverage,
+      },
+    })
+    return modelId
   }
 
   let rawConfig: Record<string, unknown> | null = null
@@ -346,12 +442,18 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     noteParts.push(`${missingIndexTensors} indexed tensor${missingIndexTensors === 1 ? '' : 's'} without header metadata`)
   }
 
+  const singleFileInfo = detectDiffusersSingleFileCheckpoint(allTensors.map(t => t.name))
+  if (singleFileInfo.isSingleFile) {
+    noteParts.push(`Detected Diffusers single-file checkpoint (${singleFileInfo.variant}: ${singleFileInfo.components.join(', ')})`)
+  }
+
   LOCAL_BUNDLES.set(modelId, {
     modelId,
     displayName: stFiles.length === 1 ? stFiles[0].name : `${stFiles[0].name} (+${stFiles.length - 1})`,
     rawConfig,
     modelIndex,
     unverifiedMetadata: mergedMeta,
+    format: singleFileInfo.isSingleFile ? 'diffusers_single_file' : 'safetensors',
     inventory: {
       tensors: allTensors,
       available: true,

@@ -18,6 +18,12 @@ export interface DiscoveredWeightSource {
   path: string
 }
 
+export interface AlternateWeightSource {
+  format: 'gguf' | 'onnx' | 'coreml' | 'pytorch'
+  componentName: string
+  path: string
+}
+
 export interface RepoDiscoveryPlan {
   hasRootConfig: boolean
   modelIndexPath: string | null
@@ -26,6 +32,7 @@ export interface RepoDiscoveryPlan {
   openClipConfigPath: string | null
   componentConfigPaths: Record<string, string>
   weightSources: DiscoveredWeightSource[]
+  alternateWeightSources?: AlternateWeightSource[]
 }
 
 const SKIPPED_DIFFUSERS_COMPONENTS = new Set([
@@ -153,6 +160,26 @@ export function buildRepoDiscoveryPlan(
     }
   }
 
+  // Surface non-SafeTensors alternate format artifacts without double-counting mirror weights
+  const alternateWeightSources: AlternateWeightSource[] = []
+  for (const p of Array.from(filePaths).sort()) {
+    if (p.startsWith('.git/')) continue
+    const low = p.toLowerCase()
+    const slash = p.indexOf('/')
+    const comp = slash >= 0 ? p.slice(0, slash) : 'root'
+    if (low.endsWith('.gguf')) {
+      alternateWeightSources.push({ format: 'gguf', componentName: comp, path: p })
+    } else if (low.endsWith('.onnx')) {
+      alternateWeightSources.push({ format: 'onnx', componentName: comp, path: p })
+    } else if (low.endsWith('.mlmodel') || (low.startsWith('coreml/') && low.endsWith('manifest.json'))) {
+      alternateWeightSources.push({ format: 'coreml', componentName: comp, path: p })
+    } else if (low.endsWith('.pt') || low.endsWith('.pth') || low.endsWith('.bin')) {
+      if (!low.includes('optimizer') && !low.includes('scheduler') && !low.includes('training_args')) {
+        alternateWeightSources.push({ format: 'pytorch', componentName: comp, path: p })
+      }
+    }
+  }
+
   return {
     hasRootConfig,
     modelIndexPath,
@@ -161,5 +188,6 @@ export function buildRepoDiscoveryPlan(
     openClipConfigPath,
     componentConfigPaths,
     weightSources,
+    ...(alternateWeightSources.length > 0 ? { alternateWeightSources } : {}),
   }
 }

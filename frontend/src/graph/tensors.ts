@@ -3,6 +3,7 @@ import { buildRepoDiscoveryPlan, type DiscoveredWeightSource, type RepoTreeEntry
 import { getLocalCheckpoint } from '../engine/structural/localCheckpoint'
 
 import { DTYPE_BYTES, computeTensorBytes } from '../engine/quantization/dtypes'
+import { MAX_HEADER_BYTES } from '../formats/common/binaryReader'
 
 export { DTYPE_BYTES }
 
@@ -118,8 +119,8 @@ export async function fetchShardHeader(
     const high = view.getUint32(4, true)
     const headerLength = low + high * 0x100000000
 
-    // Safety checks: header length must be positive and reasonable (< 35 MB)
-    if (headerLength <= 0 || headerLength > 35_000_000) {
+    // Safety checks: header length must be positive and within unified MAX_HEADER_BYTES cap
+    if (headerLength <= 0 || headerLength > MAX_HEADER_BYTES) {
       return null
     }
 
@@ -138,7 +139,7 @@ export async function fetchShardHeader(
         if (!restRes.ok && restRes.status !== 206) {
           return null
         }
-        if (!isSafeRangeResponse(restRes, 35_000_000)) {
+        if (!isSafeRangeResponse(restRes, MAX_HEADER_BYTES)) {
           await cancelAndAbortResponse(restRes, restLink.controller)
           return null
         }
