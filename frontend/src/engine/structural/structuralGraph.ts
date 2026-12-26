@@ -6,13 +6,13 @@
 import type { MetadataCoverage, TensorInfo, TensorRef } from '../../graph/types'
 import { buildSubfamilyEngineIR, classifyDomainArchitecture } from '../../modular/evidence/domainClassifier'
 import { resolveShowcaseSpecSync } from '../../modular/custom/registry'
+import { isQuantAuxTensorName } from '../quantization/schemes'
 import type { ArchSpec, StructuralModuleNode, StructuralOpKind, StructuralSpec } from '../spec'
 
-const QUANT_SCALE_RE = /(?:^|\.)(?:weight_scale(?:_inv)?|scale_inv|input_scale|activation_scale|weight_amax|amax|qzeros|outer_scale_denominator)$/i
 const PACKED_NVFP4_SIDE_RE = /(_scale|_amax|_outer_scale_denominator)$/
 
 export function isStructuralQuantScaleName(name: string): boolean {
-  return QUANT_SCALE_RE.test(name) || PACKED_NVFP4_SIDE_RE.test(name)
+  return isQuantAuxTensorName(name) || PACKED_NVFP4_SIDE_RE.test(name)
 }
 
 function numelOf(shape: number[] | null): number {
@@ -41,7 +41,7 @@ export function normalizePackedQuantTensors(tensors: TensorInfo[]): {
     const w = t.shape
     if (
       s.slice(0, -1).every((dim, i) => dim === w[i]) &&
-      s[s.length - 1] * 16 === w[w.length - 1] * 2
+      (s[s.length - 1] * 16 === w[w.length - 1] * 2 || s[s.length - 1] * 32 === w[w.length - 1] * 2)
     ) {
       unpacked.set(t.name, [...w.slice(0, -1), w[w.length - 1] * 2])
     }

@@ -12,6 +12,8 @@ import {
   unwrapCompositeConfig,
 } from '../modular/evidence/domainClassifier'
 import { resolveShowcaseSpecSync, type CustomArchitectureSpec } from '../modular/custom/registry'
+import { DTYPE_BYTES, FLOAT_KV_DTYPES as CANONICAL_FLOAT_KV_DTYPES, getScalarByteWidth, isPackedIntStorageDtype } from './quantization/dtypes'
+import { resolvePackedTensorLogicalShape } from './quantization/unpack'
 import type { DeclarativeBranchSpec } from '../modular/grammar/types'
 import {
   DUAL_ENCODER_ARCHITECTURES,
@@ -46,24 +48,6 @@ export {
   deltaAt,
   deltaParams,
   tableAt,
-}
-
-const LOCAL_DTYPE_BYTES: Record<string, number> = {
-  BF16: 2,
-  F16: 2,
-  F32: 4,
-  F64: 8,
-  I8: 1,
-  U8: 1,
-  I16: 2,
-  U16: 2,
-  I32: 4,
-  U32: 4,
-  I64: 8,
-  U64: 8,
-  BOOL: 1,
-  F8_E4M3: 1,
-  F8_E5M2: 1,
 }
 
 export type AttentionKind = 'MHA' | 'GQA' | 'MQA' | 'MLA'
@@ -519,7 +503,6 @@ const SELF_ATTN_LAYER_TYPES = new Set([
   'local_attention',
 ])
 
-const FLOAT_KV_DTYPES = new Set(['BF16', 'F16', 'F32', 'F64'])
 
 function computeKvCacheLayerBreakdown(s: ArchSpec): {
   kvLayers: number
@@ -1854,7 +1837,7 @@ function parseNativeSpec(
     textSpec.fusion = fusion
     if (fusion?.strategy === 'cross_attention' && fusion.cross_attention_layers.length > 0) {
       const dt = (textSpec.kv_cache_dtype || 'BF16').toUpperCase()
-      const dtBytes = LOCAL_DTYPE_BYTES[dt] ?? 2
+      const dtBytes = getScalarByteWidth(dt) ?? 2
       textSpec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(textSpec, dtBytes)
       textSpec.kv_cache_note = buildKvCacheNote(
         textSpec,
@@ -2007,21 +1990,21 @@ export function verifySpecAgainstTensors(
           t.module === 'attention_qkv_fused' ||
           t.module === 'q_proj')
     )
-    if (kvSample?.dtype && LOCAL_DTYPE_BYTES[kvSample.dtype.toUpperCase()]) {
+    if (kvSample?.dtype && DTYPE_BYTES[kvSample.dtype.toUpperCase()]) {
       const sampleDt = kvSample.dtype.toUpperCase()
       spec.checkpoint_dtype = sampleDt
-      if (FLOAT_KV_DTYPES.has(sampleDt)) {
-        const b = LOCAL_DTYPE_BYTES[sampleDt]
+      if (CANONICAL_FLOAT_KV_DTYPES.has(sampleDt)) {
+        const b = getScalarByteWidth(sampleDt) ?? 2
         spec.kv_cache_dtype = sampleDt
         spec.kv_cache_dtype_assumed = false
         spec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(spec, b)
         spec.kv_cache_note = buildKvCacheNote(spec, b, sampleDt, false)
       } else {
         // Quantized weight precision (e.g. I8/FP8/U8) does not confirm runtime KV cache precision.
-        const assumedName = spec.kv_cache_dtype && FLOAT_KV_DTYPES.has(spec.kv_cache_dtype.toUpperCase())
+        const assumedName = spec.kv_cache_dtype && CANONICAL_FLOAT_KV_DTYPES.has(spec.kv_cache_dtype.toUpperCase())
           ? spec.kv_cache_dtype.toUpperCase()
           : 'BF16'
-        const b = LOCAL_DTYPE_BYTES[assumedName] ?? 2
+        const b = getScalarByteWidth(assumedName) ?? 2
         spec.kv_cache_dtype = assumedName
         spec.kv_cache_dtype_assumed = true
         spec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(spec, b)
@@ -2042,7 +2025,6 @@ export function verifySpecAgainstTensors(
       const h = spec.hidden_size
       const qDim = spec.attention.num_heads * spec.attention.head_dim
       const kvDim = spec.attention.num_kv_heads * spec.attention.head_dim
-      const packedIntDtypes = new Set(['I32', 'U32', 'I64', 'U64', 'U8'])
       const matches2d = (shape: number[], a: number, b: number) =>
         (shape[0] === a && shape[1] === b) || (shape[0] === b && shape[1] === a)
       const checkProj = (mod: string, expectedA: number, expectedB: number, label: string) => {
@@ -2052,17 +2034,25 @@ export function verifySpecAgainstTensors(
             t.component !== 'vision' &&
             t.category !== 'quant_scale' &&
             t.is_verified_shape &&
-            t.name.endsWith('.weight') &&
+            (t.name.endsWith('.weight') || t.name.endsWith('.qweight') || t.name.endsWith('.q_weight') || t.name.endsWith('.W_q')) &&
             Array.isArray(t.shape) &&
-            t.shape.length === 2 &&
-            !packedIntDtypes.has(String(t.dtype || '').toUpperCase())
+            t.shape.length === 2
         )
-        if (hit?.shape && !matches2d(hit.shape, expectedA, expectedB)) {
+        if (!hit?.shape) return
+        let effectiveShape = hit.shape
+        if (isPackedIntStorageDtype(hit.dtype) || hit.name.endsWith('.qweight') || hit.name.endsWith('.q_weight') || hit.name.endsWith('.W_q')) {
+          const unpacked = resolvePackedTensorLogicalShape(hit, tensors)
+          if (!unpacked || unpacked.logicalShape.length !== 2) {
+            return // Unrecognized packed layout: leave explicitly unverified instead of guessing
+          }
+          effectiveShape = unpacked.logicalShape
+        }
+        if (!matches2d(effectiveShape, expectedA, expectedB)) {
           issues.push({
             code: 'attn_proj_shape',
             severity: 'mismatch',
             tensorName: hit.name,
-            message: `${label} weight shape [${hit.shape[0]}, ${hit.shape[1]}] does not match expected [${expectedA}, ${expectedB}]`,
+            message: `${label} weight shape [${effectiveShape[0]}, ${effectiveShape[1]}] does not match expected [${expectedA}, ${expectedB}]`,
           })
         }
       }

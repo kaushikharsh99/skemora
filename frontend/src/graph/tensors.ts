@@ -2,23 +2,9 @@ import type { TensorInfo, MetadataCoverage, ConfidenceLevel, ModelComponent } fr
 import { buildRepoDiscoveryPlan, type DiscoveredWeightSource, type RepoTreeEntry } from './discovery'
 import { getLocalCheckpoint } from '../engine/structural/localCheckpoint'
 
-export const DTYPE_BYTES: Record<string, number> = {
-  BF16: 2,
-  F16: 2,
-  F32: 4,
-  F64: 8,
-  I8: 1,
-  U8: 1,
-  I16: 2,
-  U16: 2,
-  I32: 4,
-  U32: 4,
-  I64: 8,
-  U64: 8,
-  BOOL: 1,
-  F8_E4M3: 1,
-  F8_E5M2: 1,
-}
+import { DTYPE_BYTES, computeTensorBytes } from '../engine/quantization/dtypes'
+
+export { DTYPE_BYTES }
 
 // In-memory cache keyed by modelId@revision
 interface CacheEntry {
@@ -323,8 +309,8 @@ function buildTensorFromMeta(
   const nbytes =
     offsets && offsets.length === 2
       ? offsets[1] - offsets[0]
-      : numel !== null && dtype && DTYPE_BYTES[dtype]
-        ? numel * DTYPE_BYTES[dtype]
+      : numel !== null && dtype
+        ? computeTensorBytes(dtype, numel)
         : null
 
   return {

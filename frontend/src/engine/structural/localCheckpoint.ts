@@ -10,6 +10,7 @@
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
 import type { InventoryResult } from '../../graph/tensors'
 import { annotate } from '../../graph/mapping'
+import { computeTensorBytes, getScalarByteWidth } from '../quantization/dtypes'
 
 export const MAX_HEADER_BYTES = 100 * 1024 * 1024 // 100 MB spec safety cap
 
@@ -61,12 +62,6 @@ async function readBlobAsText(blob: Blob): Promise<string> {
   }
   const buf = await readBlobAsBuffer(blob)
   return new TextDecoder('utf-8', { fatal: true }).decode(buf)
-}
-
-const DTYPE_BYTES: Record<string, number> = {
-  BF16: 2, F16: 2, F32: 4, F64: 8,
-  I8: 1, U8: 1, I16: 2, U16: 2, I32: 4, U32: 4, I64: 8, U64: 8,
-  BOOL: 1, F8_E4M3: 1, F8_E5M2: 1,
 }
 
 function extractSafeMetadata(raw: unknown): Record<string, string> {
@@ -133,7 +128,8 @@ async function parseSafeTensorsHeaderStrict(file: File): Promise<ParsedHeaderRes
     }
     const dtype = String(meta.dtype || 'BF16').toUpperCase()
     const numel = shape.reduce((a, b) => a * b, 1)
-    const bpe = DTYPE_BYTES[dtype] ?? null
+    const bpe = getScalarByteWidth(dtype)
+    const expectedBytes = computeTensorBytes(dtype, numel)
     if (Array.isArray(meta.data_offsets)) {
       if (meta.data_offsets.length !== 2) {
         throw new Error(`Tensor '${name}' in '${file.name}' has invalid data_offsets tuple.`)
@@ -143,8 +139,8 @@ async function parseSafeTensorsHeaderStrict(file: File): Promise<ParsedHeaderRes
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) {
         throw new Error(`Tensor '${name}' in '${file.name}' has invalid offset bounds.`)
       }
-      if (bpe !== null && end - start !== numel * bpe) {
-        throw new Error(`Tensor '${name}' byte span (${end - start}) does not match ${dtype} shape size (${numel * bpe}).`)
+      if (expectedBytes !== null && end - start !== expectedBytes) {
+        throw new Error(`Tensor '${name}' byte span (${end - start}) does not match ${dtype} shape size (${expectedBytes}).`)
       }
       ranges.push({ name, start, end, numel, bpe })
     }
@@ -185,13 +181,13 @@ function buildLocalTensors(header: Record<string, unknown>, shardName: string): 
     if (!shape.every(d => Number.isSafeInteger(d) && d >= 0)) continue
     const dtype = String(meta.dtype || 'BF16').toUpperCase()
     const numel = shape.reduce((a, b) => a * b, 1)
-    const bpe = DTYPE_BYTES[dtype] ?? 2
+    const bytes = computeTensorBytes(dtype, numel)
     out.push({
       name,
       shape,
       dtype,
       numel,
-      bytes: numel * bpe,
+      bytes,
       shard: shardName,
       layer: null,
       module: 'unknown',

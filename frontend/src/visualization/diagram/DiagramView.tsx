@@ -1327,14 +1327,21 @@ export default function DiagramView({ model }: { model: string }) {
     ...(domainMeta?.taskHeads?.length
       ? ([['Task Head', domainMeta.taskHeads.map(h => h.replace(/^head\./, '')).join(', ')]] as [string, string, string?][])
       : []),
-    ...(domainMeta?.quantization
-      ? ([
-          [
-            'Quantization',
-            `${domainMeta.quantization.method.toUpperCase()}${domainMeta.quantization.bits ? ` (${domainMeta.quantization.bits}-bit)` : ''}`,
-          ],
-        ] as [string, string, string?][])
-      : []),
+    ...(() => {
+      const q = spec.quantization ?? domainMeta?.quantization
+      if (!q) return [] as [string, string, string?][]
+      const parts = [
+        `${q.method.toUpperCase()}${q.bits ? ` (${q.bits}-bit)` : ''}`,
+      ]
+      if (q.subType) parts.push(q.subType)
+      if (q.groupSize) parts.push(`g${q.groupSize}`)
+      if (q.effectiveBitsPerWeight != null) parts.push(`${q.effectiveBitsPerWeight.toFixed(2)} bpw eff.`)
+      const out: [string, string, string?][] = [['Quantization', parts.join(' · ')]]
+      if (q.unquantizedLayers && q.unquantizedLayers.length > 0) {
+        out.push(['Unquantized', `${q.unquantizedLayers.length} full-precision tensor${q.unquantizedLayers.length === 1 ? '' : 's'}`])
+      }
+      return out
+    })(),
     ...(domainMeta?.requiresTrustRemoteCode
       ? ([['Custom Code', 'auto_map (trust_remote_code)']] as [string, string, string?][])
       : []),

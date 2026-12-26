@@ -1,5 +1,6 @@
 import type { ModelComponent, TensorInfo } from './types'
 import { getRegisteredFamilyTensorRules } from '../engine/families'
+import { isQuantAuxTensorName, parseQuantWeightTensorName } from '../engine/quantization/schemes'
 
 export interface MappingResult {
   component: ModelComponent
@@ -880,10 +881,12 @@ const TXT_LAYER_FALLBACK_RE = new RegExp(
 )
 
 export function mapTensorDetailed(name: string): MappingResult {
-  // Check scales before broad expert rules can treat them as model parameters.
-  const scale = name.endsWith('.weight_scale') || name.includes('weight_scale_inv') || /\.scales(?:$|\.)/.test(name)
+  // Check quant auxiliary tensors before broad expert rules can treat them as model parameters.
+  const scale = isQuantAuxTensorName(name)
+  const quantWeight = !scale ? parseQuantWeightTensorName(name) : null
+  const ruleTarget = quantWeight && quantWeight.role !== 'primary' ? `${quantWeight.basePath}.weight` : name
   for (const rule of scale ? [] : RULES) {
-    const m = rule.re.exec(name)
+    const m = rule.re.exec(ruleTarget)
     if (m) {
       const groups = m.groups || {}
       const layer = groups.layer !== undefined ? parseInt(groups.layer, 10) : null

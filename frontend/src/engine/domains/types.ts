@@ -104,10 +104,30 @@ export interface DomainFamilyMeta {
   description: string
 }
 
+export interface QuantizationConfigGroup {
+  name: string
+  scheme?: string
+  numBits?: number | null
+  groupSize?: number | null
+  strategy?: string | null
+  targets?: string[]
+}
+
 export interface QuantizationInfo {
   method: string
   bits?: number | null
   groupSize?: number | null
+  subType?: string | null
+  doubleQuant?: boolean | null
+  descAct?: boolean | null
+  sym?: boolean | null
+  weightBlockSize?: [number, number] | null
+  configGroups?: QuantizationConfigGroup[]
+  effectiveBitsPerWeight?: number | null
+  totalWeightBytes?: number | null
+  auxBytes?: number | null
+  unquantizedLayers?: string[]
+  detectedFrom?: 'config' | 'tensors' | 'config+tensors'
 }
 
 export interface PerLayerSchedule {

@@ -5,6 +5,7 @@
  * multi-component containers), and verified shapes from SafeTensors + config.json scalars without
  * ever overwriting config.json runtime scalars with hardcoded guesses.
  */
+import { isQuantAuxTensorName } from '../../engine/quantization/schemes'
 import type {
   BlockScheduleIR,
   BlockSchedulePattern,
@@ -19,7 +20,7 @@ import type {
 const DEFAULT_LAYER_KEY_RE =
   /^((?:[a-z0-9_]+\.)*?(?:layers|h|block|blocks|encoder\.layer|decoder\.layer|transformer_blocks|single_transformer_blocks|double_blocks|single_blocks|joint_blocks|down_blocks|up_blocks|stages))\.(\d+)\.(.+)$/i
 
-const QUANT_SCALE_KEY_RE = /(?:\.weight_scale_inv|\.weight_scale|\.scale_inv|\.scales)$/i
+const QUANT_SCALE_KEY_RE = (name: string) => isQuantAuxTensorName(name)
 
 function numelOf(shape?: number[]): number | null {
   if (!shape || shape.length === 0) return null
@@ -148,11 +149,11 @@ export function parseBlockSchedule(
 
   const entries = Object.entries(weightMap).sort(([a], [b]) => a.localeCompare(b))
   for (const k of Object.keys(tensorMeta)) {
-    if (!(k in weightMap) && QUANT_SCALE_KEY_RE.test(k)) quantizedScaleKeys.push(k)
+    if (!(k in weightMap) && QUANT_SCALE_KEY_RE(k)) quantizedScaleKeys.push(k)
   }
   for (const [key, shard] of entries) {
     const meta = tensorMeta[key]
-    if (QUANT_SCALE_KEY_RE.test(key)) quantizedScaleKeys.push(key)
+    if (QUANT_SCALE_KEY_RE(key)) quantizedScaleKeys.push(key)
 
     const matched = matchLayerKey(key, customMatchers)
     if (matched) {
@@ -570,7 +571,7 @@ export function computeShapeAlgebra(input: {
 
   let totalVerifiedParams: number | null = null
   for (const t of schedule.allTensors) {
-    if (QUANT_SCALE_KEY_RE.test(t.key)) continue
+    if (QUANT_SCALE_KEY_RE(t.key)) continue
     if (t.numel && t.numel > 0) {
       totalVerifiedParams = (totalVerifiedParams ?? 0) + t.numel
     }

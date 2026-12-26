@@ -7,7 +7,8 @@
 import { getLocalCheckpoint } from '../../engine/structural/localCheckpoint'
 import { buildRepoDiscoveryPlan } from '../../graph/discovery'
 import { annotate } from '../../graph/mapping'
-import { DTYPE_BYTES, type InventoryResult } from '../../graph/tensors'
+import { computeTensorBytes } from '../../engine/quantization/dtypes'
+import type { InventoryResult } from '../../graph/tensors'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
 import { preloadShowcaseForRepo } from '../custom/registry'
 import { preloadSubfamiliesForEvidence } from '../subfamilies/registry'
@@ -325,7 +326,7 @@ function buildInventoryFromEvidence(
       numel = meta.shape.reduce((acc, d) => acc * d, 1)
     }
     const dtype = meta?.dtype ?? null
-    const bytes = numel != null && dtype ? numel * (DTYPE_BYTES[dtype.toUpperCase()] ?? 2) : null
+    const bytes = numel != null && dtype ? computeTensorBytes(dtype, numel) : null
     return {
       name,
       shape: hasShape ? meta.shape : null,

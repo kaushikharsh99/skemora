@@ -14,6 +14,7 @@ import { buildSemanticTree } from '../engine/semantic/tree'
 import type { DetailPreset, DiagramLayout, SemanticNode, WorkspaceState } from '../engine/semantic/types'
 import { getWalkthroughSteps } from '../engine/semantic/walkthroughSteps'
 import { computeKvCachePerTokenBytes, estimateTextParams, parseConfig, UnsupportedConfigError, verifySpecAgainstTensors, type ArchSpec } from '../engine/spec'
+import { computeEffectiveQuantSummary } from '../engine/quantization'
 import { buildStructuralArchSpec } from '../engine/structural/structuralGraph'
 import type { AtlasOptions } from '../visualization/diagram/atlas/core'
 import { narrateStage } from '../visualization/diagram/scene3dNarration'
@@ -137,9 +138,23 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
     next.tied_embeddings = alg.tiedEmbeddings
   }
 
-  if (alg.isQuantizedFp8 && !next.quantization) {
-    next.quantization = { method: 'fp8', bits: 8 }
+  const quantSummary = computeEffectiveQuantSummary(evidence.inventory.tensors, evidence.rawConfig)
+  if (quantSummary) {
+    next.quantization = next.quantization
+      ? {
+          ...next.quantization,
+          ...quantSummary.info,
+          method: next.quantization.method || quantSummary.info.method,
+          bits: next.quantization.bits ?? quantSummary.info.bits,
+          groupSize: next.quantization.groupSize ?? quantSummary.info.groupSize,
+        }
+      : quantSummary.info
     // Do not treat quantized weight precision as confirmed runtime KV cache precision.
+    if (next.kv_cache_dtype_assumed) {
+      next.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(next, 2)
+    }
+  } else if (alg.isQuantizedFp8 && !next.quantization) {
+    next.quantization = { method: 'fp8', bits: 8 }
     if (next.kv_cache_dtype_assumed) {
       next.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(next, 2)
     }
