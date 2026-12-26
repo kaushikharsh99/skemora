@@ -982,6 +982,9 @@ function parseTextSpec(
   const heads = fam.encoderDecoder?.decoder_heads ??
     getVal<number>(cfg, 'num_attention_heads', 'n_head', 'num_heads', 'n_heads') ??
     fam.heads ?? Math.max(Math.floor(hidden / 128), 1)
+  if (!Number.isInteger(heads) || heads <= 0) {
+    throw new RangeError(`num_attention_heads must be a positive integer (got ${heads})`)
+  }
 
   let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? heads
   if (cfg.multi_query) kvHeads = 1
@@ -996,6 +999,9 @@ function parseTextSpec(
     }
   }
   const headDim = explicitHeadDim ?? Math.floor(hidden / heads)
+  if (!Number.isFinite(headDim) || headDim <= 0) {
+    throw new RangeError(`head_dim must be a positive finite number (got ${headDim})`)
+  }
   const vocab = getVal<number>(cfg, 'vocab_size', 'padded_vocab_size')
   const chronosCtx =
     typeof cfg.chronos_config?.context_length === 'number' && cfg.chronos_config.context_length > 0
