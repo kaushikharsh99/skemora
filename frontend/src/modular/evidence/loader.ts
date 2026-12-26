@@ -5,6 +5,7 @@
  * in ONE cached flow so DiagramView and SVG export never fire duplicate HF shard probes.
  */
 import { getLocalCheckpoint } from '../../engine/structural/localCheckpoint'
+import { buildRepoDiscoveryPlan } from '../../graph/discovery'
 import { annotate } from '../../graph/mapping'
 import { DTYPE_BYTES, type InventoryResult } from '../../graph/tensors'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
@@ -262,12 +263,20 @@ function inferConfidenceLevel(
   shardsInspected: number,
   totalShards: number,
   withShape: number,
-  totalTensors: number
+  totalTensors: number,
+  failedComponentsCount = 0
 ): MetadataCoverage['confidence'] {
   if (totalShards <= 0 || shardsInspected <= 0) return 'config'
+  if (failedComponentsCount > 0) return withShape > 0 ? 'partial' : 'inferred'
   if (shardsInspected >= totalShards && withShape === totalTensors) return 'verified'
   if (withShape > 0) return 'partial'
   return 'inferred'
+}
+
+interface ComponentCoverageMeta {
+  componentOutcomes?: Record<string, 'loaded' | 'disabled' | 'failed'>
+  failedComponents?: string[]
+  disabledComponents?: string[]
 }
 
 function buildInventoryFromEvidence(
@@ -275,15 +284,21 @@ function buildInventoryFromEvidence(
   tensorMeta: Record<string, TensorShapeMeta>,
   probedShards: string[],
   source: SafeTensorsSourceKind,
-  modelRevision = 'main'
+  modelRevision = 'main',
+  componentMeta?: ComponentCoverageMeta
 ): InventoryResult {
   const allShards = Array.from(new Set(Object.values(weightMap))).filter(Boolean)
   const keys = Object.keys(weightMap).sort()
+  const failedComponents = componentMeta?.failedComponents ?? []
+  const disabledComponents = componentMeta?.disabledComponents ?? []
+  const componentOutcomes = componentMeta?.componentOutcomes
   if (keys.length === 0) {
     return {
       available: false,
       tensors: [],
-      note: 'No safetensors checkpoint found on Hugging Face (config only)',
+      note: failedComponents.length > 0
+        ? `No safetensors checkpoint loaded (missing component weights: ${failedComponents.join(', ')})`
+        : 'No safetensors checkpoint found on Hugging Face (config only)',
       coverage: {
         totalNamedTensors: 0,
         tensorsWithVerifiedShapes: 0,
@@ -292,6 +307,9 @@ function buildInventoryFromEvidence(
         shardsNotInspected: 0,
         confidence: 'config',
         modelRevision,
+        ...(componentOutcomes ? { componentOutcomes } : {}),
+        ...(failedComponents.length > 0 ? { failedComponents } : {}),
+        ...(disabledComponents.length > 0 ? { disabledComponents } : {}),
       },
     }
   }
@@ -330,22 +348,29 @@ function buildInventoryFromEvidence(
 
   const inspectedShards = new Set(probedShards)
   const missing = rawTensors.find(t => !t.is_verified_shape && inspectedShards.has(t.shard))
-  const summary = source === 'index_json' && uninspected > 0
-    ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
-    : `${keys.length} SafeTensors keys (${withShape} shapes verified)`
+  const summaryParts = [
+    source === 'index_json' && uninspected > 0
+      ? `Probed ${inspected}/${totalShards} shards (${withShape}/${keys.length} tensor shapes verified)`
+      : `${keys.length} SafeTensors keys (${withShape} shapes verified)`,
+  ]
+  if (missing) summaryParts.push(`Missing or invalid shape for ${missing.name} in ${missing.shard}`)
+  if (failedComponents.length > 0) summaryParts.push(`Missing component weights: ${failedComponents.join(', ')}`)
 
   return {
     available: true,
     tensors: annotated,
-    note: missing ? `${summary}. Missing or invalid shape for ${missing.name} in ${missing.shard}` : summary,
+    note: summaryParts.join('. '),
     coverage: {
       totalNamedTensors: keys.length,
       tensorsWithVerifiedShapes: withShape,
       tensorsWithoutShapeMetadata: Math.max(0, keys.length - withShape),
       shardsInspected: inspected,
       shardsNotInspected: uninspected,
-      confidence: inferConfidenceLevel(inspected, totalShards, withShape, keys.length),
+      confidence: inferConfidenceLevel(inspected, totalShards, withShape, keys.length, failedComponents.length),
       modelRevision,
+      ...(componentOutcomes ? { componentOutcomes } : {}),
+      ...(failedComponents.length > 0 ? { failedComponents } : {}),
+      ...(disabledComponents.length > 0 ? { disabledComponents } : {}),
     },
   }
 }
@@ -486,27 +511,39 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     )
   }
 
-  // Probe model_index.json / modules.json when root config is absent or lacks hidden dims (e.g. Diffusers / Sentence-Transformers),
-  // even when a root model.safetensors.index.json is also present.
-  const shouldCheckMulti = !(rawConfig?.hidden_size || rawConfig?.d_model || rawConfig?.n_embd)
-  if (shouldCheckMulti) {
-    const [miRes, modRes] = await Promise.all([
-      tryFetchJson(`${baseRaw}/model_index.json`, fetchFn, signal),
-      tryFetchJson(`${baseRaw}/modules.json`, fetchFn, signal),
-    ])
-    if (miRes.status === 401 || miRes.status === 403) {
-      throw new EvidenceHttpError(`HTTP ${miRes.status} accessing '${repoId}' on Hugging Face`, miRes.status)
-    }
-    if (miRes.json && typeof miRes.json === 'object') modelIndex = miRes.json
-    if (Array.isArray(modRes.json)) modulesJson = modRes.json
+  // Check modules.json independently of hidden_size (Sentence-Transformers repos often define hidden_size at root).
+  // Check model_index.json only when root config is absent or lacks hidden dims (Diffusers pipelines).
+  const shouldCheckModelIndex = !(rawConfig?.hidden_size || rawConfig?.d_model || rawConfig?.n_embd)
+  const [miRes, modRes] = await Promise.all([
+    shouldCheckModelIndex
+      ? tryFetchJson(`${baseRaw}/model_index.json`, fetchFn, signal)
+      : Promise.resolve({ status: 404, json: null }),
+    tryFetchJson(`${baseRaw}/modules.json`, fetchFn, signal),
+  ])
+  if (miRes.status === 401 || miRes.status === 403) {
+    throw new EvidenceHttpError(`HTTP ${miRes.status} accessing '${repoId}' on Hugging Face`, miRes.status)
   }
+  if (miRes.json && typeof miRes.json === 'object') modelIndex = miRes.json
+  if (Array.isArray(modRes.json)) modulesJson = modRes.json
 
   // Case B: Multi-component repo (Diffusers model_index.json or Sentence-Transformers modules.json) + subcomponent configs
   const componentFolders: string[] = []
+  const declaredPipelineComponents = new Set<string>()
+  const componentOutcomes: Record<string, 'loaded' | 'disabled' | 'failed'> = {}
+  const disabledComponents: string[] = []
   if (modelIndex) {
     for (const k of Object.keys(modelIndex)) {
-      if (!SKIP_MODEL_INDEX_KEYS.has(k) && !k.startsWith('_') && Array.isArray(modelIndex[k])) {
+      if (k.startsWith('_')) continue
+      const val = modelIndex[k]
+      if (val === null || (Array.isArray(val) && !val.some(Boolean))) {
+        componentOutcomes[k] = 'disabled'
+        disabledComponents.push(k)
+        continue
+      }
+      if (SKIP_MODEL_INDEX_KEYS.has(k)) continue
+      if (Array.isArray(val)) {
         componentFolders.push(k)
+        declaredPipelineComponents.add(k)
       }
     }
   }
@@ -527,6 +564,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
           if (compCfgRes.json && typeof compCfgRes.json === 'object') {
             subConfigs[comp] = compCfgRes.json
           }
+          if (declaredPipelineComponents.has(comp)) componentOutcomes[comp] = 'loaded'
           return
         }
 
@@ -545,6 +583,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
             componentByShard[`${comp}/${shard}`] = comp
           }
           const firstShard = Object.values(subIdx.weight_map as Record<string, string>)[0]
+          let loadedShard = false
           if (firstShard) {
             try {
               const rawMeta = await fetchShardHeaderMeta(`${baseResolve}/${comp}/${firstShard}`, fetchFn, signal)
@@ -553,14 +592,17 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
                 if (weightMap[key] === `${comp}/${firstShard}`) tensorMeta[key] = tv
               }
               probedShards.push(`${comp}/${firstShard}`)
+              loadedShard = Object.keys(rawMeta).length > 0
             } catch { /* stay keys-only */ }
           }
           const sz = Number(subIdx.metadata?.total_size)
           if (Number.isFinite(sz) && sz > 0) totalSizeBytes = (totalSizeBytes ?? 0) + sz
           safeTensorsSource = 'multi_component_index'
+          if (declaredPipelineComponents.has(comp)) componentOutcomes[comp] = loadedShard ? 'loaded' : 'failed'
           return
         }
 
+        let loadedSingle = false
         for (const singleName of ['diffusion_pytorch_model.safetensors', 'model.safetensors']) {
           try {
             const rawMeta = await fetchShardHeaderMeta(`${baseResolve}/${comp}/${singleName}`, fetchFn, signal)
@@ -568,17 +610,28 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
               weightMap[`${comp}.${tk}`] = `${comp}/${singleName}`
               tensorMeta[`${comp}.${tk}`] = tv
             }
-            probedShards.push(`${comp}/${singleName}`)
-            safeTensorsSource = 'multi_component_index'
-            break
+            if (Object.keys(rawMeta).length > 0) {
+              probedShards.push(`${comp}/${singleName}`)
+              componentByShard[`${comp}/${singleName}`] = comp
+              safeTensorsSource = 'multi_component_index'
+              loadedSingle = true
+              break
+            }
           } catch { /* try next */ }
         }
+        if (declaredPipelineComponents.has(comp)) componentOutcomes[comp] = loadedSingle ? 'loaded' : 'failed'
       })
     )
   }
+  const failedComponents = Object.entries(componentOutcomes)
+    .filter(([, state]) => state === 'failed')
+    .map(([name]) => name)
+    .sort()
 
   // Case C: Single-shard root `model.safetensors`
+  let triedRootModelSafetensors = false
   if (safeTensorsSource === 'none') {
+    triedRootModelSafetensors = true
     try {
       const meta = await fetchShardHeaderMeta(`${baseResolve}/model.safetensors`, fetchFn, signal)
       if (Object.keys(meta).length > 0) {
@@ -592,7 +645,7 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     }
   }
 
-  // Case D: If root config is missing (404) & no model_index, probe HF API meta + adapter_config
+  // Case D: If root config is missing (404) & no model_index, probe HF API meta + adapter_config + discovered custom/PEFT SafeTensors
   let adapterConfig: Record<string, any> | null = null
   let repoMeta: ModelEvidence['repoMeta'] = null
   if (!rawConfig || (!modelIndex && safeTensorsSource === 'none')) {
@@ -619,6 +672,68 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
           const nestedRes = await tryFetchJson(`${baseRaw}/${nestedPath}`, fetchFn, signal)
           if (nestedRes.json && typeof nestedRes.json === 'object') rawConfig = nestedRes.json
         }
+      }
+      if (safeTensorsSource === 'none' && siblings && siblings.length > 0) {
+        const plan = buildRepoDiscoveryPlan(
+          siblings.map(path => ({ path, type: 'file' })),
+          modelIndex
+        )
+        const sourcesToProbe = plan.weightSources.filter(
+          src => !(triedRootModelSafetensors && src.kind === 'single' && src.path === 'model.safetensors')
+        )
+        await Promise.all(
+          sourcesToProbe.map(async src => {
+            if (src.kind === 'index') {
+              const idxDisc = await tryFetchJson(`${baseRaw}/${src.path}`, fetchFn, signal)
+              const wm = idxDisc.json?.weight_map
+              if (!wm || typeof wm !== 'object' || Object.keys(wm).length === 0) return
+              const comp = src.componentPrefix ? src.componentPrefix.slice(0, -1) : ''
+              for (const [tk, shard] of Object.entries(wm as Record<string, string>)) {
+                const shardPath = comp ? `${comp}/${shard}` : shard
+                weightMap[`${src.componentPrefix}${tk}`] = shardPath
+                if (comp) componentByShard[shardPath] = comp
+              }
+              const pre = parseBlockSchedule(weightMap, {}, 'index_json')
+              const shards = selectProbeShards(pre, maxProbeShards)
+              await Promise.all(
+                shards.map(async shard => {
+                  if (probedShards.includes(shard)) return
+                  try {
+                    const meta = await fetchShardHeaderMeta(`${baseResolve}/${shard}`, fetchFn, signal)
+                    const sComp = componentByShard[shard]
+                    for (const [tk, tv] of Object.entries(meta)) {
+                      const key = sComp ? `${sComp}.${tk}` : tk
+                      if (weightMap[key] === shard) tensorMeta[key] = tv
+                    }
+                    probedShards.push(shard)
+                  } catch (err) {
+                    if (err instanceof EvidenceHttpError && (err.status === 401 || err.status === 403)) throw err
+                  }
+                })
+              )
+              const sz = Number(idxDisc.json.metadata?.total_size)
+              if (Number.isFinite(sz) && sz > 0) totalSizeBytes = (totalSizeBytes ?? 0) + sz
+              safeTensorsSource = comp ? 'multi_component_index' : 'index_json'
+            } else {
+              try {
+                const meta = await fetchShardHeaderMeta(`${baseResolve}/${src.path}`, fetchFn, signal)
+                if (Object.keys(meta).length > 0) {
+                  const comp = src.componentPrefix ? src.componentPrefix.slice(0, -1) : ''
+                  for (const [tk, tv] of Object.entries(meta)) {
+                    const key = `${src.componentPrefix}${tk}`
+                    weightMap[key] = src.path
+                    tensorMeta[key] = tv
+                  }
+                  if (comp) componentByShard[src.path] = comp
+                  probedShards.push(src.path)
+                  safeTensorsSource = comp ? 'multi_component_index' : 'single_header'
+                }
+              } catch (err) {
+                if (err instanceof EvidenceHttpError && (err.status === 401 || err.status === 403)) throw err
+              }
+            }
+          })
+        )
       }
     }
   }
@@ -666,9 +781,12 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     preloadShowcaseForRepo(repoId),
   ])
 
+  const componentMeta: ComponentCoverageMeta | undefined = Object.keys(componentOutcomes).length > 0
+    ? { componentOutcomes, failedComponents, disabledComponents }
+    : undefined
   const schedule = parseBlockSchedule(weightMap, tensorMeta, safeTensorsSource)
   const algebra = computeShapeAlgebra({ rawConfig, subConfigs, schedule, tensorMeta })
-  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource, rev)
+  const inventory = buildInventoryFromEvidence(weightMap, tensorMeta, probedShards, safeTensorsSource, rev, componentMeta)
 
   return {
     repoId,
@@ -683,6 +801,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     weightMap,
     tensorMeta,
     ...(Object.keys(componentByShard).length ? { componentByShard } : {}),
+    ...(componentOutcomes && Object.keys(componentOutcomes).length ? { componentOutcomes } : {}),
+    ...(failedComponents.length ? { failedComponents } : {}),
+    ...(disabledComponents.length ? { disabledComponents } : {}),
     ...(totalSizeBytes ? { totalSizeBytes } : {}),
     probedShards,
     inventory,
@@ -768,18 +889,28 @@ export async function loadModelEvidence(
   })
 }
 
+const VISION_TENSOR_KEY_RE = /(?:^|\.)(?:visual|vision_tower|vision_model|vision_encoder|img_processor|image_encoder|vit|siglip|clip_vision|dinov2)\./i
+const LAZY_PROBE_CONCURRENCY = 4
+
 /**
- * Lazily probes uninspected shard(s) for a specific layer index on partial (>3 shard) checkpoints
- * without resetting config scalars or duplicating already-probed shards.
+ * Lazily probes ALL uninspected shard(s) for a specific layer index (scoped by stack: 'text' | 'vision')
+ * on partial checkpoints with bounded concurrency, preserving component namespaces.
  */
 export async function probeLayerShardIntoEvidence(
   evidence: ModelEvidence,
   layerIndex: number,
-  options: { revision?: string; fetchFn?: typeof fetch; signal?: AbortSignal } = {}
+  options: { revision?: string; fetchFn?: typeof fetch; signal?: AbortSignal; stack?: 'text' | 'vision' } = {}
 ): Promise<ModelEvidence> {
-  const layerTensors = evidence.schedule.layerTensorsByIndex[layerIndex] ?? []
-  const targetShard = layerTensors.find(t => !evidence.probedShards.includes(t.shard))?.shard
-  if (!targetShard) return evidence
+  const rawLayerTensors = evidence.schedule.layerTensorsByIndex[layerIndex] ?? []
+  const stack = options.stack ?? 'text'
+  const scopedTensors =
+    stack === 'vision'
+      ? rawLayerTensors.filter(t => VISION_TENSOR_KEY_RE.test(t.key))
+      : rawLayerTensors.filter(t => !VISION_TENSOR_KEY_RE.test(t.key))
+  const layerTensors = scopedTensors.length > 0 ? scopedTensors : rawLayerTensors
+  const probedSet = new Set(evidence.probedShards)
+  const targetShards = Array.from(new Set(layerTensors.map(t => t.shard).filter(s => s && !probedSet.has(s))))
+  if (targetShards.length === 0) return evidence
 
   const fetchFn = options.fetchFn ?? fetch
   // Changing the revision requires loading its weight map first.
@@ -787,39 +918,66 @@ export async function probeLayerShardIntoEvidence(
   if (evidence.repoId.startsWith('local/') || evidence.safeTensorsSource === 'local') return evidence
   if (pinned != null && options.revision != null && options.revision !== pinned) return evidence
   const rev = pinned ?? options.revision ?? 'main'
-  const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${targetShard}`
-  try {
-    const newMeta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
-    const nextMeta = { ...evidence.tensorMeta }
-    const component = evidence.componentByShard?.[targetShard]
-    for (const [key, value] of Object.entries(newMeta)) {
-      const name = component ? `${component}.${key}` : key
-      if (evidence.weightMap[name] === targetShard) nextMeta[name] = value
-    }
-    const nextProbed = [...evidence.probedShards, targetShard]
-    const nextSchedule = parseBlockSchedule(evidence.weightMap, nextMeta, evidence.safeTensorsSource)
-    const nextAlgebra = computeShapeAlgebra({
-      rawConfig: evidence.rawConfig,
-      subConfigs: evidence.subConfigs,
-      schedule: nextSchedule,
-      tensorMeta: nextMeta,
-    })
-    const nextInventory = buildInventoryFromEvidence(
-      evidence.weightMap,
-      nextMeta,
-      nextProbed,
-      evidence.safeTensorsSource,
-      rev
+
+  const fetchedResults: Array<{ shard: string; meta: Record<string, TensorShapeMeta> }> = []
+  for (let i = 0; i < targetShards.length; i += LAZY_PROBE_CONCURRENCY) {
+    const batch = targetShards.slice(i, i + LAZY_PROBE_CONCURRENCY)
+    const settled = await Promise.all(
+      batch.map(async shard => {
+        const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${shard}`
+        try {
+          const meta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
+          return { shard, meta }
+        } catch {
+          return null
+        }
+      })
     )
-    return {
-      ...evidence,
-      tensorMeta: nextMeta,
-      probedShards: nextProbed,
-      schedule: nextSchedule,
-      algebra: nextAlgebra,
-      inventory: nextInventory,
+    for (const item of settled) {
+      if (item) fetchedResults.push(item)
     }
-  } catch {
-    return evidence
+  }
+  if (fetchedResults.length === 0) return evidence
+
+  const nextMeta = { ...evidence.tensorMeta }
+  const nextProbed = [...evidence.probedShards]
+  for (const { shard, meta } of fetchedResults) {
+    const component = evidence.componentByShard?.[shard]
+    for (const [key, value] of Object.entries(meta)) {
+      const name = component ? `${component}.${key}` : key
+      if (evidence.weightMap[name] === shard) nextMeta[name] = value
+    }
+    if (!nextProbed.includes(shard)) nextProbed.push(shard)
+  }
+
+  const componentMeta: ComponentCoverageMeta | undefined = evidence.componentOutcomes
+    ? {
+        componentOutcomes: evidence.componentOutcomes,
+        failedComponents: evidence.failedComponents,
+        disabledComponents: evidence.disabledComponents,
+      }
+    : undefined
+  const nextSchedule = parseBlockSchedule(evidence.weightMap, nextMeta, evidence.safeTensorsSource)
+  const nextAlgebra = computeShapeAlgebra({
+    rawConfig: evidence.rawConfig,
+    subConfigs: evidence.subConfigs,
+    schedule: nextSchedule,
+    tensorMeta: nextMeta,
+  })
+  const nextInventory = buildInventoryFromEvidence(
+    evidence.weightMap,
+    nextMeta,
+    nextProbed,
+    evidence.safeTensorsSource,
+    rev,
+    componentMeta
+  )
+  return {
+    ...evidence,
+    tensorMeta: nextMeta,
+    probedShards: nextProbed,
+    schedule: nextSchedule,
+    algebra: nextAlgebra,
+    inventory: nextInventory,
   }
 }

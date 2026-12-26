@@ -240,19 +240,31 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
 
   let rawConfig: Record<string, unknown> | null = null
   let modelIndex: Record<string, unknown> | null = null
+  const indexWeightMap: Record<string, string> = {}
+  let hasIndexJson = false
   for (const jf of list) {
     const lower = jf.name.toLowerCase()
     if (lower === 'config.json') {
       rawConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
     } else if (lower === 'model_index.json') {
       modelIndex = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
+    } else if (lower.endsWith('.safetensors.index.json')) {
+      const idx = JSON.parse(await readBlobAsText(jf)) as { weight_map?: Record<string, string> }
+      if (idx && typeof idx.weight_map === 'object' && idx.weight_map) {
+        hasIndexJson = true
+        for (const [k, shard] of Object.entries(idx.weight_map)) {
+          if (typeof shard === 'string' && shard) indexWeightMap[k] = shard
+        }
+      }
     }
   }
 
   const allTensors: TensorInfo[] = []
   const shardByTensorName = new Map<string, string>()
   const mergedMeta: Record<string, string> = {}
+  const providedShardNames = new Set<string>()
   for (const sf of stFiles) {
+    providedShardNames.add(sf.name)
     const { header, unverifiedMetadata } = await parseSafeTensorsHeaderStrict(sf)
     Object.assign(mergedMeta, unverifiedMetadata)
     for (const tensor of buildLocalTensors(header, sf.name)) {
@@ -266,6 +278,51 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
   }
   annotate(allTensors)
 
+  // Detect incomplete local shard sets from supplied *.safetensors.index.json and/or *-00001-of-00002.safetensors filenames.
+  const missingShards = new Set<string>()
+  let expectedShards = stFiles.length
+  let missingIndexTensors = 0
+  if (hasIndexJson) {
+    const indexedShards = new Set(Object.values(indexWeightMap))
+    expectedShards = Math.max(expectedShards, indexedShards.size)
+    for (const shard of indexedShards) {
+      if (!providedShardNames.has(shard)) missingShards.add(shard)
+    }
+    for (const tensorName of Object.keys(indexWeightMap)) {
+      if (!shardByTensorName.has(tensorName)) missingIndexTensors++
+    }
+  }
+
+  const shardGroups = new Map<string, { total: number; present: Set<number>; padWidth: number }>()
+  for (const sf of stFiles) {
+    const m = sf.name.match(/^(.*)-(\d+)-of-(\d+)\.safetensors$/i)
+    if (!m) continue
+    const total = Number(m[3])
+    const index = Number(m[2])
+    if (!Number.isInteger(total) || total < 1 || !Number.isInteger(index) || index < 1) continue
+    const key = `${m[1]}::${total}`
+    let grp = shardGroups.get(key)
+    if (!grp) {
+      grp = { total, present: new Set(), padWidth: m[2].length }
+      shardGroups.set(key, grp)
+    }
+    grp.present.add(index)
+  }
+  for (const [key, grp] of shardGroups.entries()) {
+    const prefix = key.slice(0, key.lastIndexOf('::'))
+    for (let i = 1; i <= grp.total; i++) {
+      if (!grp.present.has(i)) {
+        const expectedName = `${prefix}-${String(i).padStart(grp.padWidth, '0')}-of-${String(grp.total).padStart(grp.padWidth, '0')}.safetensors`
+        missingShards.add(expectedName)
+      }
+    }
+    expectedShards = Math.max(expectedShards, stFiles.length + missingShards.size)
+  }
+  const missingShardList = Array.from(missingShards).sort()
+  const shardsNotInspected = missingShardList.length
+  const isPartial = shardsNotInspected > 0 || missingIndexTensors > 0
+  const totalNamedTensors = hasIndexJson ? Math.max(allTensors.length, Object.keys(indexWeightMap).length) : allTensors.length
+
   const primaryName = stFiles[0].name.replace(/\.safetensors$/i, '').replace(/[^A-Za-z0-9._-]+/g, '-')
   const baseId = `local/${primaryName || 'checkpoint'}`
   let modelId = baseId
@@ -273,13 +330,24 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     modelId = `${baseId}-${suffix}`
   }
   const coverage: MetadataCoverage = {
-    totalNamedTensors: allTensors.length,
+    totalNamedTensors,
     tensorsWithVerifiedShapes: allTensors.length,
-    tensorsWithoutShapeMetadata: 0,
+    tensorsWithoutShapeMetadata: missingIndexTensors,
     shardsInspected: stFiles.length,
-    shardsNotInspected: 0,
-    confidence: 'verified',
+    shardsNotInspected,
+    expectedShards: Math.max(expectedShards, stFiles.length + shardsNotInspected),
+    ...(missingShardList.length > 0 ? { missingShards: missingShardList } : {}),
+    confidence: isPartial ? 'partial' : 'verified',
     modelRevision: 'local',
+  }
+  const noteParts = [
+    `Local SafeTensors header inspected (${allTensors.length} tensors across ${stFiles.length}${coverage.expectedShards && coverage.expectedShards > stFiles.length ? `/${coverage.expectedShards}` : ''} file${(coverage.expectedShards ?? stFiles.length) === 1 ? '' : 's'})`,
+  ]
+  if (missingShardList.length > 0) {
+    noteParts.push(`Missing shard${missingShardList.length === 1 ? '' : 's'}: ${missingShardList.join(', ')}`)
+  }
+  if (missingIndexTensors > 0) {
+    noteParts.push(`${missingIndexTensors} indexed tensor${missingIndexTensors === 1 ? '' : 's'} without header metadata`)
   }
 
   LOCAL_BUNDLES.set(modelId, {
@@ -291,7 +359,7 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     inventory: {
       tensors: allTensors,
       available: true,
-      note: `Local SafeTensors header inspected (${allTensors.length} tensors across ${stFiles.length} file${stFiles.length === 1 ? '' : 's'})`,
+      note: noteParts.join(' · '),
       coverage,
     },
   })

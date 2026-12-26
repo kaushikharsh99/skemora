@@ -388,6 +388,7 @@ class ArchSpec(BaseModel):
     total_params: int = 0
     active_params: int = 0
     embed_params: int = 0
+    missing_dims: list[str] | None = None
     kv_cache_per_token_bytes: int = 0
     vision: VisionSpec | None = None
     projector: ProjectorSpec | None = None
@@ -1041,13 +1042,16 @@ def _parse_text_spec(
             f"config for '{name}' has no recognizable hidden-size/layer fields "
             f"(model_type={model_type!r}) — not a decoder LM config this engine understands yet."
         )
+    PURE_SSM_TYPES = {"mamba", "mamba2", "falcon_mamba", "rwkv", "rwkv6", "rwkv7", "xlstm", "recurrent_gemma"}
+    is_pure_ssm = model_type in PURE_SSM_TYPES
+    raw_heads = heads
     if heads is None:
-        heads = max(hidden // 128, 1)  # last-resort guess; only affects the heads callout
+        heads = 0
     kv_heads = _get(cfg, "num_key_value_heads", "num_kv_heads", "n_kv_heads", default=heads)
     if cfg.get("multi_query"):
         kv_heads = 1
     explicit_head_dim = _get(cfg, "head_dim", "d_kv")
-    head_dim = explicit_head_dim if explicit_head_dim is not None else hidden // heads
+    head_dim = explicit_head_dim if explicit_head_dim is not None else (hidden // heads if heads > 0 else 0)
     vocab = _get(cfg, "vocab_size", "padded_vocab_size")
     if vocab is None:
         vocab = _get(outer_cfg, "vocab_size", "padded_vocab_size")
@@ -1070,7 +1074,17 @@ def _parse_text_spec(
     inter_keys = ("intermediate_size", "n_inner", "ffn_hidden_size", "ffn_dim", "decoder_ffn_dim", "encoder_ffn_dim", "d_ff", "block_ff_dim")
     if model_type == "distilbert":
         inter_keys = (*inter_keys, "hidden_dim")
-    inter = _get(cfg, *inter_keys, default=4 * hidden)
+    raw_inter = _get(cfg, *inter_keys)
+    if raw_inter is None and is_pure_ssm and isinstance(cfg.get("expand"), (int, float)) and cfg["expand"] > 0:
+        raw_inter = int(round(hidden * cfg["expand"]))
+    inter = raw_inter if raw_inter is not None else 0
+    missing_dims: list[str] = []
+    if not is_pure_ssm and raw_heads is None:
+        missing_dims.append("num_attention_heads")
+    if not is_pure_ssm and raw_inter is None:
+        missing_dims.append("intermediate_size")
+    if vocab is None:
+        missing_dims.append("vocab_size")
     if is_t5_like:
         ffn_proj = str(cfg.get("feed_forward_proj") or cfg.get("dense_act_fn") or "relu").lower()
         t5_gated = bool(cfg.get("is_gated_act")) or ffn_proj.startswith("gated-")
@@ -1203,6 +1217,14 @@ def _parse_text_spec(
             mlp_only_layers=list(cfg.get("mlp_only_layers") or []),
             shared_expert_intermediate_size=shared_inter,
         )
+        if (
+            moe.moe_intermediate_size > 0
+            and moe.dense_layers == 0
+            and moe.decoder_sparse_step == 1
+            and not moe.mlp_only_layers
+            and "intermediate_size" in missing_dims
+        ):
+            missing_dims.remove("intermediate_size")
 
     theta_keys = ("rope_theta", "rotary_emb_base", "rope_embedding_base")
     if model_type == "modernbert":
@@ -1319,10 +1341,7 @@ def _parse_text_spec(
         else (True if tied_val is None else bool(tied_val))
     )
 
-    layer_types = cfg.get("layer_types") if isinstance(cfg.get("layer_types"), list) else None
-    if layer_types is None and model_type == "modernbert" and isinstance(cfg.get("global_attn_every_n_layers"), int) and cfg["global_attn_every_n_layers"] > 1:
-        n_every = cfg["global_attn_every_n_layers"]
-        layer_types = ["full_attention" if i % n_every == 0 else "sliding_attention" for i in range(layers)]
+    layer_types = _derive_layer_types(cfg, model_type, layers, is_pure_ssm)
 
     spec = ArchSpec(
         name=name,
@@ -1331,7 +1350,7 @@ def _parse_text_spec(
         modality=modality,
         encoder_head_type=encoder_head_type,
         num_labels=num_labels,
-        param_source=ParamSource.CONFIG_ESTIMATE.value,
+        param_source=ParamSource.UNKNOWN.value if missing_dims else ParamSource.CONFIG_ESTIMATE.value,
         hidden_size=hidden,
         num_layers=layers,
         vocab_size=vocab,
@@ -1352,6 +1371,12 @@ def _parse_text_spec(
         tied_embeddings=tied_embeddings,
         mlp_bias=mlp_bias,
         encoder_decoder=enc_dec_spec,
+        missing_dims=missing_dims or None,
+        metadata_note=(
+            f"Missing config fields: {', '.join(missing_dims)} (totals suppressed until tensor headers are available)"
+            if missing_dims
+            else None
+        ),
     )
     extra_attn = 1 if outer_arch == "Chronos2Model" else 0
     try:
@@ -1374,6 +1399,35 @@ def _attach_domain_metadata(spec: ArchSpec, raw_cfg: dict, name: str) -> ArchSpe
     return spec
 
 
+def _derive_layer_types(cfg: dict, model_type: str, layers: int, is_pure_ssm: bool) -> list[str] | None:
+    layer_types = cfg.get("layer_types") if isinstance(cfg.get("layer_types"), list) else None
+    if layer_types is None:
+        pattern_raw = cfg.get("hybrid_override_pattern") or cfg.get("layers_block_type")
+        if isinstance(pattern_raw, list) and pattern_raw:
+            layer_types = [
+                "attention" if str(c) in ("*", "A", "attention") else ("ssm" if str(c) in ("M", "S", "mamba", "ssm") else ("moe" if str(c) in ("E", "moe") else "mlp"))
+                for c in pattern_raw
+            ]
+        elif isinstance(pattern_raw, str) and pattern_raw:
+            layer_types = [
+                "attention" if c in ("*", "A") else ("ssm" if c in ("M", "S") else ("moe" if c == "E" else "mlp"))
+                for c in pattern_raw
+            ]
+        elif model_type == "jamba" and layers > 0:
+            period = cfg.get("attn_layer_period")
+            offset = int(cfg.get("attn_layer_offset") or 0)
+            if isinstance(period, int) and period > 0:
+                layer_types = ["attention" if (i - offset) >= 0 and (i - offset) % period == 0 else "ssm" for i in range(layers)]
+        elif model_type.startswith("lfm") and layers > 0:
+            layer_types = ["full_attention" if i % 4 == 2 else "short_conv" for i in range(layers)]
+        elif is_pure_ssm and layers > 0:
+            layer_types = ["ssm" for _ in range(layers)]
+    if layer_types is None and model_type == "modernbert" and isinstance(cfg.get("global_attn_every_n_layers"), int) and cfg["global_attn_every_n_layers"] > 1:
+        n_every = cfg["global_attn_every_n_layers"]
+        layer_types = ["full_attention" if i % n_every == 0 else "sliding_attention" for i in range(layers)]
+    return layer_types
+
+
 def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainClassification, sched: PerLayerSchedule) -> ArchSpec:
     vc = raw_cfg.get("vision_config") if isinstance(raw_cfg.get("vision_config"), dict) else {}
     tc = raw_cfg.get("text_config") if isinstance(raw_cfg.get("text_config"), dict) else {}
@@ -1391,15 +1445,30 @@ def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainCl
     else:
         layers = _resolve_scalar_or_last_int(layers_raw) or max_rep
     heads = _resolve_scalar_or_last_int(_get(raw_cfg, "num_attention_heads", "encoder_attention_heads", "num_heads", "n_head", default=vc.get("num_attention_heads") or tc.get("num_attention_heads") or max(1, round(hidden / 64)))) or 8
-    head_dim = max(1, round(hidden / max(1, heads)))
+    explicit_head_dim = _resolve_scalar_or_last_int(raw_cfg.get("head_dim"))
+    head_dim = explicit_head_dim if (explicit_head_dim and explicit_head_dim > 0) else max(1, round(hidden / max(1, heads)))
     inter = _resolve_scalar_or_last_int(_get(raw_cfg, "intermediate_size", "encoder_ffn_dim", "d_ff", "ffn_dim", default=hidden * 4)) or (hidden * 4)
     vocab_raw = _get(raw_cfg, "vocab_size")
     vocab = int(vocab_raw) if isinstance(vocab_raw, int) and vocab_raw > 0 else None
     est = max(1, layers * (4 * hidden * hidden + 2 * hidden * inter) + (vocab or 0) * hidden)
-    modality = "vlm" if entry["domainFamily"] == "multimodal" else ("vision" if entry["domainFamily"] == "vision" else "encoder_only")
-    return ArchSpec(
+    model_type = str(raw_cfg.get("model_type") or entry["id"])
+    model_type_lc = model_type.lower()
+    is_pure_ssm = model_type_lc in _PURE_SSM_MODEL_TYPES
+    layer_types = _derive_layer_types(raw_cfg, model_type_lc, layers, is_pure_ssm)
+    kv_heads = int(_get(raw_cfg, "num_key_value_heads", default=heads) or heads)
+    attn_kind = "MLA" if raw_cfg.get("kv_lora_rank") is not None else ("MQA" if kv_heads == 1 else ("GQA" if kv_heads < heads else "MHA"))
+    modality = (
+        "vlm"
+        if entry["domainFamily"] == "multimodal"
+        else (
+            "vision"
+            if entry["domainFamily"] == "vision"
+            else ("llm" if entry["id"] in ("text.hybrid_ssm_transformer", "text.pure_ssm_mamba") else "encoder_only")
+        )
+    )
+    spec = ArchSpec(
         name=name,
-        model_type=str(raw_cfg.get("model_type") or entry["id"]),
+        model_type=model_type,
         architecture=str((raw_cfg.get("architectures") or [raw_cfg.get("_class_name") or entry["title"]])[0]),
         modality=modality,
         param_source=ParamSource.CONFIG_ESTIMATE.value,
@@ -1410,9 +1479,9 @@ def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainCl
         intermediate_size=inter,
         activation=str(_get(raw_cfg, "hidden_act", "activation_function", default="gelu") or "gelu"),
         attention=Attention(
-            kind="MHA",
+            kind=attn_kind,
             num_heads=heads,
-            num_kv_heads=int(_get(raw_cfg, "num_key_value_heads", default=heads) or heads),
+            num_kv_heads=kv_heads,
             head_dim=head_dim,
             qk_norm=bool(raw_cfg.get("qk_norm")),
             attention_bias=True,
@@ -1420,6 +1489,7 @@ def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainCl
         norm_type="layernorm",
         norm_mode="pre",
         positional="learned",
+        layer_types=layer_types,
         total_params=est,
         active_params=est,
         embed_params=(vocab * hidden) if vocab else 0,
@@ -1430,6 +1500,9 @@ def _build_domain_arch_spec(raw_cfg: dict, name: str, entry: dict, cls: DomainCl
         requires_trust_remote_code=cls.requiresTrustRemoteCode,
         metadata_note=f"{cls.domainLabel} · {cls.subfamilyLabel}",
     )
+    if modality == "llm":
+        spec.kv_cache_per_token_bytes = _compute_kv_cache_per_token_bytes(spec)
+    return spec
 
 
 def parse_config(
@@ -1564,6 +1637,8 @@ def _parse_native_spec(cfg: dict, effective_cfg: dict, outer_mt: str, outer_arch
         text_spec.vision = vision
         text_spec.projector = projector
         text_spec.fusion = fusion
+        if fusion and fusion.strategy == "cross_attention" and fusion.cross_attention_layers:
+            text_spec.kv_cache_per_token_bytes = _compute_kv_cache_per_token_bytes(text_spec)
         cross_params = 0 if modality == ModelModality.ENCODER_DECODER.value else _estimate_cross_attn_params(text_spec, fusion)
         text_spec.total_params += vision.estimated_params + projector.estimated_params + cross_params
         text_spec.active_params += vision.estimated_params + projector.estimated_params + cross_params
@@ -1648,7 +1723,53 @@ def _is_moe_layer(m: MoE, layer_idx: int) -> bool:
     return not (m.decoder_sparse_step > 1 and (layer_idx + 1) % m.decoder_sparse_step != 0)
 
 
+_PURE_SSM_MODEL_TYPES = {"mamba", "mamba2", "falcon_mamba", "rwkv", "rwkv6", "rwkv7", "xlstm", "recurrent_gemma"}
+_SELF_ATTN_LAYER_TYPES = {
+    "attention",
+    "full_attention",
+    "sliding_attention",
+    "self_attention",
+    "swa",
+    "windowed_attention",
+    "global_attention",
+    "local_attention",
+}
+
+
+def _compute_kv_cache_per_token_bytes(s: ArchSpec, dtype_bytes: int = 2) -> int:
+    if s.modality in (ModelModality.VISION.value, ModelModality.ENCODER_ONLY.value):
+        return 0
+    if s.missing_dims:
+        return 0
+    a = s.attention
+    if s.modality == ModelModality.ENCODER_DECODER.value and s.encoder_decoder is not None:
+        return dtype_bytes * s.encoder_decoder.decoder_layers * 2 * s.encoder_decoder.decoder_kv_heads * a.head_dim
+    mt = (s.model_type or "").lower()
+    types = s.layer_types or []
+    if mt in _PURE_SSM_MODEL_TYPES and not any(str(t).lower() in _SELF_ATTN_LAYER_TYPES for t in types):
+        return 0
+    cross_set = set()
+    if s.fusion and s.fusion.strategy == "cross_attention" and s.fusion.cross_attention_layers:
+        cross_set = {i for i in s.fusion.cross_attention_layers if isinstance(i, int) and 0 <= i < s.num_layers}
+    kv_layers = 0
+    for i in range(max(0, s.num_layers)):
+        if i in cross_set:
+            continue
+        if types and i < len(types) and str(types[i]).lower() not in _SELF_ATTN_LAYER_TYPES:
+            continue
+        kv_layers += 1
+    if kv_layers <= 0:
+        return 0
+    per_layer = (a.mla.kv_lora_rank + a.mla.qk_rope_head_dim) if a.mla is not None else (2 * a.num_kv_heads * a.head_dim)
+    return dtype_bytes * kv_layers * per_layer
+
+
 def _estimate_params(s: ArchSpec, extra_attn_sublayers: int = 0, explicit_head_dim: int | None = None) -> None:
+    if s.missing_dims:
+        s.embed_params = 0
+        s.total_params = s.active_params = 0
+        s.kv_cache_per_token_bytes = 0
+        return
     h = s.hidden_size
     vocab = s.vocab_size or 0
     embed = vocab * h + (s.context_length * h if s.positional == "learned" else 0)
@@ -1712,13 +1833,4 @@ def _estimate_params(s: ArchSpec, extra_attn_sublayers: int = 0, explicit_head_d
     s.active_params = embed + head + active + final_norm
 
     # KV cache per token (fp16 = 2 bytes)
-    if s.modality in (ModelModality.VISION.value, ModelModality.ENCODER_ONLY.value):
-        s.kv_cache_per_token_bytes = 0
-        return
-    a = s.attention
-    if a.mla is not None:
-        per_layer = a.mla.kv_lora_rank + a.mla.qk_rope_head_dim
-    else:
-        per_layer = 2 * a.num_kv_heads * a.head_dim
-    recurrent = types.count("linear_attention") if s.delta else 0
-    s.kv_cache_per_token_bytes = 2 * (s.num_layers - recurrent) * per_layer
+    s.kv_cache_per_token_bytes = _compute_kv_cache_per_token_bytes(s, 2)

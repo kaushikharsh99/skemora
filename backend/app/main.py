@@ -273,9 +273,12 @@ def graph(model: str = Query(...), layer: int | None = Query(None, ge=0, le=1000
             )
         full = _graph_cached(model, rep_layer=layer)
         block = [n for n in full.nodes if n.level == 2]
-        edges = [e for e in full.edges if e.src in {n.id for n in block} | {"blocks", "vision_blocks"} or e.dst in {n.id for n in block}]
+        block_ids = {n.id for n in block}
+        edges = [e for e in full.edges if e.src in block_ids and e.dst in block_ids]
+        parents = sorted({n.parent for n in block if n.parent})
         return {"model_id": model, "layer": layer, "confidence": full.confidence,
                 "metadata_source": full.metadata_source, "metadata_note": full.metadata_note,
+                "parents": parents,
                 "nodes": [n.model_dump() for n in block], "edges": [e.model_dump() for e in edges]}
     return g.model_dump()
 

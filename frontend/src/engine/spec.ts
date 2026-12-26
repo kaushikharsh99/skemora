@@ -324,6 +324,8 @@ export interface ArchSpec {
   kv_cache_dtype?: string | null
   kv_cache_dtype_assumed?: boolean
   kv_cache_note?: string | null
+  checkpoint_dtype?: string | null
+  missing_dims?: string[]
   is_moe?: boolean
   vision: VisionSpec | null
   projector: ProjectorSpec | null
@@ -495,17 +497,80 @@ function ffnParams(s: ArchSpec, intermediate: number): number {
   return 2 * h * intermediate + (s.mlp_bias ? intermediate + h : 0)
 }
 
+const PURE_SSM_MODEL_TYPES = new Set([
+  'mamba',
+  'mamba2',
+  'falcon_mamba',
+  'rwkv',
+  'rwkv6',
+  'rwkv7',
+  'xlstm',
+  'recurrent_gemma',
+])
+
+const SELF_ATTN_LAYER_TYPES = new Set([
+  'attention',
+  'full_attention',
+  'sliding_attention',
+  'self_attention',
+  'swa',
+  'windowed_attention',
+  'global_attention',
+  'local_attention',
+])
+
+const FLOAT_KV_DTYPES = new Set(['BF16', 'F16', 'F32', 'F64'])
+
+function computeKvCacheLayerBreakdown(s: ArchSpec): {
+  kvLayers: number
+  recurrentLayers: number
+  crossAttnLayers: number
+} {
+  const n = Math.max(0, s.num_layers)
+  const mt = String(s.model_type || '').toLowerCase()
+  const hasExplicitLayerTypes = Array.isArray(s.layer_types) && s.layer_types.length > 0
+  if (PURE_SSM_MODEL_TYPES.has(mt) && (!hasExplicitLayerTypes || !s.layer_types!.some(t => SELF_ATTN_LAYER_TYPES.has(String(t).toLowerCase())))) {
+    return { kvLayers: 0, recurrentLayers: n, crossAttnLayers: 0 }
+  }
+  const crossSet = new Set<number>()
+  if (s.fusion?.strategy === 'cross_attention' && Array.isArray(s.fusion.cross_attention_layers)) {
+    for (const idx of s.fusion.cross_attention_layers) {
+      if (Number.isInteger(idx) && idx >= 0 && idx < n) crossSet.add(idx)
+    }
+  }
+  let recurrentLayers = 0
+  let kvLayers = 0
+  let crossAttnLayers = 0
+  for (let i = 0; i < n; i++) {
+    if (crossSet.has(i)) {
+      crossAttnLayers++
+      continue
+    }
+    if (hasExplicitLayerTypes && i < s.layer_types!.length) {
+      const lt = String(s.layer_types![i]).toLowerCase()
+      if (!SELF_ATTN_LAYER_TYPES.has(lt)) {
+        recurrentLayers++
+        continue
+      }
+    }
+    kvLayers++
+  }
+  return { kvLayers, recurrentLayers, crossAttnLayers }
+}
+
 export function computeKvCachePerTokenBytes(s: ArchSpec, dtypeBytes = 2): number {
   if (s.modality === 'vision' || s.modality === 'encoder_only') return 0
+  if (s.missing_dims && s.missing_dims.length > 0) return 0
   const a = s.attention
-  const perLayer = a.mla
-    ? a.mla.kv_lora_rank + a.mla.qk_rope_head_dim
-    : 2 * a.num_kv_heads * a.head_dim
   if (s.modality === 'encoder_decoder' && s.encoder_decoder) {
     return s.encoder_decoder.decoder_layers * 2 * s.encoder_decoder.decoder_kv_heads * a.head_dim * dtypeBytes
   }
-  const recurrent = s.delta ? s.layer_types?.filter(t => t === 'linear_attention').length ?? 0 : 0
-  return (s.num_layers - recurrent) * perLayer * dtypeBytes
+  const { kvLayers } = computeKvCacheLayerBreakdown(s)
+  if (kvLayers <= 0) return 0
+  const perLayer = a.mla
+    ? a.mla.kv_lora_rank + a.mla.qk_rope_head_dim
+    : 2 * a.num_kv_heads * a.head_dim
+  return kvLayers * perLayer * dtypeBytes
 }
 
 function buildKvCacheNote(
@@ -515,16 +580,33 @@ function buildKvCacheNote(
   assumed: boolean
 ): string | null {
   if (s.modality === 'vision' || s.modality === 'encoder_only') return null
+  const { kvLayers, recurrentLayers, crossAttnLayers } = computeKvCacheLayerBreakdown(s)
+  if (kvLayers === 0 && recurrentLayers > 0) {
+    return 'O(1) fixed recurrent state only (0 B/token growing attention KV cache)'
+  }
+  if (s.missing_dims && s.missing_dims.length > 0) {
+    return `KV cache suppressed (missing config fields: ${s.missing_dims.join(', ')})`
+  }
   const parts: string[] = [
-    assumed ? 'FP16/BF16 (2B/elem) assumed' : `${dtypeName ?? 'Checkpoint'} (${dtypeBytes}B/elem)`,
+    assumed ? `${dtypeName ?? 'FP16/BF16'} (${dtypeBytes}B/elem) assumed` : `${dtypeName ?? 'Checkpoint'} (${dtypeBytes}B/elem)`,
   ]
+  if (s.checkpoint_dtype && s.checkpoint_dtype !== dtypeName) {
+    parts.push(`weights ${s.checkpoint_dtype} (cache precision separate)`)
+  }
   if (s.modality === 'encoder_decoder') {
     parts.push('Decoder self-attention KV (excludes static encoder cross-attention memory)')
+  }
+  if (recurrentLayers > 0) {
+    parts.push(`${kvLayers} attention layers only (${recurrentLayers} recurrent/non-attention layers excluded)`)
+  } else if (s.delta) {
+    parts.push('Attention KV only, excludes recurrent and indexer state')
+  }
+  if (crossAttnLayers > 0) {
+    parts.push(`${crossAttnLayers} static cross-attention layer${crossAttnLayers === 1 ? '' : 's'} excluded from growing text KV`)
   }
   if (s.attention.mla) {
     parts.push(`MLA latent (${s.attention.mla.kv_lora_rank} + ${s.attention.mla.qk_rope_head_dim} dims/layer)`)
   }
-  if (s.delta) parts.push('Attention KV only, excludes recurrent and indexer state')
   if (s.attention.sliding_window) {
     parts.push(
       s.attention.sliding_pattern
@@ -548,7 +630,7 @@ function estimateCrossAttnParams(s: ArchSpec, fusion: FusionSpec | null): number
   return fusion.cross_attention_layers.length * perCrossLayer
 }
 
-function estimateTextParams(
+export function estimateTextParams(
   s: ArchSpec,
   dtypeBytes: number,
   dtypeName: string | null,
@@ -556,6 +638,18 @@ function estimateTextParams(
   extraAttnSublayers = 0,
   explicitHeadDim: number | null = null
 ): void {
+  if (s.missing_dims && s.missing_dims.length > 0) {
+    s.embed_params = 0
+    s.total_params = 0
+    s.active_params = 0
+    s.estimated_params = null
+    s.param_source = 'unknown'
+    s.kv_cache_dtype = dtypeName
+    s.kv_cache_dtype_assumed = dtypeAssumed
+    s.kv_cache_per_token_bytes = 0
+    s.kv_cache_note = buildKvCacheNote(s, dtypeBytes, dtypeName, dtypeAssumed)
+    return
+  }
   const h = s.hidden_size
   const vocab = s.vocab_size || 0
   const embed = vocab * h + (s.positional === 'learned' ? s.context_length * h : 0)
@@ -979,11 +1073,11 @@ function parseTextSpec(
   if (hidden === null || layers === null) {
     throw new UnsupportedConfigError(`config for '${name}' has no recognizable hidden-size/layer fields (model_type='${modelType}')`)
   }
-  const heads = fam.encoderDecoder?.decoder_heads ??
+  const isPureSsm = PURE_SSM_MODEL_TYPES.has(mtLower)
+  const rawHeads = fam.encoderDecoder?.decoder_heads ??
     getVal<number>(cfg, 'num_attention_heads', 'n_head', 'num_heads', 'n_heads') ??
-    fam.heads ?? Math.max(Math.floor(hidden / 128), 1)
-
-  let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? heads
+    fam.heads ?? null
+  let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? rawHeads ?? 0
   if (cfg.multi_query) kvHeads = 1
   else if (cfg.multi_query_attention && typeof cfg.multi_query_group_num === 'number' && cfg.multi_query_group_num > 0) {
     kvHeads = Math.round(cfg.multi_query_group_num)
@@ -995,7 +1089,8 @@ function parseTextSpec(
       throw new RangeError('Encoder and decoder head counts must be positive to infer head widths')
     }
   }
-  const headDim = explicitHeadDim ?? Math.floor(hidden / heads)
+  const heads = rawHeads ?? 0
+  const headDim = explicitHeadDim ?? (heads > 0 ? Math.floor(hidden / heads) : 0)
   const vocab = getVal<number>(cfg, 'vocab_size', 'padded_vocab_size')
   const chronosCtx =
     typeof cfg.chronos_config?.context_length === 'number' && cfg.chronos_config.context_length > 0
@@ -1014,7 +1109,7 @@ function parseTextSpec(
       'model_max_length'
     ) ??
     0
-  const inter =
+  const rawInter =
     getVal<number>(
       cfg,
       'intermediate_size',
@@ -1025,7 +1120,12 @@ function parseTextSpec(
       ...(fam.intermediateKeys ?? [])
     ) ??
     fam.intermediateSize ??
-    4 * hidden
+    (isPureSsm && typeof cfg.expand === 'number' && cfg.expand > 0 ? Math.round(hidden * cfg.expand) : null)
+  const inter = rawInter ?? 0
+  const missingDims: string[] = []
+  if (!isPureSsm && rawHeads == null) missingDims.push('num_attention_heads')
+  if (!isPureSsm && rawInter == null) missingDims.push('intermediate_size')
+  if (vocab == null) missingDims.push('vocab_size')
   const act =
     fam.activation ??
     getVal<string>(cfg, 'hidden_act', 'hidden_activation', 'activation_function') ??
@@ -1149,6 +1249,18 @@ function parseTextSpec(
       decoder_sparse_step: getVal<number>(cfg, 'decoder_sparse_step') ?? 1,
       mlp_only_layers: Array.isArray(cfg.mlp_only_layers) ? cfg.mlp_only_layers : [],
     }
+  }
+
+  const hasMoeIntermediate = Boolean(
+    moe &&
+    moe.moe_intermediate_size > 0 &&
+    moe.dense_layers === 0 &&
+    (moe.decoder_sparse_step ?? 1) === 1 &&
+    (moe.mlp_only_layers?.length ?? 0) === 0
+  )
+  if (hasMoeIntermediate) {
+    const idx = missingDims.indexOf('intermediate_size')
+    if (idx >= 0) missingDims.splice(idx, 1)
   }
 
   const rawTheta = getVal<number>(
@@ -1279,7 +1391,11 @@ function parseTextSpec(
     projector: null,
     fusion: null,
     ...(fam.encoderDecoder ? { encoder_decoder: fam.encoderDecoder } : {}),
-    metadata_note: fam.diffNote ?? null,
+    ...(missingDims.length > 0 ? { missing_dims: missingDims } : {}),
+    metadata_note: [
+      fam.diffNote,
+      missingDims.length > 0 ? `Missing config fields: ${missingDims.join(', ')} (totals suppressed until tensor headers are available)` : null,
+    ].filter(Boolean).join(' · ') || null,
     verification: null,
   }
 
@@ -1364,7 +1480,13 @@ function buildDomainArchSpec(
   const outerArch = String((rawCfg.architectures && rawCfg.architectures[0]) || rawCfg._class_name || entry.title)
   const mtLower = String(rawCfg.model_type || entry.id).toLowerCase()
   const modality: ModelModality =
-    entry.domainFamily === 'multimodal' ? 'vlm' : entry.domainFamily === 'vision' ? 'vision' : 'encoder_only'
+    entry.domainFamily === 'multimodal'
+      ? 'vlm'
+      : entry.domainFamily === 'vision'
+        ? 'vision'
+        : entry.id === 'text.hybrid_ssm_transformer' || entry.id === 'text.pure_ssm_mamba'
+          ? 'llm'
+          : 'encoder_only'
   const fam = resolveTextFamilyOverrides({
     mt: mtLower,
     outerMt: mtLower,
@@ -1374,13 +1496,16 @@ function buildDomainArchSpec(
     layers,
   })
   const kvHeads = Number(getVal<number>(rawCfg, 'num_key_value_heads') ?? heads) || heads
+  const explicitHeadDim = getVal<number>(rawCfg, 'head_dim')
+  const resolvedHeadDim =
+    typeof explicitHeadDim === 'number' && explicitHeadDim > 0 ? explicitHeadDim : headDim
   const attnKind: AttentionKind =
     rawCfg.kv_lora_rank != null ? 'MLA' : kvHeads === 1 ? 'MQA' : kvHeads < heads ? 'GQA' : 'MHA'
   const layerTypes: string[] | null = Array.isArray(rawCfg.layer_types)
     ? rawCfg.layer_types
     : fam.layerTypes ?? null
 
-  return {
+  const domainSpec: ArchSpec = {
     name,
     model_type: String(rawCfg.model_type || entry.id),
     architecture: outerArch,
@@ -1396,7 +1521,7 @@ function buildDomainArchSpec(
       kind: attnKind,
       num_heads: heads,
       num_kv_heads: kvHeads,
-      head_dim: headDim,
+      head_dim: resolvedHeadDim,
       sliding_window: getVal<number>(rawCfg, 'sliding_window', ...(fam.slidingWindowKeys ?? [])),
       sliding_pattern: fam.slidingPattern ?? null,
       qk_norm: fam.qkNorm ?? Boolean(rawCfg.qk_norm),
@@ -1431,6 +1556,14 @@ function buildDomainArchSpec(
     metadata_note: fam.diffNote ?? `${classification.domainLabel} · ${classification.subfamilyLabel}`,
     verification: null,
   }
+  if (modality === 'llm') {
+    const kvBytes = computeKvCachePerTokenBytes(domainSpec, 2)
+    domainSpec.kv_cache_per_token_bytes = kvBytes
+    domainSpec.kv_cache_dtype = kvBytes > 0 ? 'BF16' : null
+    domainSpec.kv_cache_dtype_assumed = kvBytes > 0
+    domainSpec.kv_cache_note = buildKvCacheNote(domainSpec, 2, kvBytes > 0 ? 'BF16' : null, kvBytes > 0)
+  }
+  return domainSpec
 }
 
 function finalizeDomainSpec(
@@ -1719,6 +1852,17 @@ function parseNativeSpec(
     textSpec.vision = vision
     textSpec.projector = projector
     textSpec.fusion = fusion
+    if (fusion?.strategy === 'cross_attention' && fusion.cross_attention_layers.length > 0) {
+      const dt = (textSpec.kv_cache_dtype || 'BF16').toUpperCase()
+      const dtBytes = LOCAL_DTYPE_BYTES[dt] ?? 2
+      textSpec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(textSpec, dtBytes)
+      textSpec.kv_cache_note = buildKvCacheNote(
+        textSpec,
+        dtBytes,
+        textSpec.kv_cache_dtype ?? 'BF16',
+        textSpec.kv_cache_dtype_assumed ?? true
+      )
+    }
     textSpec.total_params = textSpec.total_params + vision.estimated_params + projector.estimated_params + crossParams
     textSpec.active_params = textSpec.active_params + vision.estimated_params + projector.estimated_params + crossParams
     textSpec.estimated_params = textSpec.total_params
@@ -1863,12 +2007,70 @@ export function verifySpecAgainstTensors(
           t.module === 'attention_qkv_fused' ||
           t.module === 'q_proj')
     )
-    if (kvSample?.dtype && LOCAL_DTYPE_BYTES[kvSample.dtype]) {
-      const b = LOCAL_DTYPE_BYTES[kvSample.dtype]
-      spec.kv_cache_dtype = kvSample.dtype
-      spec.kv_cache_dtype_assumed = false
-      spec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(spec, b)
-      spec.kv_cache_note = buildKvCacheNote(spec, b, kvSample.dtype, false)
+    if (kvSample?.dtype && LOCAL_DTYPE_BYTES[kvSample.dtype.toUpperCase()]) {
+      const sampleDt = kvSample.dtype.toUpperCase()
+      spec.checkpoint_dtype = sampleDt
+      if (FLOAT_KV_DTYPES.has(sampleDt)) {
+        const b = LOCAL_DTYPE_BYTES[sampleDt]
+        spec.kv_cache_dtype = sampleDt
+        spec.kv_cache_dtype_assumed = false
+        spec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(spec, b)
+        spec.kv_cache_note = buildKvCacheNote(spec, b, sampleDt, false)
+      } else {
+        // Quantized weight precision (e.g. I8/FP8/U8) does not confirm runtime KV cache precision.
+        const assumedName = spec.kv_cache_dtype && FLOAT_KV_DTYPES.has(spec.kv_cache_dtype.toUpperCase())
+          ? spec.kv_cache_dtype.toUpperCase()
+          : 'BF16'
+        const b = LOCAL_DTYPE_BYTES[assumedName] ?? 2
+        spec.kv_cache_dtype = assumedName
+        spec.kv_cache_dtype_assumed = true
+        spec.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(spec, b)
+        spec.kv_cache_note = buildKvCacheNote(spec, b, assumedName, true)
+      }
+    }
+
+    // Validate known dense text attention projection shapes against the parsed architecture.
+    if (
+      spec.modality !== 'encoder_decoder' &&
+      !spec.attention.mla &&
+      !spec.delta &&
+      spec.hidden_size > 0 &&
+      spec.attention.num_heads > 0 &&
+      spec.attention.num_kv_heads > 0 &&
+      spec.attention.head_dim > 0
+    ) {
+      const h = spec.hidden_size
+      const qDim = spec.attention.num_heads * spec.attention.head_dim
+      const kvDim = spec.attention.num_kv_heads * spec.attention.head_dim
+      const packedIntDtypes = new Set(['I32', 'U32', 'I64', 'U64', 'U8'])
+      const matches2d = (shape: number[], a: number, b: number) =>
+        (shape[0] === a && shape[1] === b) || (shape[0] === b && shape[1] === a)
+      const checkProj = (mod: string, expectedA: number, expectedB: number, label: string) => {
+        const hit = tensors.find(
+          t =>
+            t.module === mod &&
+            t.component !== 'vision' &&
+            t.category !== 'quant_scale' &&
+            t.is_verified_shape &&
+            t.name.endsWith('.weight') &&
+            Array.isArray(t.shape) &&
+            t.shape.length === 2 &&
+            !packedIntDtypes.has(String(t.dtype || '').toUpperCase())
+        )
+        if (hit?.shape && !matches2d(hit.shape, expectedA, expectedB)) {
+          issues.push({
+            code: 'attn_proj_shape',
+            severity: 'mismatch',
+            tensorName: hit.name,
+            message: `${label} weight shape [${hit.shape[0]}, ${hit.shape[1]}] does not match expected [${expectedA}, ${expectedB}]`,
+          })
+        }
+      }
+      checkProj('q_proj', qDim, h, 'Q projection')
+      checkProj('k_proj', kvDim, h, 'K projection')
+      checkProj('v_proj', kvDim, h, 'V projection')
+      checkProj('o_proj', h, qDim, 'O projection')
+      checkProj('attention_qkv_fused', qDim + 2 * kvDim, h, 'Fused QKV projection')
     }
 
     // QK-Norm verification

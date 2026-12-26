@@ -30,10 +30,23 @@ export const ssmAndHybridFamily: ArchFamilyPlugin = {
       layerTypes = patternRaw.map(v => mapBlockCode(String(v)))
     } else if (!layerTypes && typeof patternRaw === 'string' && patternRaw.length > 0) {
       layerTypes = patternRaw.split('').map(mapBlockCode)
+    } else if (!layerTypes && mt === 'jamba' && layers && layers > 0) {
+      const period = Number(cfg.attn_layer_period)
+      const offset = Number(cfg.attn_layer_offset ?? 0)
+      if (Number.isInteger(period) && period > 0) {
+        layerTypes = Array.from({ length: layers }, (_, i) =>
+          (i - offset) >= 0 && (i - offset) % period === 0 ? 'attention' : 'ssm'
+        )
+      }
     } else if (!layerTypes && mt.startsWith('lfm') && layers) {
       layerTypes = Array.from({ length: layers }, (_, i) => (i % 4 === 2 ? 'full_attention' : 'short_conv'))
     }
-    const isPureSsm = mt === 'mamba' || mt === 'mamba2' || mt === 'falcon_mamba' || mt.startsWith('rwkv') || mt === 'xlstm'
+    const isPureSsm = mt === 'mamba' || mt === 'mamba2' || mt === 'falcon_mamba' || mt.startsWith('rwkv') || mt === 'xlstm' || mt === 'recurrent_gemma'
+    if (!layerTypes && isPureSsm && layers && layers > 0) {
+      layerTypes = Array.from({ length: layers }, () => 'ssm')
+    }
+    const stateSize = Number(cfg.state_size ?? cfg.ssm_state_size ?? cfg.d_state ?? 0)
+    const stateNote = stateSize > 0 ? ` · fixed recurrent state_size=${stateSize}` : ''
     return {
       normTypeDefault: 'rmsnorm',
       positional: isPureSsm ? 'nope' : 'rope',
@@ -41,8 +54,8 @@ export const ssmAndHybridFamily: ArchFamilyPlugin = {
       intermediateKeys: ['ssm_cfg_d_inner'],
       ...(layerTypes ? { layerTypes } : {}),
       diffNote: isPureSsm
-        ? `O(1)-state recurrent ${mt.toUpperCase()} selective scan / linear state mixing`
-        : `Hybrid multi-operator layer schedule (${mt})`,
+        ? `O(1)-state recurrent ${mt.toUpperCase()} selective scan / linear state mixing${stateNote}`
+        : `Hybrid multi-operator layer schedule (${mt})${stateNote}`,
     }
   },
 }

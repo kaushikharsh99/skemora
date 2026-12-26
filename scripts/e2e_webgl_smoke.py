@@ -175,6 +175,8 @@ def main() -> int:
                 ],
             )
             page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.context.tracing.start(screenshots=True, snapshots=True, sources=False)
+            trace_stopped = False
 
             def handle_hf(route):
                 url = route.request.url
@@ -266,6 +268,11 @@ def main() -> int:
             page.get_by_role("tab", name="Vision", exact=True).click()
             assert page.locator(".example-chip").count() >= 2, "Expected Vision chips"
 
+            # 1b. Nested model URL with dots (#117) boots cleanly from production preview
+            page.goto(f"{base_url}Qwen/Qwen3-0.6B", wait_until="domcontentloaded")
+            page.locator(".brand").wait_for(state="visible", timeout=15000)
+            page.locator(".inspector-model-overview").wait_for(state="visible", timeout=15000)
+
             # 2. Load ViT in 3D Deep and check layout invariants
             page.goto(f"{base_url}?model=google/vit-base-patch16-224&view=3d&preset=3", wait_until="domcontentloaded")
             page.locator(".inspector-model-overview").wait_for(timeout=10000)
@@ -330,6 +337,7 @@ def main() -> int:
                 assert page.locator(".scene3d-start-tour").count() == 0, "Duplicate internal 3D button should be gone"
                 live_cta = page.locator(".stage-live-cta")
                 live_cta.wait_for(state="visible", timeout=10000)
+                live_cta.scroll_into_view_if_needed()
                 assert live_cta.count() == 1
                 live_cta.click()
                 tour = page.locator("dialog.inference-dialog[open]")
@@ -352,6 +360,13 @@ def main() -> int:
                     timeout=45000,
                 )
             except Exception:
+                trace_path = pathlib.Path(tempfile.gettempdir()) / "skemora-e2e-tour-trace.zip"
+                try:
+                    page.context.tracing.stop(path=str(trace_path))
+                    trace_stopped = True
+                    print(f"Saved Playwright trace to {trace_path}")
+                except Exception:
+                    pass
                 diag = page.evaluate("""() => {
                     const d = document.querySelector('dialog.inference-dialog');
                     if (!d) return { exists: false };
@@ -596,6 +611,8 @@ def main() -> int:
             })""")
             assert not tab["overflowX"] and tab["stageH"] >= 600, f"Tablet 2D layout invariant failed: {tab}"
 
+            if not trace_stopped:
+                page.context.tracing.stop()
             browser.close()
 
     if page_errors or console_errors:

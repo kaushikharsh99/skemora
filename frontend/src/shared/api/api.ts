@@ -233,27 +233,40 @@ export function fetchModelInventory(
   modelId: string,
   signal?: AbortSignal,
   activeLayer?: number | null,
-  revision = 'main'
+  revision = 'main',
+  stack: 'text' | 'vision' = 'text'
 ): Promise<InventoryResult> {
   if (signal?.aborted) {
     return Promise.reject(new DOMException('Aborted', 'AbortError'))
   }
   const hasLayer = activeLayer !== undefined && activeLayer !== null
   const baseKey = `${modelId}@${revision}`
-  const cacheKey = hasLayer ? `${baseKey}:layer=${activeLayer}` : baseKey
+  const cacheKey = hasLayer ? `${baseKey}:${stack}:layer=${activeLayer}` : baseKey
   let p = cache.inventories.get(cacheKey)
   if (!p) {
     const existingScene = revision === 'main' ? cache.scenes.get(modelId) : undefined
     if (existingScene) {
       p = existingScene.then(async scene => {
         if (hasLayer && scene.evidence.inventory.available && scene.evidence.inventory.coverage.shardsNotInspected > 0) {
-          const updatedEvidence = await probeLayerShardIntoEvidence(scene.evidence, activeLayer!)
+          const updatedEvidence = await probeLayerShardIntoEvidence(scene.evidence, activeLayer!, { stack })
           if (updatedEvidence !== scene.evidence) {
             const nextScene = compileModelScene(updatedEvidence)
             cache.resolvedScenes.set(modelId, nextScene)
             cache.scenes.set(modelId, Promise.resolve(nextScene))
-            return updatedEvidence.inventory
           }
+          // Evict if any shard for this layer/stack is still unprobed so retries can finish loading it.
+          const rawLayerTensors = updatedEvidence.schedule.layerTensorsByIndex[activeLayer!] ?? []
+          const isVisionKey = (k: string) => /(?:^|\.)(?:visual|vision_tower|vision_model|vision_encoder|img_processor|image_encoder|vit|siglip|clip_vision|dinov2)\./i.test(k)
+          const scoped = stack === 'vision'
+            ? rawLayerTensors.filter(t => isVisionKey(t.key))
+            : rawLayerTensors.filter(t => !isVisionKey(t.key))
+          const layerTensors = scoped.length > 0 ? scoped : rawLayerTensors
+          const probedSet = new Set(updatedEvidence.probedShards)
+          const hasRemaining = layerTensors.some(t => t.shard && !probedSet.has(t.shard))
+          if (hasRemaining && cache.inventories.get(cacheKey) === p) {
+            cache.inventories.delete(cacheKey)
+          }
+          return updatedEvidence.inventory
         }
         return scene.evidence.inventory
       })
