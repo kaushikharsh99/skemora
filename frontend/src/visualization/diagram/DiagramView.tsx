@@ -18,6 +18,7 @@ import type { AtlasOptions } from './atlas/core'
 import { tableAt, deltaAt, usesRope, isLayerMoe, verifySpecAgainstTensors } from '../../engine/spec'
 import { annotate } from '../../graph/mapping'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
+import type { InventoryResult } from '../../graph/tensors'
 import { buildSemanticTree } from '../../engine/semantic/tree'
 import { computeDiagramLayout } from '../../engine/semantic/layout'
 import { renderSemanticDiagram } from '../../engine/semantic/render'
@@ -577,35 +578,47 @@ export default function DiagramView({ model }: { model: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model])
 
-  // Re-fetch shards for newly selected layer on >24-shard partial checkpoints
+  // Re-fetch shards for newly selected text or vision layer on partial checkpoints
   useEffect(() => {
     if (!spec || !inventoryCoverage || inventoryCoverage.shardsNotInspected <= 0) return
     const controller = new AbortController()
     let active = true
-    fetchModelInventory(model, controller.signal, selectedLayer)
-      .then(inv => {
-        if (!active || !inv.tensors.length) return
-        const updatedScene = getCachedCompiledScene(model)
-        if (updatedScene) {
-          setCompiledScene(updatedScene)
-          setSpec(updatedScene.archSpec)
-          setTensors(updatedScene.tensors)
-          setInventoryCoverage(updatedScene.evidence.inventory.coverage ?? null)
-          setInventoryNote(updatedScene.evidence.inventory.note ?? null)
-          return
-        }
-        const annotated = annotate(inv.tensors)
-        setTensors(annotated)
-        setInventoryCoverage(inv.coverage ?? null)
-        setInventoryNote(inv.note ?? null)
-        setSpec(prev => {
-          if (!prev) return prev
-          const next = { ...prev }
-          verifySpecAgainstTensors(next, annotated, inv.coverage)
-          return next
-        })
+    const applyInventory = (inv: InventoryResult) => {
+      if (!active || !inv.tensors.length) return
+      const updatedScene = getCachedCompiledScene(model)
+      if (updatedScene) {
+        setCompiledScene(updatedScene)
+        setSpec(updatedScene.archSpec)
+        setTensors(updatedScene.tensors)
+        setInventoryCoverage(updatedScene.evidence.inventory.coverage ?? null)
+        setInventoryNote(updatedScene.evidence.inventory.note ?? null)
+        return
+      }
+      const annotated = annotate(inv.tensors)
+      setTensors(annotated)
+      setInventoryCoverage(inv.coverage ?? null)
+      setInventoryNote(inv.note ?? null)
+      setSpec(prev => {
+        if (!prev) return prev
+        const next = { ...prev }
+        verifySpecAgainstTensors(next, annotated, inv.coverage)
+        return next
       })
-      .catch(() => {})
+    }
+    const runProbes = async () => {
+      let latest: InventoryResult | null = null
+      if (spec.modality !== 'vision') {
+        latest = await fetchModelInventory(model, controller.signal, selectedLayer, 'main', 'text')
+      }
+      if (spec.vision) {
+        latest = await fetchModelInventory(model, controller.signal, selectedVisionLayer, 'main', 'vision')
+      }
+      if (!latest) {
+        latest = await fetchModelInventory(model, controller.signal, selectedLayer, 'main', 'text')
+      }
+      if (latest) applyInventory(latest)
+    }
+    runProbes().catch(() => {})
     return () => {
       active = false
       controller.abort()

@@ -38,6 +38,10 @@ function isFullHfUrl(raw: string): boolean {
 
 type AppView = 'home' | 'gallery' | 'theme'
 
+const STATIC_PATH_PREFIXES = new Set(['assets', 'film', 'media'])
+const STATIC_FILE_EXT_RE = /\.(?:js|mjs|css|svg|png|jpe?g|webp|ico|json|map|woff2?|ttf|u8|bf16|mp4|txt|xml)$/i
+const NESTED_MODEL_PATH_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
 function parseRouteFromLocation(): { model: string | null; view: AppView } {
   const params = new URLSearchParams(window.location.search)
   const m = params.get('model')
@@ -48,8 +52,11 @@ function parseRouteFromLocation(): { model: string | null; view: AppView } {
   const path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
   if (path === 'gallery') return { model: null, view: 'gallery' }
   if (path === 'theme') return { model: null, view: 'theme' }
-  if (path && path.includes('/') && !path.includes('.')) {
-    return { model: path, view: 'home' }
+  if (path && NESTED_MODEL_PATH_RE.test(path)) {
+    const [owner] = path.split('/')
+    if (!STATIC_PATH_PREFIXES.has(owner) && !STATIC_FILE_EXT_RE.test(path)) {
+      return { model: path, view: 'home' }
+    }
   }
   return { model: null, view: 'home' }
 }

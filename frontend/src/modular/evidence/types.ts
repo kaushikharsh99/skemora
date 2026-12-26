@@ -143,6 +143,9 @@ export interface ModelEvidence {
   tensorMeta: Record<string, TensorShapeMeta>
   totalSizeBytes?: number
   probedShards: string[]
+  componentOutcomes?: Record<string, 'loaded' | 'disabled' | 'failed'>
+  failedComponents?: string[]
+  disabledComponents?: string[]
   inventory: InventoryResult
   schedule: BlockScheduleIR
   algebra: ShapeAlgebraMetrics

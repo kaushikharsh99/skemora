@@ -59,6 +59,11 @@ export interface MetadataCoverage {
   shardsNotInspected: number
   confidence: ConfidenceLevel
   modelRevision: string
+  missingShards?: string[]
+  expectedShards?: number
+  componentOutcomes?: Record<string, 'loaded' | 'disabled' | 'failed'>
+  failedComponents?: string[]
+  disabledComponents?: string[]
 }
 
 export interface GraphNode {

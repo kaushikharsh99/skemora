@@ -13,7 +13,7 @@ import { renderSemanticDiagram } from '../engine/semantic/render'
 import { buildSemanticTree } from '../engine/semantic/tree'
 import type { DetailPreset, DiagramLayout, SemanticNode, WorkspaceState } from '../engine/semantic/types'
 import { getWalkthroughSteps } from '../engine/semantic/walkthroughSteps'
-import { parseConfig, UnsupportedConfigError, verifySpecAgainstTensors, type ArchSpec } from '../engine/spec'
+import { computeKvCachePerTokenBytes, estimateTextParams, parseConfig, UnsupportedConfigError, verifySpecAgainstTensors, type ArchSpec } from '../engine/spec'
 import { buildStructuralArchSpec } from '../engine/structural/structuralGraph'
 import type { AtlasOptions } from '../visualization/diagram/atlas/core'
 import { narrateStage } from '../visualization/diagram/scene3dNarration'
@@ -69,6 +69,7 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
   }
 
   // Fill only missing dims from SafeTensors shapes; never overwrite real config.json scalars
+  const hadMissing = Boolean(next.missing_dims && next.missing_dims.length > 0)
   if ((!next.hidden_size || next.hidden_size <= 0) && alg.hiddenSize) {
     next.hidden_size = alg.hiddenSize
   }
@@ -95,6 +96,21 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
       }
     }
     next.attention = nextAttn
+  }
+  if (hadMissing && next.missing_dims) {
+    next.missing_dims = next.missing_dims.filter(dim => {
+      if (dim === 'num_attention_heads') return !(next.attention?.num_heads > 0)
+      if (dim === 'intermediate_size') return !(next.intermediate_size > 0)
+      if (dim === 'vocab_size') return !(next.vocab_size && next.vocab_size > 0)
+      return true
+    })
+    if (next.missing_dims.length === 0) {
+      delete next.missing_dims
+      const dt = (next.kv_cache_dtype || 'BF16').toUpperCase()
+      const bytes = dt === 'F32' ? 4 : dt === 'F64' ? 8 : dt === 'F8_E4M3' || dt === 'F8_E5M2' ? 1 : 2
+      estimateTextParams(next, bytes, next.kv_cache_dtype ?? 'BF16', next.kv_cache_dtype_assumed ?? true)
+      next.param_source = 'config_estimate'
+    }
   }
 
   // Reconcile MoE physical expert counts + dense warmup prefix detected from SafeTensors weight_map
@@ -123,7 +139,10 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
 
   if (alg.isQuantizedFp8 && !next.quantization) {
     next.quantization = { method: 'fp8', bits: 8 }
-    next.kv_cache_dtype = 'F8_E4M3'
+    // Do not treat quantized weight precision as confirmed runtime KV cache precision.
+    if (next.kv_cache_dtype_assumed) {
+      next.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(next, 2)
+    }
   }
 
   const vaeCfg = evidence.subConfigs.vae ?? evidence.rawConfig?.vae_config ?? null

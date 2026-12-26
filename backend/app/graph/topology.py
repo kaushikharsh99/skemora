@@ -73,7 +73,7 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
     modality = getattr(spec, "modality", "llm")
     is_moe = bool(spec.moe) or mt in MOE_TYPES
 
-    text_tensors = [t for t in tensors if getattr(t, "component", "text") in ("text", "head")]
+    text_tensors = [t for t in tensors if getattr(t, "component", "text") in ("text", "head", "encoder", "decoder")]
     vision_tensors = [t for t in tensors if getattr(t, "component", "unknown") == "vision"]
     proj_tensors = [t for t in tensors if getattr(t, "component", "unknown") == "projector"]
 
@@ -313,9 +313,40 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
     emb = _group(tensors, None, "embedding")
     N("embed", "Token embeddings", "embedding", component="text", ts=emb, ev="embed_tokens.weight" if emb else "config only",
       in_dim=spec.vocab_size, out_dim=spec.hidden_size, conf="verified" if emb else "config")
-    N("blocks", f"Transformer layers ×{len(layers)}", "block", component="text",
-      conf="verified" if available else "config", collapsed=len(layers),
-      ev="repeated block — expand one layer below")
+
+    ed = getattr(spec, "encoder_decoder", None)
+    is_enc_dec = modality == "encoder_decoder" and ed is not None
+    if is_enc_dec:
+        enc_tensors = [t for t in text_tensors if getattr(t, "component", None) == "encoder" or "encoder." in t.name]
+        dec_tensors = [t for t in text_tensors if getattr(t, "component", None) == "decoder" or "decoder." in t.name]
+        enc_layers = sorted({t.layer for t in enc_tensors if t.layer is not None}) or list(range(ed.encoder_layers))
+        dec_layers = sorted({t.layer for t in dec_tensors if t.layer is not None}) or list(range(ed.decoder_layers))
+        N("encoder_blocks", f"Encoder layers ×{len(enc_layers)}", "block", component="encoder",
+          conf="verified" if available else "config", collapsed=len(enc_layers),
+          ev="bidirectional encoder stack")
+        N("encoder_final_norm", "Encoder final normalization", "norm", component="encoder",
+          conf="verified" if any("encoder.final_layer_norm" in t.name for t in enc_tensors) else "config")
+        N("blocks", f"Decoder layers ×{len(dec_layers)}", "block", component="decoder",
+          conf="verified" if available else "config", collapsed=len(dec_layers),
+          ev="autoregressive decoder stack with encoder-decoder cross-attention")
+        E("embed", "encoder_blocks")
+        E("encoder_blocks", "encoder_final_norm")
+        E("embed", "blocks")
+        E("encoder_final_norm", "blocks", kind="cross_attention", conf="verified" if available else "config")
+        # Keep encoder representative block attached when encoder tensors exist
+        enc_rep = enc_layers[0] if enc_layers else 0
+        enc_ts_rep = [t for t in enc_tensors if t.layer == enc_rep]
+        if enc_ts_rep:
+            N(f"encoder_block:{enc_rep}", f"Encoder Layer {enc_rep} (representative)", "block", level=2,
+              parent="encoder_blocks", layer=enc_rep, component="encoder", ts=enc_ts_rep, conf="verified")
+            E(f"encoder_block:{enc_rep}", "encoder_blocks")
+        layers = dec_layers
+    else:
+        enc_tensors = []
+        dec_tensors = []
+        N("blocks", f"Transformer layers ×{len(layers)}", "block", component="text",
+          conf="verified" if available else "config", collapsed=len(layers),
+          ev="repeated block — expand one layer below")
 
     if rep_layer is not None:
         # Use the configured model depth, the same bound the API route checks, rather than
@@ -323,6 +354,8 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
         # layers that are still valid for the model.
         if modality == "vision":
             depth = v.num_layers if v else spec.num_layers
+        elif is_enc_dec:
+            depth = ed.decoder_layers
         else:
             depth = spec.num_layers
         if rep_layer < 0 or depth <= 0 or rep_layer >= depth:
@@ -333,7 +366,8 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
         if moe_layers:
             rep = moe_layers[0]
     bp = f"block:{rep}"
-    N(bp, f"Layer {rep} (representative)", "block", level=2, parent="blocks", layer=rep, component="text",
+    N(bp, f"{'Decoder ' if is_enc_dec else ''}Layer {rep} (representative)", "block", level=2, parent="blocks", layer=rep,
+      component="decoder" if is_enc_dec else "text",
       conf="verified" if available else "partial", ev="tensors present" if available else "no tensor evidence")
 
     if modality == "vlm":
@@ -346,49 +380,60 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
             E("projector", "mm_fusion")
             E("embed", "mm_fusion")
             E("mm_fusion", "blocks")
-    else:
+    elif not is_enc_dec:
         E("embed", "blocks")
 
     E("blocks", "final_norm")
     E(bp, "blocks")
     fin = _group(tensors, None, "final_norm")
     N("final_norm", "Final normalization", "norm", component="text", ts=fin, conf="verified" if fin else "config")
-    head = _group(tensors, None, "lm_head")
-    N("lm_head", "LM head", "head", component="head", ts=head, in_dim=spec.hidden_size, out_dim=spec.vocab_size,
-      conf="verified" if head else "inferred", ev="tied embeddings" if (available and not head) else "")
-    E("final_norm", "lm_head")
+    enc_head_type = getattr(spec, "encoder_head_type", None)
+    if modality == "encoder_only" and enc_head_type == "classifier":
+        cls_ts = [t for t in tensors if t.module in ("classifier", "classification_head") or "classifier" in t.name]
+        N("classifier_head", "Classification head", "head", component="head", ts=cls_ts,
+          in_dim=spec.hidden_size, out_dim=getattr(spec, "num_labels", None) or 2,
+          conf="verified" if cls_ts else "config", ev=f"num_labels={getattr(spec, 'num_labels', None) or 2}")
+        E("final_norm", "classifier_head")
+    elif modality == "encoder_only" and enc_head_type in ("none", "pooler"):
+        pass
+    else:
+        head = _group(tensors, None, "lm_head")
+        N("lm_head", "LM head", "head", component="head", ts=head, in_dim=spec.hidden_size, out_dim=spec.vocab_size,
+          conf="verified" if head else "inferred", ev="tied embeddings" if (available and not head) else "")
+        E("final_norm", "lm_head")
 
     pre = f"{bp}:"
+    block_tensors = dec_tensors if is_enc_dec else text_tensors
     # Block internals (only if tensor evidence exists for this layer)
-    if available and any(t.layer == rep for t in text_tensors):
+    if available and any(t.layer == rep for t in block_tensors):
         post = spec.norm_mode == "post"
-        n1 = _group(text_tensors, rep, "post_attn_norm" if post else "input_norm")
-        n2 = _group(text_tensors, rep, "post_ffn_norm" if post else "post_attn_norm")
+        n1 = _group(block_tensors, rep, "post_attn_norm" if post else "input_norm")
+        n2 = _group(block_tensors, rep, "post_ffn_norm" if post else "post_attn_norm")
         if spec.delta and spec.delta.streams:
-            n1, n2 = _group(text_tensors, rep, "attn_hyper"), _group(text_tensors, rep, "mlp_hyper")
+            n1, n2 = _group(block_tensors, rep, "attn_hyper"), _group(block_tensors, rep, "mlp_hyper")
         N(pre + "norm1", "RMSNorm/LayerNorm 1", "norm", level=2, parent=bp, layer=rep, component="text", ts=n1, conf="verified" if n1 else "inferred")
         N(pre + "norm2", "RMSNorm/LayerNorm 2", "norm", level=2, parent=bp, layer=rep, component="text", ts=n2, conf="verified" if n2 else "inferred")
 
-        pre_ffn_n = _group(text_tensors, rep, "pre_ffn_norm")
-        post_ffn_n = _group(text_tensors, rep, "post_ffn_norm")
+        pre_ffn_n = _group(block_tensors, rep, "pre_ffn_norm")
+        post_ffn_n = _group(block_tensors, rep, "post_ffn_norm")
         if pre_ffn_n:
             N(pre + "pre_ffn_norm", "Pre-FFN Norm", "norm", level=2, parent=bp, layer=rep, component="text", ts=pre_ffn_n, conf="verified")
         if post_ffn_n and not post:
             N(pre + "post_ffn_norm", "Post-FFN Norm", "norm", level=2, parent=bp, layer=rep, component="text", ts=post_ffn_n, conf="verified")
 
-        q_all = _group(text_tensors, rep, "attention")
+        q_all = _group(block_tensors, rep, "attention")
         q_only = [t for t in q_all if ".o_proj." not in t.name]
-        qa = _group(text_tensors, rep, "attention_q_a")
-        qb = _group(text_tensors, rep, "attention_q_b")
-        kva = _group(text_tensors, rep, "attention_kv_a")
-        kvb = _group(text_tensors, rep, "attention_kv_b")
-        op = _group(text_tensors, rep, "attention_o") + [t for t in q_all if ".o_proj." in t.name]
-        fused = _group(text_tensors, rep, "attention_qkv_fused")
-        qk_norm = _group(text_tensors, rep, "attention_qk_norm")
+        qa = _group(block_tensors, rep, "attention_q_a")
+        qb = _group(block_tensors, rep, "attention_q_b")
+        kva = _group(block_tensors, rep, "attention_kv_a")
+        kvb = _group(block_tensors, rep, "attention_kv_b")
+        op = _group(block_tensors, rep, "attention_o") + [t for t in q_all if ".o_proj." in t.name]
+        fused = _group(block_tensors, rep, "attention_qkv_fused")
+        qk_norm = _group(block_tensors, rep, "attention_qk_norm")
 
         delta = spec.delta and spec.layer_types and 0 <= rep < len(spec.layer_types) and spec.layer_types[rep] == "linear_attention"
         if delta:
-            linear = _group(text_tensors, rep, "linear_attn")
+            linear = _group(block_tensors, rep, "linear_attn")
             N(pre + "linear_attn", "Gated DeltaNet", "attention", level=2, parent=bp, layer=rep, component="text",
               ts=linear, conf="verified" if linear else "config", in_dim=spec.hidden_size, out_dim=spec.hidden_size)
             E(pre + "norm1", pre + "linear_attn", conf="inferred")
@@ -426,7 +471,7 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
             if post:
                 E(pre + "attn_o", pre + "norm1")
         else:
-            cross_ts = [t for t in text_tensors if t.layer == rep and t.category == "cross_attention"]
+            cross_ts = [t for t in block_tensors if t.layer == rep and t.category == "cross_attention"]
             if cross_ts:
                 N(pre + "cross_attn", "Gated Cross-Attention", "cross_attention", level=2, parent=bp, layer=rep, component="text", ts=cross_ts, in_dim=spec.hidden_size, out_dim=spec.hidden_size)
                 E(pre + "norm1", pre + "cross_attn")
@@ -445,7 +490,7 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
             N(pre + "qk_norm", "Q/K norm", "norm", level=2, parent=bp, layer=rep, component="text", ts=qk_norm)
         table = next((t for t in spec.delta.tables if t.layer == rep), None) if spec.delta else None
         if table:
-            ple = _group(text_tensors, rep, "ple")
+            ple = _group(block_tensors, rep, "ple")
             weights = [t for t in ple if ".ngram_embedding." in t.name and t.name.endswith(".weight")]
             shard_ids = {t.name.split(".")[-2] for t in weights}
             complete = (len(weights) == table.shards and table.rows % table.shards == 0
@@ -464,11 +509,11 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
             E(bp, pre + "norm1", kind="residual", conf="inferred")
 
         # MLP / MoE
-        mlp = _group(text_tensors, rep, "mlp")
-        gate_up = _group(text_tensors, rep, "mlp_gate_up_fused")
-        router = _group(text_tensors, rep, "router")
-        shared = _group(text_tensors, rep, "shared_expert")
-        experts = [t for t in text_tensors if t.layer == rep and t.category == "moe_expert"]
+        mlp = _group(block_tensors, rep, "mlp")
+        gate_up = _group(block_tensors, rep, "mlp_gate_up_fused")
+        router = _group(block_tensors, rep, "router")
+        shared = _group(block_tensors, rep, "shared_expert")
+        experts = [t for t in block_tensors if t.layer == rep and t.category == "moe_expert"]
         routed = is_moe and _is_moe_layer(spec, rep) and (router or experts)
         if routed:
             expert_indices = {t.expert for t in experts if t.expert is not None}
@@ -502,7 +547,7 @@ def build_graph(model_id: str, spec, tensors: list, available: bool, note: str |
             else:
                 E(pre + "norm2", pre + "mlp")
 
-        unk = [t for t in text_tensors if t.layer == rep and t.module == "unknown"]
+        unk = [t for t in block_tensors if t.layer == rep and t.module == "unknown"]
         if unk:
             N(pre + "unknown", f"Unmapped tensors ×{len(unk)}", "unknown", level=2, parent=bp, layer=rep, component="text", ts=unk, conf="unknown")
         g.confidence = "verified" if available else "partial"
