@@ -576,7 +576,14 @@ def main() -> int:
 
             # 6. Mobile & tablet responsive layout invariants (Issue #102)
             page.set_viewport_size({"width": 390, "height": 844})
-            page.wait_for_timeout(300)
+            page.wait_for_function(
+                """() => {
+                  const panel = document.querySelector('.contextual-inspector-panel');
+                  return Boolean(panel && panel.getBoundingClientRect().top >= window.innerHeight - 4);
+                }""",
+                polling=100,
+                timeout=5000,
+            )
             mob = page.evaluate("""() => {
               const stage = document.querySelector('.interactive-stage')?.getBoundingClientRect();
               const bar = document.querySelector('.diagram-workspace-toolbar')?.getBoundingClientRect();
