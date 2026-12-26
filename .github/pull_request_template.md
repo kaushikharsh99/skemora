@@ -15,13 +15,12 @@ Describe what this pull request changes and why.
 - [ ] 2D Semantic & Composable Rendering (`frontend/src/engine/semantic/*`, `engine/render/*`, `engine/domains/*`)
 - [ ] 3D WebGL2 Canvas, Atlas & Live Explanation (`frontend/src/visualization/diagram/*`, `visualization/inference/*`)
 - [ ] App Shell, Theme, Icons & UI (`frontend/index.html`, `frontend/public/*`, `App.tsx`, `style.css`, `shared/ui/Icons.tsx`)
-- [ ] Optional Backend Parity (`backend/app/*`, `backend/tests/*`)
 - [ ] Documentation, Scripts, Build or CI
 
 ## Verification Checklist
 
-- [ ] `npm run check` passes locally (hygiene, `tsc -b`, `vitest run`, `vite build`, bundle budget, backend `compileall`/`ruff`/`pytest`, subfamily gate)
+- [ ] `npm run check` passes locally (hygiene, `tsc -b`, `vitest run` incl. 268-subfamily gate, `vite build`, bundle budget)
 - [ ] `npm run check:all` passes when UI, 2D/3D engines, shaders, or camera flow changed (includes Playwright WebGL2 E2E smoke test)
 - [ ] Relevant documentation updated (see `AGENTS.md` Section 6)
 - [ ] Zero fabricated dimensions, parameter counts, or masks (provenance badges preserved)
-- [ ] Zero Unicode emojis in `frontend/src/**` and `backend/app/**`
+- [ ] Zero Unicode emojis in `frontend/src/**`

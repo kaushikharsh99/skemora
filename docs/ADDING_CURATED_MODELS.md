@@ -41,10 +41,10 @@ If the mechanism also needs bespoke 2D subtree geometry and 3D Atlas blocks, cre
 ## 3. Adding or Updating a Sub-Family (Level-2)
 
 1. Edit the appropriate domain module in `frontend/src/modular/subfamilies/<domain>/subfamilies.ts`.
-2. Refresh `frontend/src/modular/subfamilies/index.generated.ts` and `backend/app/engine/subfamilies.generated.json`:
+2. Refresh `frontend/src/modular/subfamilies/index.generated.ts`:
 
 ```bash
 ./frontend/node_modules/.bin/vite-node scripts/build_subfamily_index.ts
 ```
 
-3. Verify `python3 scripts/test_detailed_subfamilies.py --all` (`268+` passing) and `npm --prefix frontend test`.
+3. Verify `npm --prefix frontend test` (includes the 268-subfamily end-to-end Vitest gate).

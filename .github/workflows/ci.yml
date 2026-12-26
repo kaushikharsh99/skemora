@@ -38,19 +38,6 @@ jobs:
       - run: npm --prefix frontend ci || npm --prefix frontend install
       - run: npm --prefix frontend test
 
-  backend-checks:
-    name: Backend Compile, Lint & Pytest
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install ./backend[dev] ruff
-      - run: python -m compileall -q backend/app backend/tests
-      - run: ruff check backend/app backend/tests
-      - run: python -m pytest backend/tests -q -k "not live"
-
   e2e-webgl-smoke:
     name: Playwright WebGL2 E2E Smoke
     runs-on: ubuntu-latest

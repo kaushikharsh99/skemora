@@ -2,7 +2,7 @@
 
 Welcome to **Skemora** — an interactive architecture explorer that turns Hugging Face model configurations and bounded SafeTensors header metadata into flat 2D vector diagrams, a WebGL2 3D tensor atlas, and synchronized step-by-step forward-pass walkthroughs.
 
-The production web app runs **100% client-side in the browser** (`frontend/`) using bounded HTTP `Range` requests against Hugging Face (no weight downloads, GPUs, or API keys required). An optional FastAPI backend (`backend/`) provides API, topology, and SVG/PNG export parity.
+The production web app runs **100% client-side in the browser** (`frontend/`) using bounded HTTP `Range` requests against Hugging Face (no weight downloads, GPUs, or API keys required). The historical FastAPI backend (`backend/`) was retired after commit `4fac45f` to keep a single TypeScript engine.
 
 ---
 
@@ -10,7 +10,7 @@ The production web app runs **100% client-side in the browser** (`frontend/`) us
 
 | Area | Key Paths | Responsibility |
 | --- | --- | --- |
-| Root Scripts & Gates | `package.json`, `scripts/pre_pr_check.sh`, `scripts/check_repo_hygiene.py`, `scripts/build_subfamily_index.ts`, `scripts/build_catalog_index.ts`, `scripts/scaffold_model.ts`, `scripts/test_detailed_subfamilies.py`, `scripts/e2e_webgl_smoke.py` | Workspace commands, hygiene & bundle checks, index generation, showcase scaffolding, 268-subfamily gate, Chromium WebGL2 E2E smoke test |
+| Root Scripts & Gates | `package.json`, `scripts/pre_pr_check.sh`, `scripts/check_repo_hygiene.py`, `scripts/build_subfamily_index.ts`, `scripts/build_catalog_index.ts`, `scripts/scaffold_model.ts`, `scripts/e2e_webgl_smoke.py` | Workspace commands, hygiene & bundle checks, index generation, showcase scaffolding, Chromium WebGL2 E2E smoke test |
 | App Shell & Brand | `frontend/index.html`, `frontend/public/favicon.svg`, `frontend/public/media/*`, `frontend/src/App.tsx`, `frontend/src/components/{HomePage,GalleryPage,ThemePage}.tsx`, `frontend/src/data/{curatedModels,galleryModels}.ts`, `frontend/src/theme.ts`, `frontend/src/styles/{theme,pages,shell}.css`, `frontend/src/style.css`, `frontend/src/shared/ui/Icons.tsx` | Adaptive light/dark studio homepage with bespoke tensor renders, searchable 57-model Gallery (`?view=gallery`), Design System reference (`?view=theme`), universal tokens, ungated presets (`EXAMPLES`), logo & favicon, HF search, routing |
 | Evidence & HF Loading | `frontend/src/modular/evidence/{loader,topology,classifier,domainClassifier,types}.ts`, `frontend/src/shared/api/api.ts`, `frontend/src/graph/{discovery,tensors,mapping,types}.ts` | Parallel dual-source `loadModelEvidence()` (`config.json` + SafeTensors headers / multi-component repos / local checkpoints), Shape Algebra, layer clustering, regex tensor annotation |
 | Modular Core (`src/modular/`) | `primitives/` (24 micro-engines), `archetypes/` (10 engines), `blocks/` (14 vertical `BlockPlugin` folders + lazy `atlas3d.ts`), `solvers/` (5 2D layout solvers), `graph/` (`BlockGraphIR`), `choreography/` (motion primitives & `DataProbe`), `grammar/` (`defineArchitecture()`), `subfamilies/` (268 lazy recipes), `custom/` (9 sparse showcases), `compiler.ts` | Single `compileModelScene(evidence)` pipeline powering 2D, 3D, Focus Mode, Inspector, 4-mode export, and Live Explanation with zero duplicate fetches |
@@ -18,8 +18,7 @@ The production web app runs **100% client-side in the browser** (`frontend/`) us
 | Workspace & Modals | `frontend/src/visualization/diagram/{DiagramView,FamilyRepresentation,SubfamilyRepresentation,CustomModelRequestModal}.tsx` | Unified 2D/3D canvas, Tier 1/2 inspector cards, detail presets, Search, Compare, exports, unified `Report Error`, `Architecture Unavailable` recovery |
 | 3D Tensor Atlas & WebGL2 | `frontend/src/visualization/diagram/atlas/` (`plugins.ts`, `builtins.ts`, `animators.ts`, `topologies.ts`, `sections.ts`, `buildAtlas.ts`, `composableAtlas.ts`, `structuralAtlas.ts`, `headIsolation.ts`, `layer.ts`, `layerConfig.ts`, `domainFamilies/`), `Scene3DCanvas.tsx`, `scene3dModels.ts`, `scene3dNarration.ts`, `studioLighting.ts` | Composable 3D Atlas registries + vertical `BlockPlugin3D` (`atlas3dRegistry.ts`), `GLSL3` tensor shaders, Orbit/Pan/Zoom, `paused` background-modal guard, head/GQA isolation, `stepTourClock` |
 | Live Explanation Tour | `frontend/src/visualization/inference/{InferenceWalkthrough,TourStepVisual,ComponentStepVisuals,TensorVolume}.tsx`, `inference.css` | Synchronized 3D walkthrough + 2D Step Cards sharing one timeline, `Key Innovation` badge, `DataProbe` shape pill, full-size loading skeleton |
-| Optional Parity Backend | `backend/app/main.py`, `backend/app/engine/` (`spec.py`, `fetch.py`, `gguf.py`, `domains.py`, `subfamilies.generated.json`, `render/`), `backend/app/graph/` (`tensors.py`, `mapping.py`, `topology.py`, `graph.py`, `export.py`) | FastAPI parity engine, SVG/PNG export, rate limiting, SVG sanitization |
-| Offline Fixtures & Tests | `backend/tests/fixtures/*.json`, `frontend/src/visualization/diagram/atlas/__fixtures__/*.json`, `tests/fixtures/`, `frontend/src/**/*.test.ts(x)`, `backend/tests/test_*.py` | Shared configs for deterministic Vitest (26 files) & Pytest (6 files) parity suites |
+| Offline Fixtures & Tests | `tests/fixtures/*.json`, `frontend/src/visualization/diagram/atlas/__fixtures__/*.json`, `frontend/src/**/*.test.ts(x)` | Shared configs for deterministic Vitest suites (incl. 268-subfamily gate) |
 
 ---
 
@@ -28,7 +27,7 @@ The production web app runs **100% client-side in the browser** (`frontend/`) us
 Read the relevant guide(s) before changing a subsystem:
 
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Universal **Tensor Specimen** theme guideline (6 rounded-box Atlas roles, surfaces, radii, bevels, typography, motion, and `?view=theme` guide).
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — End-to-end data flow, `ModelEvidence` + SafeTensors bounded Range verification, `ArchSpec` normalization, layer schedules, and FastAPI parity.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — End-to-end data flow, `ModelEvidence` + SafeTensors bounded Range verification, `ArchSpec` normalization, and layer schedules.
 - [docs/ARCHITECTURE_MIGRATION.md](docs/ARCHITECTURE_MIGRATION.md) — Full `frontend/src/modular/` directory layout (Steps 1–5: Solvers, `BlockGraphIR`, 14 vertical `BlockPlugin`s, `choreography`, `defineArchitecture()`), hard invariants, and automated gates.
 - [docs/SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md) — Support matrix across LLMs, Encoders, Encoder-Decoders, Pure Vision, VLMs, tensor-mapping coverage, known gaps, and extension checklist.
 - [docs/VISION_AND_VLM.md](docs/VISION_AND_VLM.md) — Pure Vision stems, Conv2d/Conv3d patches, bidirectional vs. windowed attention, projectors, and fusion strategies.
@@ -46,15 +45,15 @@ Read the relevant guide(s) before changing a subsystem:
 ## 3. Non-Negotiable Invariants
 
 1. **Zero Fabrication:** Never invent hidden dimensions, parameter counts, tensor shapes, or verification status when metadata is missing. Preserve exact provenance badges (`SafeTensors Verified`, `Partial Shards`, `Mismatch Warning`, `Config Estimate`) and mark unmapped weights explicitly as `unknown`.
-2. **Frontend / Backend Parity:** Changes to model parsing, QK-norm/norm-mode rules, projector kinds, parameter/KV estimation, or SafeTensors mapping in `frontend/src/engine/spec.ts` and `frontend/src/graph/mapping.ts` must be mirrored in `backend/app/engine/spec.py` and `backend/app/graph/mapping.py` (with shared fixtures under `backend/tests/fixtures/`).
+2. **Single TypeScript Engine:** Model parsing, QK-norm/norm-mode rules, projector kinds, parameter/KV estimation, and SafeTensors mapping live solely in `frontend/src/` (shared config fixtures under `tests/fixtures/`).
 3. **Repository Hygiene (`scripts/check_repo_hygiene.py`):**
-   - **Zero Unicode emojis** anywhere in `frontend/src/**` or `backend/app/**` (enforced by both hygiene script and `App.test.tsx`). Use SVG icons from `frontend/src/shared/ui/Icons.tsx`.
+   - **Zero Unicode emojis** anywhere in `frontend/src/**` (enforced by both hygiene script and `App.test.tsx`). Use SVG icons from `frontend/src/shared/ui/Icons.tsx`.
    - **Zero personal filesystem paths** in source, tests, configs, or Markdown docs.
    - **Per-chunk bundle budget:** Every JS chunk under `frontend/dist/assets/*.js` must stay `<= 750 kB`, and `vendor-three` must stay lazily loaded (zero preload in `dist/index.html`).
    - **No `three` / `visualization/` leaks** in non-`atlas3d.ts` files inside `frontend/src/modular/`.
 4. **Ungated Curated Examples:** Every preset in `EXAMPLES` (`frontend/src/data/curatedModels.ts`) must remain publicly accessible (`gated: false`, HTTP 200 without an HF token).
-5. **Protected `main` Branch:** Repository ruleset **`Protect main`** requires Pull Requests and blocks direct pushes, force-pushes, and branch deletion on `main`. Never push directly to `main`; run `npm run check` and monitor the 4 CI jobs (`Hygiene, Typecheck & Build`, `Frontend Unit & Integration Tests`, `Backend Compile, Lint & Pytest`, `Playwright WebGL2 E2E Smoke`) before merging.
-6. **Trait Sync & Flat Non-Gradient Visuals:** Keep `frontend/src/engine/families/traits.json` 1:1 with `backend/app/engine/spec.py` & `topology.py` (`backend/tests/test_family_traits_sync.py`). Keep all 2D diagrams, SVGs, logos, and Step Card visuals strictly flat with zero gradients.
+5. **Protected `main` Branch:** Repository ruleset **`Protect main`** requires Pull Requests and blocks direct pushes, force-pushes, and branch deletion on `main`. Never push directly to `main`; run `npm run check` and monitor the 3 CI jobs (`Hygiene, Typecheck & Build`, `Frontend Unit & Integration Tests`, `Playwright WebGL2 E2E Smoke`) before merging.
+6. **Flat Non-Gradient Visuals:** Keep all 2D diagrams, SVGs, logos, and Step Card visuals strictly flat with zero gradients.
 
 ---
 
@@ -62,10 +61,10 @@ Read the relevant guide(s) before changing a subsystem:
 
 | Task | Primary Files | Docs to Read & Sync |
 | --- | --- | --- |
-| Add/fix LLM, Vision, Seq2Seq, or VLM family parsing | `frontend/src/engine/families/*`, `spec.ts`, `traits.json`, `backend/app/engine/spec.py` | `docs/SUPPORTED_ARCHITECTURES.md`, `docs/ARCHITECTURE.md`, (`docs/VISION_AND_VLM.md` if multimodal) |
-| Add/fix SafeTensors weight-name regexes | `frontend/src/engine/families/*` (`tensorRules`), `graph/mapping.ts`, `backend/app/graph/mapping.py`, `topology.py` | `docs/SUPPORTED_ARCHITECTURES.md`, `docs/ARCHITECTURE.md` |
+| Add/fix LLM, Vision, Seq2Seq, or VLM family parsing | `frontend/src/engine/families/*`, `spec.ts`, `traits.json` | `docs/SUPPORTED_ARCHITECTURES.md`, `docs/ARCHITECTURE.md`, (`docs/VISION_AND_VLM.md` if multimodal) |
+| Add/fix SafeTensors weight-name regexes | `frontend/src/engine/families/*` (`tensorRules`), `graph/mapping.ts` | `docs/SUPPORTED_ARCHITECTURES.md`, `docs/ARCHITECTURE.md` |
 | Change homepage presets or search UX | `frontend/src/data/curatedModels.ts`, `App.tsx`, `frontend/src/shared/api/api.ts`, `frontend/src/App.test.tsx` | `README.md`, `AGENTS.md` |
-| Add/fix domain subfamilies | `frontend/src/modular/subfamilies/<domain>/subfamilies.ts`, `scripts/build_subfamily_index.ts`, `backend/app/engine/domains.py` | `docs/DETAILED_SUBFAMILY_CHECKLIST.md`, `docs/ADDING_ARCHITECTURES.md`, `docs/DIAGRAMS_2D.md` |
+| Add/fix domain subfamilies | `frontend/src/modular/subfamilies/<domain>/subfamilies.ts`, `scripts/build_subfamily_index.ts` | `docs/DETAILED_SUBFAMILY_CHECKLIST.md`, `docs/ADDING_ARCHITECTURES.md`, `docs/DIAGRAMS_2D.md` |
 | Compose a new architecture / side branch | `frontend/src/modular/grammar/*`, `frontend/src/modular/custom/showcases/*` | `docs/ADDING_ARCHITECTURES.md`, `docs/ADDING_CURATED_MODELS.md` |
 | Add/modify a neural mechanism vertically | `frontend/src/modular/blocks/<name>/{detect,build2d,choreography,atlas3d,index}.ts` | `docs/ADDING_ARCHITECTURES.md`, `docs/DIAGRAMS_2D.md`, `docs/DIAGRAMS_3D_AND_TOUR.md` |
 | Edit the scroll-driven homepage film | `frontend/src/components/film/*`, `frontend/src/styles/film.css`, `scripts/export_film_data.py` (regenerates `frontend/public/film/`) | `docs/DIAGRAMS_3D_AND_TOUR.md` |
@@ -79,8 +78,8 @@ Read the relevant guide(s) before changing a subsystem:
 
 ## 5. Key Parity Fixture Notes
 
-- Use `qwen4_35b_a3b.json` and `qwen35_08b.json` in `backend/tests/fixtures/` for hybrid decoder parity. Check that layer 2 has recurrent state and layer 3 has attention. Treat FP8 scales separately from expert parameters. Qwen 4 uses one-based `ple_layer_ids`; the n-gram table appears only on zero-based text layer 1 for this fixture.
-- The OLMo 3 and SmolLM3 presets share configs under `backend/tests/fixtures/` between Pytest and the Atlas Vitest suite. Check layers 2 and 3 when changing mask or rotary behavior.
+- Use `qwen4_35b_a3b.json` and `qwen35_08b.json` in `tests/fixtures/` for hybrid decoder checks. Check that layer 2 has recurrent state and layer 3 has attention. Treat FP8 scales separately from expert parameters. Qwen 4 uses one-based `ple_layer_ids`; the n-gram table appears only on zero-based text layer 1 for this fixture.
+- The OLMo 3 and SmolLM3 presets use shared configs under `tests/fixtures/` in the Atlas Vitest suite. Check layers 2 and 3 when changing mask or rotary behavior.
 
 ---
 
@@ -92,7 +91,7 @@ Run from repository root unless noted:
 # Local frontend dev server (http://localhost:5173)
 npm run dev
 
-# Fast pre-PR check (hygiene + tsc + vitest + vite build + bundle budget + offline pytest + compileall/ruff + 268 subfamilies)
+# Fast pre-PR check (hygiene + tsc + vitest incl. 268-subfamily gate + vite build + bundle budget)
 npm run check
 
 # Full pre-PR check including Chromium Headless WebGL2 E2E smoke test (required for UI, 2D/3D, shader, or camera changes)
@@ -100,9 +99,7 @@ npm run check:all
 
 # Standalone targeted checks
 npm test
-npm run test:backend
 npm run test:e2e
-python3 scripts/test_detailed_subfamilies.py --all
 python3 scripts/check_repo_hygiene.py --verify-dist
 ```
 

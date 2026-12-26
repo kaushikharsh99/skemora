@@ -14,9 +14,9 @@ import { annotate } from './graph/mapping'
 import type { TensorInfo } from './graph/types'
 import qwen4Config from '../../tests/fixtures/qwen4_config.json'
 import { buildVisionPatches } from './engine/semantic/flowSimulation'
-import vitConfig from '../../backend/tests/fixtures/vit_base.json'
-import mllamaConfig from '../../backend/tests/fixtures/llama3_2_11b_vision.json'
-import qwen3VlMoeConfig from '../../backend/tests/fixtures/qwen3_vl_moe.json'
+import vitConfig from '../../tests/fixtures/vit_base.json'
+import mllamaConfig from '../../tests/fixtures/llama3_2_11b_vision.json'
+import qwen3VlMoeConfig from '../../tests/fixtures/qwen3_vl_moe.json'
 
 // Sample Qwen fixture
 const qwenFixture = {
@@ -72,7 +72,7 @@ describe('TypeScript engine validation', () => {
     expect(spec.total_params).toBeGreaterThan(spec.active_params)
   })
 
-  it('parses Qwen3-VL-MoE config with backend-parity modality and estimates', () => {
+  it('parses Qwen3-VL-MoE config with accurate modality and parameter estimates', () => {
     const spec = parseConfig(qwen3VlMoeConfig, 'qwen3-vl-moe')
     expect(spec.modality).toBe('vlm')
     expect(spec.num_layers).toBe(48)

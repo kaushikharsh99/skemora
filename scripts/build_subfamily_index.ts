@@ -2,7 +2,7 @@
 /**
  * Builds the lightweight O(1) compact matcher (<45 kB raw) + lazy dynamic import index across all
  * 18 domain subfamily modules (`frontend/src/modular/subfamilies/<domain>/subfamilies.ts`),
- * eliminating the 694 kB eager JSON bundle from initial page load while keeping Python backend synced.
+ * eliminating the 694 kB eager JSON bundle from initial page load.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,7 +13,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const SUBFAM_ROOT = path.join(ROOT, 'frontend', 'src', 'modular', 'subfamilies')
 const OUT_TS = path.join(SUBFAM_ROOT, 'index.generated.ts')
-const OUT_PY_JSON = path.join(ROOT, 'backend', 'app', 'engine', 'subfamilies.generated.json')
 
 const DOMAIN_ORDER: DomainFamilyId[] = [
   'audio',
@@ -179,10 +178,8 @@ export function decodeCompactSubfamilies(): SubfamilyCatalogEntry[] {
 `
 
   fs.writeFileSync(OUT_TS, generated, 'utf-8')
-  fs.writeFileSync(OUT_PY_JSON, JSON.stringify(allEntries, null, 2), 'utf-8')
   const kb = (Buffer.byteLength(generated, 'utf-8') / 1024).toFixed(2)
   console.log(`Generated ${path.relative(ROOT, OUT_TS)} (${allEntries.length} subfamilies, ${kb} kB raw)`)
-  console.log(`Synced ${path.relative(ROOT, OUT_PY_JSON)}`)
 }
 
 main().catch(err => {

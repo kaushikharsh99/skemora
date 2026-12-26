@@ -7,7 +7,6 @@ import json
 import pathlib
 import re
 import sys
-import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -37,7 +36,7 @@ def collect_files(dirs: list[pathlib.Path], exts: set[str]) -> list[pathlib.Path
 def check_emojis() -> list[str]:
     errs: list[str] = []
     targets = collect_files(
-        [ROOT / "frontend" / "src", ROOT / "backend" / "app"],
+        [ROOT / "frontend" / "src"],
         {".ts", ".tsx", ".py", ".css", ".html"},
     )
     for f in targets:
@@ -55,9 +54,6 @@ def check_personal_paths_and_conflicts() -> list[str]:
         [
             ROOT / "frontend" / "src",
             ROOT / "frontend" / "vite.config.ts",
-            ROOT / "backend" / "app",
-            ROOT / "backend" / "tests",
-            ROOT / "backend" / "pyproject.toml",
             ROOT / "scripts",
             ROOT / ".github",
             ROOT / "README.md",
@@ -66,8 +62,6 @@ def check_personal_paths_and_conflicts() -> list[str]:
             ROOT / "package.json",
             ROOT / "frontend" / "package.json",
             ROOT / "vercel.json",
-            ROOT / "docker-compose.yml",
-            ROOT / "start.sh",
         ],
         {".ts", ".tsx", ".py", ".css", ".html", ".md", ".yml", ".yaml", ".json", ".sh", ".toml"},
     )
@@ -88,18 +82,13 @@ def check_configs() -> list[str]:
         ROOT / "frontend" / "package.json",
         ROOT / "frontend" / "tsconfig.json",
         ROOT / "vercel.json",
-        *sorted((ROOT / "backend" / "tests" / "fixtures").glob("*.json")),
+        *sorted((ROOT / "tests" / "fixtures").glob("*.json")),
     ]
     for jf in json_files:
         try:
             json.loads(jf.read_text(encoding="utf-8"))
         except Exception as exc:
             errs.append(f"Invalid JSON in {jf.relative_to(ROOT)}: {exc}")
-    toml_file = ROOT / "backend" / "pyproject.toml"
-    try:
-        tomllib.loads(toml_file.read_text(encoding="utf-8"))
-    except Exception as exc:
-        errs.append(f"Invalid TOML in {toml_file.relative_to(ROOT)}: {exc}")
     return errs
 
 
@@ -138,7 +127,7 @@ def main() -> int:
             print(f"  - {e}")
         return 1
 
-    scope = "emojis, paths, conflicts, JSON/TOML configs" + (", dist bundle" if args.verify_dist else "")
+    scope = "emojis, paths, conflicts, JSON configs" + (", dist bundle" if args.verify_dist else "")
     print(f"HYGIENE CHECK PASSED ({scope})")
     return 0
 

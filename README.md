@@ -150,29 +150,14 @@ npm run dev
 Open [localhost:5173](http://localhost:5173) (or the URL printed by Vite). Run `npm run build` to emit the static bundle to `frontend/dist/`.
 
 <details>
-<summary><strong>Optional FastAPI server (Python API)</strong></summary>
-
-Use the Python backend (Python 3.11+) for programmatic access to parsed specs, tensor inventories, graphs, and SVG/PNG exports:
+<summary><strong>Run with Docker (static Nginx frontend)</strong></summary>
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e "./backend[dev]"
-python -m uvicorn app.main:app --app-dir backend --port 8000
+docker build -t skemora ./frontend
+docker run -p 8080:80 skemora
 ```
 
-Browse [localhost:8000/docs](http://localhost:8000/docs) or [health](http://localhost:8000/api/v1/health). PNG export requires Cairo system libraries. See [CONTRIBUTING.md](CONTRIBUTING.md) for Windows setup.
-
-</details>
-
-<details>
-<summary><strong>Run both services with Docker Compose</strong></summary>
-
-```bash
-docker compose up --build
-```
-
-Open the studio at [localhost:8080](http://localhost:8080) and the API at [localhost:8000/docs](http://localhost:8000/docs).
+Open the studio at [localhost:8080](http://localhost:8080).
 
 </details>
 
@@ -183,16 +168,15 @@ Run from the repository root (`npm run check` and `npm run check:all` use the Py
 | Command | Checks |
 | --- | --- |
 | `npm run typecheck` | TypeScript strict compilation (`tsc -b`) |
-| `npm test` | Frontend unit and modular engine tests (Vitest) |
-| `npm run test:backend` | Offline backend tests (Pytest, excluding `live`) |
-| `npm run check` | Hygiene, types, tests, build, bundle budget, Python compile, Ruff, and 268-subfamily check |
+| `npm test` | Frontend unit and modular engine tests (Vitest, incl. 268-subfamily gate) |
+| `npm run check` | Hygiene, types, tests, build, and bundle budget |
 | `npm run check:all` | Everything above plus the headless Chromium WebGL2 smoke test |
 
 For `npm run check:all`, install Playwright and Chromium first:
 
 ```bash
-python -m pip install ruff playwright
-python -m playwright install chromium --with-deps
+python3 -m pip install playwright
+python3 -m playwright install chromium --with-deps
 npm run check:all
 ```
 

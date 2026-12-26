@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import qwen4 from '../../backend/tests/fixtures/qwen4_35b_a3b.json'
+import qwen4 from '../../tests/fixtures/qwen4_35b_a3b.json'
 import { parseConfig } from './engine/spec'
 import { buildSemanticTree } from './engine/semantic/tree'
 import { computeDiagramLayout } from './engine/semantic/layout'

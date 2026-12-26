@@ -23,7 +23,7 @@ The 3D builder combines **vertical `BlockPlugin3D` registrations** (`frontend/sr
 
 ### Atlas Build & Verification Contract
 - `buildAtlas.ts` builds one vertical residual stream per tower (`vision -> projector -> text`), opening `selectedLayer` (`layer.ts`) in detail (`layerConfig.ts`) and condensing preceding/following layers into `layer_stack_before` / `layer_stack_after`. For all `268` composable non-transformer subfamilies, `composableAtlas.ts` integrates `atlas/domainFamilies/` to emit domain-authentic 3D motifs (triplanes, RVQ stacks, pairformers, FFT slabs, split trees, action chunking horizons, rollout loops).
-- `atlas.test.ts`, `modular/__tests__/blockgraph-and-atlas.test.ts`, `modular/__tests__/all-268-subfamilies.test.ts`, `domainPipeline.test.ts`, and `scripts/test_detailed_subfamilies.py --all` enforce **100% `atlas.flows` binding** across every stage emitted by `buildFlowTimeline`.
+- `atlas.test.ts`, `modular/__tests__/blockgraph-and-atlas.test.ts`, `modular/__tests__/all-268-subfamilies.test.ts`, and `domainPipeline.test.ts` enforce **100% `atlas.flows` binding** across every stage emitted by `buildFlowTimeline`.
 
 ---
 

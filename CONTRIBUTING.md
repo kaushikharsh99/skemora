@@ -44,7 +44,7 @@ To prevent duplicate effort and keep reviews fast, follow this sequence for ever
 - **Architecture & model support:** New `model_type` aliases, SafeTensors weight-name regexes, hybrid/MoE layer schedules, subfamilies, `defineArchitecture()` compositions, vertical `BlockPlugin`s, or sparse flagship showcases.
 - **2D & 3D visualization fixes:** Layout clarity, overlapping labels, SVG export formatting, dark/light contrast, WebGL2 shaders, camera/orbit/pan ergonomics, or head/GQA isolation.
 - **Walkthrough accuracy:** Better tensor shape formulas, step visuals, narration clarity, and verified vs. derived provenance labels.
-- **Frontend/backend parity & tests:** Mirroring parser/mapping updates between `frontend/src/` and `backend/app/`, plus offline unit/integration/E2E fixtures.
+- **Engine tests & fixtures:** Expanding parser/mapping coverage under `frontend/src/` and shared offline configs under `tests/fixtures/`.
 - **Documentation & accessibility:** Setup clarity, keyboard focus handling, mobile layout, screen-reader labels, and keeping guides in sync with code.
 
 ---
@@ -54,12 +54,10 @@ To prevent duplicate effort and keep reviews fast, follow this sequence for ever
 | Tool | Required | Notes |
 | --- | --- | --- |
 | **Node.js 20+** & **npm** | Yes | CI runs Node.js 20; frontend uses React 18, TypeScript 5.5, Vite 5, Vitest 2, Three.js (`0.187`). |
-| **Python 3.11+** | For backend & checks | Required by `backend/pyproject.toml` (`>=3.11`) and `scripts/check_repo_hygiene.py` (`tomllib`). |
+| **Python 3.11+** | For hygiene & E2E scripts | Required by `scripts/check_repo_hygiene.py` and `scripts/e2e_webgl_smoke.py`. |
 | **Git** | Yes | Fork + feature branch workflow. |
 | **Bash** | For `npm run check` | Native on Linux/macOS; Git Bash or WSL on Windows. |
-| **Ruff** | Optional (CI uses it) | `python -m pip install ruff` for syntax/undefined-name lint checks (`E9,F63,F7,F82`). |
-| **Playwright + Chromium** | Optional (for E2E) | `python -m pip install playwright && python -m playwright install chromium --with-deps` (`--with-deps` installs Linux shared libs and may need admin rights). |
-| **Cairo / Pango libs** | Optional (PNG export) | `libcairo2`, `libpango-1.0-0`, `libgdk-pixbuf-2.0-0` on Debian/Ubuntu for FastAPI `cairosvg` PNG exports. |
+| **Playwright + Chromium** | Optional (for E2E) | `python3 -m pip install playwright && python3 -m playwright install chromium --with-deps` (`--with-deps` installs Linux shared libs and may need admin rights). |
 
 ---
 
@@ -81,38 +79,7 @@ git remote add upstream https://github.com/kaushikharsh99/skemora.git
 npm --prefix frontend ci
 ```
 
-4. **Set up the optional Python backend environment** (required if editing `backend/` or running `npm run check` / `npm run check:all`):
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e "./backend[dev]"
-```
-
-On Windows PowerShell:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -e "./backend[dev]"
-```
-
-5. **Optional backend environment variables:**
-
-Copy `.env.example` to `.env` if you need custom backend settings:
-
-```bash
-cp .env.example .env
-```
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HF_TOKEN` | _(empty)_ | Optional Hugging Face token for gated/private models accessed through the FastAPI server. Never commit tokens. |
-| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:4173` (`.env.example`: `http://localhost:5173`) | Comma-separated allowed origins for FastAPI CORS headers. |
-| `CACHE_TTL` | `3600` | In-memory backend response cache TTL in seconds. |
-| `RATE_LIMIT_PER_MIN` | `120` | Maximum `/api/` requests per client IP per minute. |
-
-6. **Keep your fork synced with `upstream/main` before branching:**
+4. **Keep your fork synced with `upstream/main` before branching:**
 
 ```bash
 git fetch upstream
@@ -131,37 +98,16 @@ git checkout -b fix/<issue-number>-short-description
 npm run dev
 ```
 
-`predev` automatically regenerates `frontend/src/modular/subfamilies/index.generated.ts`, `backend/app/engine/subfamilies.generated.json`, and `frontend/src/modular/custom/index.generated.ts`, then starts Vite at [http://localhost:5173](http://localhost:5173). No Python backend is needed — the browser fetches Hugging Face metadata and bounded SafeTensors headers directly.
+`predev` automatically regenerates `frontend/src/modular/subfamilies/index.generated.ts` and `frontend/src/modular/custom/index.generated.ts`, then starts Vite at [http://localhost:5173](http://localhost:5173). The browser fetches Hugging Face metadata and bounded SafeTensors headers directly.
 
-### Optional FastAPI Parity Backend
-
-In a second terminal with `.venv` activated:
+### Static Docker Frontend
 
 ```bash
-PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000
+docker build -t skemora ./frontend
+docker run -p 8080:80 skemora
 ```
 
-On Windows PowerShell:
-
-```powershell
-$env:PYTHONPATH="backend"
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-- Health check: [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
-- OpenAPI docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-
-### Combined Startup Script or Docker Compose
-
-```bash
-# Linux / macOS / Git Bash / WSL (starts backend :8000 + frontend :5173)
-./start.sh
-
-# Or Docker Compose (frontend Nginx :8080 proxying /api/ -> backend :8000)
-docker compose up --build
-```
-
-In local `npm run dev`, the frontend talks to Hugging Face directly rather than calling `:8000`. In Docker Compose, `frontend/nginx.conf` serves the production build on `:8080` and proxies `/api/` to `http://backend:8000` with `CORS_ORIGINS=http://localhost:8080`.
+Open [http://localhost:8080](http://localhost:8080).
 
 ---
 
@@ -181,14 +127,6 @@ ModelEvidence (config.json + SafeTensors headers via bounded Range / File.slice)
 ```text
 skemora/
 ├── .github/                  # CI & Vercel preview workflows, PR template, issue templates
-├── backend/                  # Optional FastAPI parity server & Pytest suite
-│   ├── app/
-│   │   ├── engine/           # HF fetcher, ArchSpec parser (spec.py), domain classifier, SVG renderer
-│   │   ├── graph/            # SafeTensors inventory, tensor mapper, topology, JSON/DOT/SVG export
-│   │   └── main.py           # FastAPI app, CORS, rate limiting, /api/v1/* endpoints
-│   ├── tests/                # Pytest suite + shared offline fixtures/
-│   ├── Dockerfile
-│   └── pyproject.toml        # Requires Python >=3.11
 ├── docs/                     # Architecture guides, 2D/3D docs, checklists & docs/media/
 ├── frontend/                 # Client-side React + TypeScript + Vite web app
 │   ├── public/favicon.svg    # Theme-adaptive Glass-Box Cutaway SVG favicon
@@ -206,12 +144,11 @@ skemora/
 │   ├── nginx.conf
 │   ├── package.json
 │   └── vite.config.ts        # Lazy Three.js chunking + Vitest jsdom setup
-├── scripts/                  # Hygiene, pre-PR check, index generators, 268-subfamily & E2E gates
-├── .env.example
+├── scripts/                  # Hygiene, pre-PR check, index generators & E2E gates
+├── tests/fixtures/           # Offline Hugging Face config JSON fixtures
 ├── AGENTS.md                 # Concise contributor/agent map & doc-sync rules
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
-├── docker-compose.yml
 ├── LICENSE                   # Apache License 2.0
 ├── NOTICE                    # Upstream attribution details
 ├── package.json              # Root scripts (dev, build, test, check, check:all)
@@ -226,8 +163,8 @@ skemora/
 
 | Task | Primary Files | Docs to Read / Update |
 | --- | --- | --- |
-| Add/fix LLM, Vision, Encoder-Decoder, or VLM config parsing | `frontend/src/engine/families/*`, `spec.ts`, `traits.json`, `backend/app/engine/spec.py` | [SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [VISION_AND_VLM.md](docs/VISION_AND_VLM.md) |
-| Add/fix SafeTensors weight-name regexes | `frontend/src/engine/families/*` (`tensorRules`), `frontend/src/graph/mapping.ts`, `backend/app/graph/mapping.py` | [SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Add/fix LLM, Vision, Encoder-Decoder, or VLM config parsing | `frontend/src/engine/families/*`, `spec.ts`, `traits.json` | [SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [VISION_AND_VLM.md](docs/VISION_AND_VLM.md) |
+| Add/fix SafeTensors weight-name regexes | `frontend/src/engine/families/*` (`tensorRules`), `frontend/src/graph/mapping.ts` | [SUPPORTED_ARCHITECTURES.md](docs/SUPPORTED_ARCHITECTURES.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Add a declarative subfamily (268+) | `frontend/src/modular/subfamilies/<domain>/subfamilies.ts` + `vite-node scripts/build_subfamily_index.ts` | [ADDING_ARCHITECTURES.md](docs/ADDING_ARCHITECTURES.md), [DETAILED_SUBFAMILY_CHECKLIST.md](docs/DETAILED_SUBFAMILY_CHECKLIST.md) |
 | Compose a new architecture or side branch | `frontend/src/modular/grammar/` (`defineArchitecture()`) | [ADDING_ARCHITECTURES.md](docs/ADDING_ARCHITECTURES.md) |
 | Add a new neural mechanism end-to-end | New folder under `frontend/src/modular/blocks/<name>/` (`detect`, `build2d`, `choreography`, `atlas3d`, `index`) | [ADDING_ARCHITECTURES.md](docs/ADDING_ARCHITECTURES.md), [DIAGRAMS_2D.md](docs/DIAGRAMS_2D.md), [DIAGRAMS_3D_AND_TOUR.md](docs/DIAGRAMS_3D_AND_TOUR.md) |
@@ -241,9 +178,9 @@ skemora/
 ## Coding Conventions
 
 1. **Zero Fabrication.** Never invent tensor shapes, hidden dimensions, parameter counts, attention masks, or benchmark numbers when metadata is missing. Preserve provenance badges (`SafeTensors Verified`, `Partial Shards`, `Config Estimate`, `Mismatch Warning`) and mark unrecognized keys as `unknown`.
-2. **Frontend / Backend Parity.** Changes to model parsing, normalization mode, QK-Norm, projector kinds, parameter/KV math, or SafeTensors mapping in `frontend/src/engine/spec.ts` or `frontend/src/graph/mapping.ts` must be mirrored in `backend/app/engine/spec.py` and `backend/app/graph/mapping.py`, with shared fixtures in `backend/tests/fixtures/`. Keep `traits.json` 1:1 with Python (`backend/tests/test_family_traits_sync.py`).
+2. **Single TypeScript Engine.** All model parsing, normalization mode, QK-Norm, projector kinds, parameter/KV math, and SafeTensors mapping live in `frontend/src/`, with shared fixtures in `tests/fixtures/`.
 3. **Flat, Non-Gradient Visuals.** 2D diagrams, icons, logos, and Step Card visuals use flat solid matte fills with zero `<linearGradient>` / `<radialGradient>` fills, adapting cleanly to light and dark modes.
-4. **Zero Unicode Emojis in Source.** Do not put Unicode emojis, pictographs, or dingbats in `frontend/src/**` or `backend/app/**` (enforced by `scripts/check_repo_hygiene.py` and `frontend/src/App.test.tsx`). Use crisp SVG icons from `frontend/src/shared/ui/Icons.tsx`. Keep docs free of emoji clutter as well.
+4. **Zero Unicode Emojis in Source.** Do not put Unicode emojis, pictographs, or dingbats in `frontend/src/**` (enforced by `scripts/check_repo_hygiene.py` and `frontend/src/App.test.tsx`). Use crisp SVG icons from `frontend/src/shared/ui/Icons.tsx`. Keep docs free of emoji clutter as well.
 5. **Lazy Three.js & Bundle Budget.** Never import `three` or `visualization/` from non-`atlas3d.ts` files inside `frontend/src/modular/`. Keep every JS chunk in `frontend/dist/assets/*.js` at or below **750 kB** (`check_repo_hygiene.py --verify-dist`).
 6. **Zero Personal Paths or Secrets.** Never commit absolute local home paths, `.env` files, or API tokens.
 7. **Ungated Curated Examples.** Every preset in `frontend/src/data/curatedModels.ts` (`EXAMPLES`) must remain publicly accessible without a Hugging Face token.
@@ -256,17 +193,16 @@ skemora/
 
 Runs `bash scripts/pre_pr_check.sh --quick`:
 
-1. **Hygiene & Config Integrity** (`scripts/check_repo_hygiene.py`): emoji scan, personal paths, git conflict markers, JSON & `pyproject.toml` validation.
+1. **Hygiene & Config Integrity** (`scripts/check_repo_hygiene.py`): emoji scan, personal paths, git conflict markers, and JSON validation.
 2. **TypeScript Typecheck** (`tsc -b` in `frontend/`).
-3. **Frontend Tests** (`vitest run` in `frontend/` — 25 test files covering parser, mapping, semantics, solvers, vertical blocks, all 268 subfamilies, showcases, themes, and UI hygiene).
+3. **Frontend Tests** (`vitest run` in `frontend/` — covering parser, mapping, semantics, solvers, vertical blocks, all 268 subfamilies, showcases, themes, and UI hygiene).
 4. **Production Build & Bundle Budget** (`vite build` + `check_repo_hygiene.py --verify-dist`, enforcing `<= 750 kB` per JS chunk).
-5. **Backend Compile, Lint, Pytest & Subfamily Gate**: `compileall`, `ruff` (when installed), offline `pytest backend/tests -q -k "not live"`, and `python3 scripts/test_detailed_subfamilies.py --all` (`268/268`).
 
 ### Recommended for UI, 2D/3D, Shader & Camera Changes: `npm run check:all`
 
 Runs everything in `npm run check` plus:
 
-6. **Headless Chromium WebGL2 E2E Smoke Test** (`python3 scripts/e2e_webgl_smoke.py`): serves `frontend/dist/` and verifies zero page/console/shader errors, 3D head/GQA isolation, camera shortcuts, and tour dialog invariants using offline fixtures.
+5. **Headless Chromium WebGL2 E2E Smoke Test** (`python3 scripts/e2e_webgl_smoke.py`): serves `frontend/dist/` and verifies zero page/console/shader errors, 3D head/GQA isolation, camera shortcuts, and tour dialog invariants using offline fixtures.
 
 ### Individual Commands
 
@@ -274,11 +210,9 @@ Runs everything in `npm run check` plus:
 | --- | --- |
 | `npm run test:hygiene` | Run `scripts/check_repo_hygiene.py` |
 | `npm run typecheck` | Run `tsc -b` in `frontend/` |
-| `npm test` | Run Vitest unit & integration tests |
+| `npm test` | Run Vitest unit & integration tests (incl. 268-subfamily gate) |
 | `npm run build` | Regenerate indices and build `frontend/dist/` |
-| `npm run test:backend` | Run offline backend Pytest suite |
 | `npm run test:e2e` | Run Chromium WebGL2 E2E smoke test (after `npm run build`) |
-| `python3 scripts/test_detailed_subfamilies.py --all` | Audit all 268 subfamilies end-to-end |
 
 ---
 
