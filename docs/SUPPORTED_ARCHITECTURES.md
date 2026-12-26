@@ -8,7 +8,7 @@ This file is the canonical inventory of what **Skemora** supports across TypeScr
 
 ## 1. Quick Support Legend
 
-- **Full Parity:** Config parsing (`spec.ts` + `spec.py`), SafeTensors weight mapping (`mapping.ts` + `mapping.py`), 2D SVG, 3D Atlas, Live Explanation tour, and automated fixture tests all match.
+- **Full Support:** Config parsing (`frontend/src/engine/spec.ts`), SafeTensors weight mapping (`frontend/src/graph/mapping.ts`), 2D SVG, 3D Atlas, Live Explanation tour, and automated Vitest fixture tests all align.
 - **Frontend Spec + Partial Tensor Map:** `parseConfig` computes accurate specs/layers/2D/3D diagrams from `config.json`, while newer checkpoint-specific tensor keys (`hyper_connection_mixer`, `linear_attn.*`, etc.) currently bucket some tensors as `unknown` during SafeTensors inspection.
 - **Summary-Only / Heuristic Hybrid:** Hybrid non-attention mixers (linear attention / SSM / Mamba / conv) are detected via metadata (`hybrid_note` / `layer_types`) and rendered through the token-mixer abstraction unless a dedicated mixer block exists.
 
@@ -16,9 +16,9 @@ This file is the canonical inventory of what **Skemora** supports across TypeScr
 
 ## 2. Large Language Models (Text-Only Decoders)
 
-| Family / `model_type` | Key Architectural Traits Handled | TS Spec & 2D/3D | SafeTensors Map | Backend Parity (`spec.py` / `mapping.py`) | Reference Fixture(s) |
+| Family / `model_type` | Key Architectural Traits Handled | TS Spec & 2D/3D | SafeTensors Map | Notes | Reference Fixture(s) |
 | --- | --- | --- | --- | --- | --- |
-| **Llama 2 / 3 / 3.1 / 3.2 / SmolLM2** (`llama`) | Pre-RMSNorm, GQA/MHA, RoPE (`10000` default), SwiGLU | Full | Full (`model.layers.*`) | Full (`qkv`, `gate/up/down`) | `llama3_8b.json` |
+| **Llama 2 / 3 / 3.1 / 3.2 / SmolLM2** (`llama`) | Pre-RMSNorm, GQA/MHA, RoPE (`10000` default), SwiGLU | Full | Full (`model.layers.*`) | `qkv`, `gate/up/down` | `llama3_8b.json` |
 | **Qwen 2 / 2.5** (`qwen2`) | Pre-RMSNorm, GQA, QKV bias on (`attention_bias` default `true`, `o_proj_bias: false`), RoPE | Full | Full | Full | `qwen` fixtures |
 | **Qwen 3** (`qwen3`) | Pre-RMSNorm, GQA, per-head QK-Norm (`q_norm`/`k_norm`), SwiGLU, RoPE | Full | Full | Full | `qwen3_06b.json`, `Qwen_Qwen3-0.6B.json` |
 | **Qwen 3 MoE** (`qwen3_moe`) | Sparse MoE (routed + optional `decoder_sparse_step` / `mlp_only_layers`), QK-Norm, stacked 3D or indexed experts | Full | Full | Full | `qwen3_moe.json` |
@@ -28,14 +28,14 @@ This file is the canonical inventory of what **Skemora** supports across TypeScr
 | **DeepSeek-V2 / V3 / Lite** (`deepseek_v2`, `deepseek_v3`) | Multi-Head Latent Attention (MLA: `kv_lora_rank`, `q_lora_rank`, decoupled `qk_nope_head_dim`, `qk_rope_head_dim`, `v_head_dim`), `first_k_dense_replace` dense prefix layers, routed + shared experts, `weight_scale_inv` FP8 scale filtering | Full | Full (FP8 scales grouped as `quant_scale`) | Full | `deepseek-ai_DeepSeek-V2-Lite.json`, `Semantic/Validation` DeepSeek-V3 |
 | **GLM-4 / GLM-4 MoE** (`glm`, `glm4_moe`) | MoE routing + shared/routed experts (`glm4_moe` in `MOE_TYPES`) | Full | Standard HF + MoE | Full (`MOE_TYPES`) | — |
 | **Gemma 2 / Gemma 3 Text** (`gemma2`, `gemma3_text`) | 4-Norm Sandwich (`pre` + `post_attn_norm` + `post_ffn_norm`), alternating or `sliding_window_pattern` local/global masks, QK-Norm (`gemma3*`) | Full | Full | Full | `unsloth_gemma-2-2b.json` |
-| **OLMo 3** (`olmo3`) | Full-width Q/K RMSNorm, post-attention and post-FFN norms, per-layer local/global masks | TS + Python | Standard HF projections and post norms | Layer-aware | [7B Instruct](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/config.json), `olmo3_7b.json` |
-| **SmolLM3** (`smollm3`) | GQA, mixed RoPE and NoPE layers, tied embeddings on 3B | TS + Python | Standard HF projections | Layer-aware | [3B](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/main/config.json), `smollm3_3b.json` |
+| **OLMo 3** (`olmo3`) | Full-width Q/K RMSNorm, post-attention and post-FFN norms, per-layer local/global masks | Full | Standard HF projections and post norms | Layer-aware | [7B Instruct](https://huggingface.co/allenai/Olmo-3-7B-Instruct/blob/main/config.json), `olmo3_7b.json` |
+| **SmolLM3** (`smollm3`) | GQA, mixed RoPE and NoPE layers, tied embeddings on 3B | Full | Standard HF projections | Layer-aware | [3B](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/main/config.json), `smollm3_3b.json` |
 | **OLMo 2** (`olmo2`) | Post-Norm ordering (`norm_mode: 'post'`), full-width QK-Norm (`qk_norm_per_head: false`) | Full | Standard HF `q/k/v/o` + norms | Full | `semantic.test.ts` |
 | **Phi-3 / Phi-4** (`phi3`, `phi4`) | Fused `qkv_proj` (`attention_qkv_fused`) + fused `gate_up_proj` (`mlp_gate_up_fused`), RMSNorm, GQA/MHA | Full | Full (`qkv_proj`, `gate_up_proj`, `down_proj`) | Full | `mapping.test.ts`, `validation.test.ts` |
-| **Falcon** (`falcon`) | Multi-Query Attention (`MQA`), Parallel Residual (`parallel_attn`, `Shared LayerNorm`), ALiBi or RoPE | Full | `query_key_value` / parallel layout | `parallel_block` in TS & Py | `tiiuae_falcon-7b.json` |
+| **Falcon** (`falcon`) | Multi-Query Attention (`MQA`), Parallel Residual (`parallel_attn`, `Shared LayerNorm`), ALiBi or RoPE | Full | `query_key_value` / parallel layout | `parallel_block` | `tiiuae_falcon-7b.json` |
 | **GPT-NeoX / Pythia / GPT-J / CodeGen / Phi-1/2 / Cohere** (`gpt_neox`, `gptj`, `codegen`, `phi`, `cohere`) | Parallel Attention + MLP residual stream (`norm_mode: 'parallel'`), LayerNorm / parallel norms | Full | GPT-NeoX / standard mappings | Full | `EleutherAI_pythia-160m.json` |
 | **GPT-2 / OPT / BLOOM** (`gpt2`, `opt`, `bloom`) | Classic non-gated 2-layer MLP (`fc1`/`fc2`), Conv1D weights (`gpt2`), fused `query_key_value` (`bloom`), learned pos (`wpe`) or ALiBi (`bloom`), LayerNorm | Full (`n_embed` alias & ALiBi supported) | Full (`c_attn`/`c_proj`, `h.*`/`word_embeddings`) | Full | `validation.test.ts`, `engine.test.ts` |
-| **MiniCPM5 MoE / DBRX / Arctic** (`minicpm5_moe`, `dbrx`, `arctic`) | Sparse MoE configs (`n_routed_experts`, `n_shared_experts`) parsed dynamically via generic `nExperts` extractor | Spec + 2D/3D full | Maps standard + MoE keys (`e_score_correction_bias` unmapped) | `dbrx`/`arctic` in TS `MOE_TYPES` (`minicpm5_moe` via `spec.moe`) | Live verified |
+| **MiniCPM5 MoE / DBRX / Arctic** (`minicpm5_moe`, `dbrx`, `arctic`) | Sparse MoE configs (`n_routed_experts`, `n_shared_experts`) parsed dynamically via generic `nExperts` extractor | Spec + 2D/3D full | Maps standard + MoE keys (`e_score_correction_bias` unmapped) | `dbrx`/`arctic` in `MOE_TYPES` (`minicpm5_moe` via `spec.moe`) | Live verified |
 
 ---
 
@@ -43,9 +43,9 @@ This file is the canonical inventory of what **Skemora** supports across TypeScr
 
 Bidirectional encoders enforce **non-causal bidirectional** attention (`is_causal = false`), `kv_cache_per_token_bytes = 0`, accurate Post-LN vs. Pre-LN ordering, and head classification (`pooler`, `masked_lm`, `classifier`, or `none`).
 
-| Family (`model_type`) | Key Architectural Traits Handled | SafeTensors Map | Backend Parity |
+| Family (`model_type`) | Key Architectural Traits Handled | SafeTensors Map | Support |
 | --- | --- | --- | --- |
-| **BERT / RoBERTa / XLM-RoBERTa / CamemBERT / ERNIE** (`bert`, `roberta`, `xlm-roberta`, `camembert`, `ernie`) | Post-LN (`norm_mode: 'post'`), `learned` pos + `token_type_embeddings`, bidirectional MHA, `[CLS]` pooler / MLM (`lm_head.*` or `cls.predictions.*`) / Classifier | Full (`encoder.layer.*`, `.beta`/`.gamma`) | Full (`spec.py`, `mapping.py`, `topology.py`) |
+| **BERT / RoBERTa / XLM-RoBERTa / CamemBERT / ERNIE** (`bert`, `roberta`, `xlm-roberta`, `camembert`, `ernie`) | Post-LN (`norm_mode: 'post'`), `learned` pos + `token_type_embeddings`, bidirectional MHA, `[CLS]` pooler / MLM (`lm_head.*` or `cls.predictions.*`) / Classifier | Full (`encoder.layer.*`, `.beta`/`.gamma`) | Full |
 | **MPNet / ALBERT / ELECTRA / DeBERTa / DeBERTa-v2** (`mpnet`, `albert`, `electra`, `deberta`, `deberta-v2`) | Relative or learned position encodings, Post-LN bidirectional MHA, tied MLM / pooler / classifier | Full | Full |
 | **DistilBERT** (`distilbert`) | 6-layer Post-LN bidirectional MHA (`hidden_dim` FFN key), no pooler (`encoder_head_type: 'masked_lm'` / `'classifier'`) | Full (`distilbert.transformer.layer.*`, `q_lin/k_lin/v_lin/out_lin`, `lin1/lin2`) | Full |
 | **ModernBERT** (`modernbert`) | Pre-LN (`norm_mode: 'pre'`), GeGLU (`Wi`/`Wo`), fused `Wqkv`, local sliding-window + global RoPE (`global_attn_every_n_layers`) | Full (`layers.*`, `Wqkv/Wo/Wi`) | Full |
@@ -60,11 +60,11 @@ Encoder-Decoder models render dual **Bidirectional Encoder Stack -> Cross-Attent
 
 For BART, changing the number of encoder heads while keeping the dense projection width fixed preserves the parameter estimate. Configurations with an explicit head width use it for both stacks.
 
-| Family (`model_type`) | Key Architectural Traits Handled | SafeTensors Map | Backend Parity |
+| Family (`model_type`) | Key Architectural Traits Handled | SafeTensors Map | Support |
 | --- | --- | --- | --- |
-| **T5 / mT5 / Flan-T5** (`t5`, `mt5`, `umt5`) | `d_kv` head dim, relative attention bucket bias, Pre-RMSNorm, `DenseReluDense` (`wi`/`wo` or gated `wi_0`/`wi_1`/`wo`), `EncDecAttention` cross-attention | Full (`encoder.block.*`, `decoder.block.*`, `shared.weight`) | Full (`spec.py`, `mapping.py`) |
+| **T5 / mT5 / Flan-T5** (`t5`, `mt5`, `umt5`) | `d_kv` head dim, relative attention bucket bias, Pre-RMSNorm, `DenseReluDense` (`wi`/`wo` or gated `wi_0`/`wi_1`/`wo`), `EncDecAttention` cross-attention | Full (`encoder.block.*`, `decoder.block.*`, `shared.weight`) | Full |
 | **Chronos-Bolt Forecasting** (`t5` / `ChronosBoltModelForForecasting`) | T5 Encoder-Decoder backbone + continuous time-series `input_patch_embedding` & quantile `output_patch_embedding` head | Full (`encoder.block.*`, `decoder.block.*`, `*patch_embedding*`) | Full |
-| **Florence-2 Vision-Seq2Seq** (`florence2` / `davit` + BART) | 4-stage hierarchical **DaViT** vision encoder + `image_projection` (`1024 -> 768`) + Post-LN BART 6-layer encoder & 6-layer cross-attention decoder | Full (`vision_tower.*`, `image_projection*`, `language_model.model.*`) | Full (`spec.py`, `mapping.py`) |
+| **Florence-2 Vision-Seq2Seq** (`florence2` / `davit` + BART) | 4-stage hierarchical **DaViT** vision encoder + `image_projection` (`1024 -> 768`) + Post-LN BART 6-layer encoder & 6-layer cross-attention decoder | Full (`vision_tower.*`, `image_projection*`, `language_model.model.*`) | Full |
 
 ---
 
@@ -76,7 +76,7 @@ All Pure Vision encoders enforce **bidirectional (non-causal)** attention (`is_c
 | --- | --- | --- | --- |
 | **ViT** | `vit` / `ViTModel`, `ViTForImageClassification` | Conv2d `patch_embed`, `[CLS]` token, `learned_abs` pos embed, bidirectional MHA, LayerNorm pre-norm, `vision_post_norm` + classifier/pooler head | `vit_base.json`, `google_vit-base-patch16-224.json` |
 | **CLIP Vision** | `clip_vision_model`, `CLIPModel`, `CLIPVisionModel*` | Conv2d `patch_embed`, `[CLS]`, `learned_abs`, **vision pre-layernorm**, `quick_gelu` MLP, `vision_post_norm` | `clip_vit_l14.json` |
-| **SigLIP / SigLIP2** | `siglip_vision_model`, `siglip2_vision_model`, `SiglipModel`, `Siglip2Model` | Conv2d or NaFlex linear `patch_embed`, **no `[CLS]` token**, `learned_abs` (or `rope_2d`), bidirectional MHA, **MAP (`MultiheadAttentionPoolingHead`)** readout; full TS & Python `to_diff_dict()` defaults & NaFlex SafeTensors shape verification | `siglip_so400m.json` |
+| **SigLIP / SigLIP2** | `siglip_vision_model`, `siglip2_vision_model`, `SiglipModel`, `Siglip2Model` | Conv2d or NaFlex linear `patch_embed`, **no `[CLS]` token**, `learned_abs` (or `rope_2d`), bidirectional MHA, **MAP (`MultiheadAttentionPoolingHead`)** readout; full `to_diff_dict()` defaults & NaFlex SafeTensors shape verification | `siglip_so400m.json` |
 | **DINOv2 (+ Registers)** | `dinov2`, `dinov2_with_registers` / `Dinov2*Model` | Conv2d `patch_embed`, `[CLS]` + **`register_tokens`** (default `4` for `dinov2_with_registers`), `learned_abs`, **LayerScale** scalars (`ls1`/`ls2`), `vision_post_norm` | `dinov2_reg.json` |
 | **Pixtral Standalone Vision** | `pixtral` / `PixtralVisionModel` | Conv2d, no `[CLS]`, `rope_2d`, RMSNorm, SwiGLU MLP (`post_norm = false`) | Covered via Mistral3/Pixtral |
 | **InternViT** | `intern_vit_6b`, `internvl_vision` / `InternVisionModel` | Conv2d, `[CLS]`, LayerScale scalars, optional QK-Norm & RMSNorm | Covered via InternVL |
@@ -87,7 +87,7 @@ All Pure Vision encoders enforce **bidirectional (non-causal)** attention (`is_c
 
 VLMs combine a **Vision Encoder Tower** + **Multimodal Projector / Merger** + **LLM Text Decoder** with either **Token Concatenation** or **Cross-Attention** fusion.
 
-| Family (`model_type`) | Vision Tower | Projector Kind | Fusion & Attention Masks | Backend Parity | Reference Fixture |
+| Family (`model_type`) | Vision Tower | Projector Kind | Fusion & Attention Masks | Support | Reference Fixture |
 | --- | --- | --- | --- | --- | --- |
 | **Qwen2-VL / Qwen2.5-VL** (`qwen2_vl`, `qwen2_5_vl`) | Conv3d (`temporal_patch_size=2`), 2D RoPE, RMSNorm, SwiGLU (`qwen2_5_vl`), `windowed_plus_full` (`fullatt_block_indexes`) | `qwen_spatial_merger` (`2x2` spatial concat + RMSNorm/LN + 2-layer GELU MLP) | `token_concat`, 3D `M-RoPE` (`mrope_section`), QKV bias default `true` on Qwen2 | Full | `qwen2_5_vl_7b.json`, `Qwen_Qwen2.5-VL-7B-Instruct.json` |
 | **Qwen3-VL / Qwen3-VL-MoE** (`qwen3_vl`, `qwen3_vl_moe`) | Conv3d, 2D RoPE, no `post_norm`, fused QKV, `linear_fc1`/`linear_fc2` | `qwen_spatial_merger` (`visual.merger.norm` + `linear_fc1`/`linear_fc2`) | `token_concat`, `M-RoPE`, QK-Norm, dense or 128-expert stacked 3D MoE | Full | `qwen3_vl_moe.json` |

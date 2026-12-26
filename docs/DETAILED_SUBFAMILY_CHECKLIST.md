@@ -1,6 +1,6 @@
 # Detailed Animation, Card & Explanation Subfamily Checklist (`268 / 268`)
 
-> Companion quality checklist alongside [ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md](./ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md). See also [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md), and [ARCHITECTURE_MIGRATION](./ARCHITECTURE_MIGRATION.md). While the taxonomy roadmap tracks basic 18-family routing and initial stage registration (`268 / 268`), **this checklist tracks LLM-grade depth, animations, and explanations for every single subfamily**. Automated regression checks run via `frontend/src/modular/__tests__/all-268-subfamilies.test.ts` (Vitest) and `python3 scripts/test_detailed_subfamilies.py --all` (included in `npm run check`).
+> Companion quality checklist alongside [ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md](./ARCHITECTURE_TAXONOMY_AND_PRIORITY_ROADMAP.md). See also [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md), and [ARCHITECTURE_MIGRATION](./ARCHITECTURE_MIGRATION.md). While the taxonomy roadmap tracks basic 18-family routing and initial stage registration (`268 / 268`), **this checklist tracks LLM-grade depth, animations, and explanations for every single subfamily**. Automated regression checks run via `frontend/src/modular/__tests__/all-268-subfamilies.test.ts` (included in `npm test` and `npm run check`).
 
 ## LLM-Grade Acceptance Standard (Required to Mark `[x]`)
 
@@ -10,7 +10,7 @@ Every subfamily may only be marked `[x]` after verifying all 5 criteria:
 2. **Specialized 2D Animated Step Cards (`TourStepVisual.tsx`):** Every step renders a domain-accurate, animated SVG diagram using reusable specialized visualizers (e.g., VAE Gaussian reparameterization, U-Net skip pyramids, denoising schedules, AdaLN-Zero modulation, Conv kernels, SSM selective scans, spectrograms/RVQ codebooks, GNN message passing, decision trees, world-model rollouts, 3D splat projections) — never generic fallback placeholders or hardcoded Attention/MLP boxes on non-transformer blocks.
 3. **Specialized 3D Tensor Atlas & Animations (`Scene3DCanvas` / `animators.ts`):** Builds properly wired input/weight/output tensor blocks (`tokenAxis`, cascading ghost layers for repeated blocks, skip/residual arcs, and animated WebGL threads) paired with domain-accurate 3D flow readouts.
 4. **Rich Watch Live Explanation (`scene3dNarration.ts` & `walkthroughSteps.ts`):** Every step carries a plain-English `headline`, multi-sentence `body` using real parsed config dimensions, color-coded `legend`, intuitive `analogy`, exact formula, I/O shapes, compute estimates, and verified SafeTensors evidence where available.
-5. **End-to-End Verification (`Vitest`, `Pytest`, `WebGL2 E2E`):** Verified via programmatic runtime audit + build/lint/test suite.
+5. **End-to-End Verification (`Vitest`, `WebGL2 E2E`):** Verified via programmatic runtime audit + build/typecheck/test suite.
 
 ## Progress Summary by Domain Family
 
