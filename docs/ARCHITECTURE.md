@@ -53,7 +53,7 @@ Each local import keeps its own model ID for the session. If a filename would re
   - Fetches `config.json` and SafeTensors metadata **once** in parallel (zero duplicate shard fetches).
   - A pinned repository revision applies to its configuration, file listing, weight map and initial or lazy shard probes. To change revisions, load new evidence so headers cannot be mixed across checkpoints.
   - Reads `model.safetensors.index.json` when present (avoiding unnecessary 404 probes on `model.safetensors`).
-  - Fetches the 8-byte little-endian `uint64` header length via `Range: bytes=0-7`, then fetches only the JSON header bytes. If a server ignores `Range` and responds with HTTP `200`, the stream is aborted immediately instead of downloading multi-GB weights.
+  - Fetches the 8-byte little-endian `uint64` header length via `Range: bytes=0-7`, then fetches only the JSON header bytes. If a server ignores `Range` and responds with HTTP `200` and a `Content-Length` over the limit, the body is cancelled unread. Any other response is read only up to the end of the JSON header and then cancelled, so multi-GB weights are never downloaded.
   - Tracks inspection coverage (`shardsTotal`, `shardsInspected`, `shardsNotInspected`) so partial inspections surface honestly as `Partial Shards`.
 
 ---

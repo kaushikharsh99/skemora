@@ -77,12 +77,49 @@ function isSafeRangeResponse(res: Response, maxBytes: number): boolean {
   if (contentRange) return true
   const rawLen = res.headers?.get?.('Content-Length') || res.headers?.get?.('content-length')
   if (rawLen === null || rawLen === undefined || rawLen === '') {
-    // Allow mock test Response instances without headers ONLY if Content-Length wasn't stripped on huge files
-    // Wait: real browsers always expose Content-Length or Content-Range on 200; jsdom unit mocks omit headers.
+    // Callers read streams only up to the header and cancel the rest, so an unknown length is safe there.
+    // Without a stream the whole body would be buffered: allow that for test doubles, never for Hugging Face.
+    if (typeof res.body?.getReader === 'function') return true
     return typeof window === 'undefined' || !res.url?.startsWith('https://huggingface.co')
   }
   const num = Number(rawLen)
   return Number.isFinite(num) && num >= 0 && num <= maxBytes
+}
+
+async function cancelBody(res: Response): Promise<void> {
+  try { await res.body?.cancel?.() } catch { /* ignore */ }
+}
+
+/** Reads a body from its start in bounded steps, so the rest can be cancelled instead of downloaded. */
+function openBodyPrefix(res: Response) {
+  const reader = res.body?.getReader?.()
+  let bytes = new Uint8Array(0)
+  let ended = false
+  return {
+    /** The first `count` bytes, or fewer when the body is shorter. */
+    async read(count: number): Promise<Uint8Array> {
+      const chunks = [bytes]
+      let total = bytes.byteLength
+      while (!ended && total < count) {
+        const chunk = reader ? (await reader.read()).value : new Uint8Array(await res.arrayBuffer())
+        ended = !reader || !chunk
+        if (!chunk) break
+        chunks.push(chunk)
+        total += chunk.byteLength
+      }
+      bytes = new Uint8Array(total)
+      let offset = 0
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset)
+        offset += chunk.byteLength
+      }
+      return bytes.subarray(0, count)
+    },
+    /** Not awaited by callers: the bytes they need are already here. */
+    cancel(): void {
+      reader?.cancel().catch(() => { /* ignore */ })
+    },
+  }
 }
 
 async function fetchShardHeaderMeta(
@@ -92,18 +129,32 @@ async function fetchShardHeaderMeta(
 ): Promise<Record<string, TensorShapeMeta>> {
   const headRes = await fetchFn(url, { headers: { Range: 'bytes=0-7' }, signal })
   if (headRes.status === 401 || headRes.status === 403) {
+    await cancelBody(headRes)
     throw new EvidenceHttpError(`HTTP ${headRes.status} accessing '${url}'`, headRes.status)
   }
   if (!headRes.ok && headRes.status !== 206) {
+    await cancelBody(headRes)
     throw new EvidenceHttpError(`HTTP ${headRes.status} probing '${url}'`, headRes.status)
   }
-  const buf = new Uint8Array(await headRes.arrayBuffer())
-  if (buf.byteLength < 8) {
-    throw new Error(`Short response (${buf.byteLength} bytes) for SafeTensors header at ${url}`)
+  if (!isSafeRangeResponse(headRes, 8 + HEADER_LIMIT_BYTES)) {
+    await cancelBody(headRes)
+    throw new Error(`Unsafe unranged HTTP 200 stream refused for ${url}`)
   }
-  const headerLen = parseSafeTensorsHeaderLength(buf.subarray(0, 8))
+  const probe = openBodyPrefix(headRes)
+  let buf: Uint8Array
+  let headerLen: number
+  try {
+    buf = await probe.read(8)
+    if (buf.byteLength < 8) {
+      throw new Error(`Short response (${buf.byteLength} bytes) for SafeTensors header at ${url}`)
+    }
+    headerLen = parseSafeTensorsHeaderLength(buf)
+    buf = await probe.read(8 + headerLen)
+  } finally {
+    probe.cancel()
+  }
   // If mock or server returned full prefix + header in first response (<= headerLen + 8), parse directly
-  if (buf.byteLength >= 8 + headerLen && isSafeRangeResponse(headRes, 8 + HEADER_LIMIT_BYTES)) {
+  if (buf.byteLength >= 8 + headerLen) {
     const text = new TextDecoder('utf-8').decode(buf.subarray(8, 8 + headerLen))
     return extractMetaFromSafeTensorsHeader(JSON.parse(text))
   }
@@ -112,13 +163,20 @@ async function fetchShardHeaderMeta(
     signal,
   })
   if (!jsonRes.ok && jsonRes.status !== 206) {
+    await cancelBody(jsonRes)
     throw new EvidenceHttpError(`HTTP ${jsonRes.status} reading SafeTensors JSON header at ${url}`, jsonRes.status)
   }
   if (!isSafeRangeResponse(jsonRes, headerLen + 1024)) {
-    try { await jsonRes.body?.cancel?.() } catch { /* ignore */ }
+    await cancelBody(jsonRes)
     throw new Error(`Unsafe unranged HTTP 200 stream refused for ${url}`)
   }
-  const jsonRaw = new Uint8Array(await jsonRes.arrayBuffer())
+  const jsonBody = openBodyPrefix(jsonRes)
+  let jsonRaw: Uint8Array
+  try {
+    jsonRaw = await jsonBody.read(8 + headerLen)
+  } finally {
+    jsonBody.cancel()
+  }
   const contentRange = jsonRes.headers?.get?.('content-range') ?? ''
   const startsAtZero = jsonRes.status === 200 || /^bytes\s+0-/i.test(contentRange)
   const jsonSlice = startsAtZero && jsonRaw.byteLength >= 8 + headerLen
