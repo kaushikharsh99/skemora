@@ -4,12 +4,16 @@
   "version": "0.1.0",
   "scripts": {
     "build": "npm --prefix frontend run build",
+    "bundle:report": "node scripts/bundle_size_report.mjs",
+    "canary:hf": "node scripts/live_hf_canary.mjs",
     "check": "bash scripts/pre_pr_check.sh --quick",
     "check:all": "bash scripts/pre_pr_check.sh --all",
     "dev": "npm --prefix frontend run dev",
     "test": "npm --prefix frontend test",
+    "test:a11y": "python3 scripts/visual_a11y_audit.py --strict-a11y",
     "test:e2e": "python3 scripts/e2e_webgl_smoke.py",
     "test:hygiene": "python3 scripts/check_repo_hygiene.py",
+    "test:visual": "python3 scripts/visual_a11y_audit.py",
     "typecheck": "npm --prefix frontend run typecheck"
   }
 }

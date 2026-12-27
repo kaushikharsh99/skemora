@@ -24,6 +24,7 @@ jobs:
       - run: npm --prefix frontend run typecheck
       - run: npm --prefix frontend run build
       - run: python3 scripts/check_repo_hygiene.py --verify-dist
+      - run: node scripts/bundle_size_report.mjs
 
   frontend-tests:
     name: Frontend Unit & Integration Tests
@@ -55,3 +56,27 @@ jobs:
       - run: npm --prefix frontend run build
       - run: pip install playwright && python -m playwright install chromium --with-deps
       - run: python3 scripts/e2e_webgl_smoke.py
+
+  visual-and-a11y:
+    name: Visual Regression & Accessibility Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm --prefix frontend ci || npm --prefix frontend install
+      - run: npm --prefix frontend run build
+      - run: pip install playwright pillow && python -m playwright install chromium --with-deps
+      - run: python3 scripts/visual_a11y_audit.py --strict-visual --strict-a11y
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-a11y-artifacts
+          path: tests/visual-artifacts/
+          retention-days: 7
