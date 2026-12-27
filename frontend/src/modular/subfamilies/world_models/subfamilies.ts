@@ -473,7 +473,7 @@ export const SUBFAMILIES = [
         "id": "dmnd_unet",
         "label": "Action-Conditioned Diffusion UNet (Fast 3-Step Sampling World Engine)",
         "badge": "WORLD DIFFUSION UNET",
-        "opKind": "unet",
+        "opKind": "conv",
         "componentKind": "unet_down",
         "shapeExpr": "[B, C_out, H, W]",
         "formula": "x_hat_0 = EDM_DenoiseUNet(X_in, c_mod) -> 3-Step Sampler [@ 10Hz+]",

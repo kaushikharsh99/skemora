@@ -914,7 +914,7 @@ export const SUBFAMILIES = [
         "id": "lgcn_prop",
         "label": "Linear Zero-Transform Neighborhood Propagation (LightGCN)",
         "badge": "LIGHTGCN LINEAR MP",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[|U|+|I|, D]",
         "formula": "E^{(k+1)} = A_tilde * E^{(k)} [NO feature transform W, NO ReLU!]",

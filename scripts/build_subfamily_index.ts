@@ -35,7 +35,20 @@ const DOMAIN_ORDER: DomainFamilyId[] = [
   'world_models',
 ]
 
-const STATUS_MAP = { supported: 's', partial: 'p', planned: 'x', optional: 'o' } as const
+const STATUS_MAP: Record<string, string> = {
+  verified_native: 'n',
+  verified_template: 't',
+  declarative_preview: 'd',
+  supported: 's',
+  partial: 'p',
+  planned: 'x',
+  optional: 'o',
+}
+const VALID_OP_KINDS = new Set([
+  'io', 'embed', 'conv', 'attention', 'cross_attention', 'ssm', 'rnn', 'mlp', 'moe',
+  'graph_mp', 'spectral', 'latent', 'sampler', 'renderer', 'memory', 'projector', 'pool', 'head',
+  'spatial', 'field', 'tabular', 'tree', 'action', 'world',
+])
 const PRIO_LIST = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'] as const
 
 const DICT_TOKENS: Array<[string, string]> = [
@@ -94,6 +107,11 @@ async function main(): Promise<void> {
   for (const entry of allEntries) {
     if (ids.has(entry.id)) throw new Error(`Duplicate subfamily ID: ${entry.id}`)
     ids.add(entry.id)
+    for (const st of entry.stages ?? []) {
+      if (!VALID_OP_KINDS.has(st.opKind)) {
+        throw new Error(`Undeclared opKind '${st.opKind}' in ${entry.id}:${st.id}`)
+      }
+    }
   }
 
   const rows: string[] = []
@@ -134,7 +152,15 @@ ${loaderEntries}
 }
 
 const DICT: Array<[string, string]> = ${JSON.stringify(DICT_TOKENS)}
-const ST_REV: Record<string, SubfamilyCatalogEntry['status']> = { s: 'supported', p: 'partial', x: 'planned', o: 'optional' }
+const ST_REV: Record<string, SubfamilyCatalogEntry['status']> = {
+  n: 'verified_native',
+  t: 'verified_template',
+  d: 'declarative_preview',
+  s: 'supported',
+  p: 'partial',
+  x: 'planned',
+  o: 'optional',
+}
 const PR_REV: SubfamilyCatalogEntry['priority'][] = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']
 const RAW_BLOB = ${JSON.stringify(rows.join('\n'))}
 

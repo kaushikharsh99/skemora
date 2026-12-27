@@ -11,6 +11,7 @@ import type { FlowAttentionMatrix, FlowStage, FlowStageRole } from '../semantic/
 import type { WalkthroughStep } from '../semantic/walkthroughSteps'
 import { expandComposableNodeSteps, inferComponentKind } from '../../modular/primitives/composableExpander'
 import { fmtShortParams, solveComposableDagLayout } from '../../modular/solvers'
+import { assignTensorsExclusively, compileSafeTensorPattern, sumVerifiedTensorParams } from './tensorMatcher'
 
 function toTensorRef(t: TensorInfo): TensorRef {
   return {
@@ -147,32 +148,10 @@ function buildModuleChildNodes(
 
 export function buildComposableSemanticTree(spec: ArchSpec, tensors: TensorInfo[] = []): SemanticNode {
   const ir = spec.subfamilyGraph!
+  const exclusiveByStage = assignTensorsExclusively(ir.nodes, tensors)
   const children: SemanticNode[] = ir.nodes.map((node, idx) => {
-    const matchers = node.tensorPatterns.map(pat => {
-      try {
-        const re = new RegExp(pat, 'i')
-        return (name: string) => re.test(name)
-      } catch {
-        const low = pat.toLowerCase()
-        return (name: string) => name.toLowerCase().includes(low)
-      }
-    })
-    const matched = matchers.length
-      ? tensors.filter(t => matchers.some(fn => fn(t.name)))
-      : []
-
-    let verifiedParams: number | null = node.verifiedParams
-    if (verifiedParams == null && matched.length > 0) {
-      let total = 0
-      let ok = false
-      for (const t of matched) {
-        if (t.category !== 'quant_scale' && t.numel != null && t.is_verified_shape !== false) {
-          total += t.numel
-          ok = true
-        }
-      }
-      if (ok) verifiedParams = total
-    }
+    const matched = exclusiveByStage.get(node.id) ?? []
+    const verifiedParams: number | null = node.verifiedParams ?? (matched.length > 0 ? sumVerifiedTensorParams(matched) : null)
 
     const pText = fmtShortParams(verifiedParams)
     const subParts = [
@@ -414,9 +393,7 @@ export function buildComposableWalkthroughSteps(spec: ArchSpec, explicitTensors:
     for (const step of expanded) {
       const pats = step.richMeta.tensorPatterns ?? node.tensorPatterns
       const matched = pats.length
-        ? tensors.filter(t => pats.some(pat => {
-            try { return new RegExp(pat, 'i').test(t.name) } catch { return t.name.toLowerCase().includes(pat.toLowerCase()) }
-          }))
+        ? tensors.filter(t => pats.some(pat => compileSafeTensorPattern(pat).test(t.name)))
         : []
       const matrix = buildPreviewMatrixForKind(step.previewKind ?? node.previewKind)
       steps.push({

@@ -8,6 +8,7 @@ import {
 } from '../modular/evidence/domainClassifier'
 import { resolveShowcaseSpecSync, type CustomArchitectureSpec } from '../modular/custom/registry'
 import { DTYPE_BYTES, FLOAT_KV_DTYPES as CANONICAL_FLOAT_KV_DTYPES, getScalarByteWidth, isPackedIntStorageDtype } from './quantization/dtypes'
+import { estimateDomainParams } from './domains/shapeEval'
 import { resolvePackedTensorLogicalShape } from './quantization/unpack'
 import type { DeclarativeBranchSpec } from '../modular/grammar/types'
 import {
@@ -1451,10 +1452,8 @@ function buildDomainArchSpec(
     ) || hidden * 4
   const vocabRaw = getVal<number>(rawCfg, 'vocab_size')
   const vocabSize = typeof vocabRaw === 'number' && vocabRaw > 0 ? vocabRaw : null
-  const totalEst = Math.max(
-    1,
-    layers * (4 * hidden * hidden + 2 * hidden * inter) + (vocabSize ?? 0) * hidden
-  )
+  const paramEst = estimateDomainParams(entry, rawCfg, ir)
+  const totalEst = paramEst.total
 
   const outerArch = String((rawCfg.architectures && rawCfg.architectures[0]) || rawCfg._class_name || entry.title)
   const mtLower = String(rawCfg.model_type || entry.id).toLowerCase()
@@ -1518,8 +1517,8 @@ function buildDomainArchSpec(
     layer_types: layerTypes,
     rope_layers: fam.ropeLayers ?? null,
     total_params: totalEst,
-    active_params: totalEst,
-    embed_params: vocabSize ? vocabSize * hidden : 0,
+    active_params: paramEst.active,
+    embed_params: paramEst.embed,
     verified_params: null,
     estimated_params: totalEst,
     kv_cache_per_token_bytes: 0,

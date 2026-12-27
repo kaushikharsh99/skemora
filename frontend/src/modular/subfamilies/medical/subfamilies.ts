@@ -316,7 +316,7 @@ export const SUBFAMILIES = [
         "id": "med_enc",
         "label": "Multi-Scale 3D U-Net / SwinUNETR Hierarchical Encoder Pyramid",
         "badge": "3D U-NET / SWIN ENC",
-        "opKind": "unet",
+        "opKind": "conv",
         "componentKind": "unet_down",
         "shapeExpr": "[B, D_bot, d, h, w]",
         "formula": "S_1..S_5, B = 3D_Encoder_Downsample(F_0) [Preserves full skip taps]",

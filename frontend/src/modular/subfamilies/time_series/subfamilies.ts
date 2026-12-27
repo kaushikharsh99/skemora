@@ -1834,7 +1834,7 @@ export const SUBFAMILIES = [
         "id": "stgnn_graph",
         "label": "K-Hop Diffusion / Bidirectional Graph Convolution Layer",
         "badge": "DIFFUSION GRAPH MP",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_nodes, T, D]",
         "formula": "H_st = Sum_{k=0..K} (P_f^k H_t W_{f,k} + P_b^k H_t W_{b,k} + A_adp^k H_t W_{a,k})",

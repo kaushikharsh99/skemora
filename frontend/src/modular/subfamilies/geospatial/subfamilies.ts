@@ -726,7 +726,7 @@ export const SUBFAMILIES = [
         "id": "gst_mp",
         "label": "Anisotropic Directional Spatial Message Passing (Wind / River Flow)",
         "badge": "DIRECTED GEO MPNN",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_stations, T, D]",
         "formula": "H_{st} = Sum_{u -> v} EdgeAttrMP(h_u, e_{u->v}) [Upstream -> Downstream]",
