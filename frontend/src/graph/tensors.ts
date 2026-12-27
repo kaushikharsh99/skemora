@@ -4,6 +4,7 @@ import { getLocalCheckpoint } from '../engine/structural/localCheckpoint'
 
 import { DTYPE_BYTES, computeTensorBytes } from '../engine/quantization/dtypes'
 import { MAX_HEADER_BYTES } from '../formats/common/binaryReader'
+import { encodeHfPath, encodeHfRevision } from '../formats/common/hfUrl'
 
 export { DTYPE_BYTES }
 
@@ -352,6 +353,7 @@ export async function fetchInventory(
   }
 
   const cacheKey = `${modelId}@${revision}`
+  const encodedRev = encodeHfRevision(revision)
   if (INVENTORY_CACHE.has(cacheKey)) {
     const cached = INVENTORY_CACHE.get(cacheKey)!
     // If partial sharded checkpoint and activeLayer needs uninspected shards, fetch those missing shards
@@ -376,7 +378,7 @@ export async function fetchInventory(
       if (neededShards.size > 0) {
         const extraHeaders = new Map<string, Record<string, any>>()
         await runConcurrent(Array.from(neededShards), 4, async shardName => {
-          const shardUrl = `https://huggingface.co/${modelId}/resolve/${revision}/${shardName}`
+          const shardUrl = `https://huggingface.co/${modelId}/resolve/${encodedRev}/${encodeHfPath(shardName)}`
           const header = await fetchShardHeader(shardUrl, `${cacheKey}:${shardName}`, signal)
           if (header) {
             extraHeaders.set(shardName, header)
@@ -430,7 +432,7 @@ export async function fetchInventory(
     let treeEntries: RepoTreeEntry[] | null = null
     let modelIndexJson: Record<string, any> | null = null
     try {
-      const treeUrl = `https://huggingface.co/api/models/${modelId}/tree/${revision}?recursive=true`
+      const treeUrl = `https://huggingface.co/api/models/${modelId}/tree/${encodedRev}?recursive=true`
       const treeRes = await fetch(treeUrl, { signal })
       if (treeRes.ok && typeof treeRes.json === 'function') {
         const files = await treeRes.json()
@@ -449,7 +451,7 @@ export async function fetchInventory(
     if (treeEntries && treeEntries.length > 0) {
       if (treeEntries.some(e => e.path === 'model_index.json')) {
         try {
-          const miRes = await fetch(`https://huggingface.co/${modelId}/raw/${revision}/model_index.json`, { signal })
+          const miRes = await fetch(`https://huggingface.co/${modelId}/raw/${encodedRev}/model_index.json`, { signal })
           if (miRes.ok && typeof miRes.json === 'function') {
             modelIndexJson = await miRes.json()
           }
@@ -481,7 +483,7 @@ export async function fetchInventory(
         await runConcurrent(plan.weightSources, 4, async src => {
           if (src.kind === 'index') {
             try {
-              const idxRes = await fetch(`https://huggingface.co/${modelId}/raw/${revision}/${src.path}`, { signal })
+              const idxRes = await fetch(`https://huggingface.co/${modelId}/raw/${encodedRev}/${encodeHfPath(src.path)}`, { signal })
               if (idxRes.ok && typeof idxRes.json === 'function') {
                 const idxJson = await idxRes.json()
                 resolvedSources.push({ src, indexWeightMap: idxJson?.weight_map || {} })
@@ -521,7 +523,7 @@ export async function fetchInventory(
 
         const headerByShard = new Map<string, Record<string, any>>()
         await runConcurrent(tasks, 6, async item => {
-          const url = `https://huggingface.co/${modelId}/resolve/${revision}/${item.shardPath}`
+          const url = `https://huggingface.co/${modelId}/resolve/${encodedRev}/${encodeHfPath(item.shardPath)}`
           const header = await fetchShardHeader(url, `${cacheKey}:${item.shardPath}`, signal)
           if (header) {
             headerByShard.set(item.shardPath, header)
@@ -604,7 +606,7 @@ export async function fetchInventory(
     // -------------------------------------------------------------
     const indexRes =
       hasIndex !== false
-        ? await fetch(`https://huggingface.co/${modelId}/raw/${revision}/model.safetensors.index.json`, { signal })
+        ? await fetch(`https://huggingface.co/${modelId}/raw/${encodedRev}/model.safetensors.index.json`, { signal })
         : null
 
     if (indexRes && indexRes.ok) {
@@ -635,7 +637,7 @@ export async function fetchInventory(
       const shardsList = Array.from(shardsToInspect)
       const shardHeaderMap = new Map<string, Record<string, any>>()
       await runConcurrent(shardsList, 6, async shardName => {
-        const shardUrl = `https://huggingface.co/${modelId}/resolve/${revision}/${shardName}`
+        const shardUrl = `https://huggingface.co/${modelId}/resolve/${encodedRev}/${encodeHfPath(shardName)}`
         const header = await fetchShardHeader(shardUrl, `${cacheKey}:${shardName}`, signal)
         if (header) {
           shardHeaderMap.set(shardName, header)
@@ -698,7 +700,7 @@ export async function fetchInventory(
     // -------------------------------------------------------------
     // Strategy 2: Try single model.safetensors
     // -------------------------------------------------------------
-    const singleUrl = `https://huggingface.co/${modelId}/resolve/${revision}/model.safetensors`
+    const singleUrl = `https://huggingface.co/${modelId}/resolve/${encodedRev}/model.safetensors`
     const singleHeader =
       hasSingle !== false
         ? await fetchShardHeader(singleUrl, `${cacheKey}:single`, signal)

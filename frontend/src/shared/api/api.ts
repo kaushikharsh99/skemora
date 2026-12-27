@@ -1,4 +1,5 @@
 import { type ArchSpec } from '../../engine/spec'
+import { isSafeHfRepoId } from '../../formats/common/hfUrl'
 import { fetchInventory, clearTensorCache, type InventoryResult } from '../../graph/tensors'
 import type { WorkspaceState } from '../../engine/semantic/types'
 import {
@@ -159,7 +160,7 @@ export async function resolveSubConfigBase(json: Record<string, any>, modelId: s
         : typeof sub.model_name === 'string'
           ? sub.model_name.trim()
           : ''
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rawBase) || rawBase === modelId) continue
+    if (!isSafeHfRepoId(rawBase) || rawBase === modelId) continue
 
     try {
       const baseRes = await fetch(`https://huggingface.co/${rawBase}/raw/main/config.json`)

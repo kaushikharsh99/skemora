@@ -97,12 +97,20 @@ export const MONO = '"Courier New", "Liberation Mono", "DejaVu Sans Mono", monos
 
 export const ANIM_CSS = '@keyframes skemora-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }'
 
+export function sanitizeHexAccent(accent: string, fallback = '#14161a'): string {
+  const trimmed = String(accent ?? '').trim()
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase()
+  return fallback
+}
+
 export function scopeId(accent: string): string {
-  return `skemora-${accent.replace('#', '').toLowerCase()}`
+  const safe = sanitizeHexAccent(accent).slice(1).replace(/[^A-Za-z0-9_-]/g, '')
+  return `skemora-${safe}`
 }
 
 function rules(accent: string): string {
-  const lineAccent = accent === '#000000' ? INK : accent
+  const safeAccent = sanitizeHexAccent(accent)
+  const lineAccent = safeAccent === '#000000' ? INK : safeAccent
   return `
   text { font-family: ${FONT}; fill: ${INK}; }
   .mono { font-family: ${MONO}; }
@@ -111,14 +119,14 @@ function rules(accent: string): string {
   .surface { fill: ${CANVAS}; }
   .pill { fill: ${PILL}; stroke: ${INK}; stroke-width: 2.5; }
   .pill-norm { fill: var(--bg-surface-subtle, #EFECE5); stroke: var(--text-subtle, #5E6574); stroke-width: 1.5; }
-  .pill-act { fill: light-dark(${pillTint(accent, 0.1, '#E6EEFC')}, #1B1F28); stroke: ${pillTint(accent, 0.58, '#5B9AFF')}; stroke-width: 1.5; }
+  .pill-act { fill: light-dark(${pillTint(safeAccent, 0.1, '#E6EEFC')}, #1B1F28); stroke: ${pillTint(safeAccent, 0.58, '#5B9AFF')}; stroke-width: 1.5; }
   .pill-attn-core { fill: light-dark(#E6EEFC, #131F33); stroke: light-dark(#1D5BD6, #5B9AFF); stroke-width: 1.5; }
   .pill-rope { fill: var(--bg-app, #F7F5F0); stroke: var(--text-muted, #434A58); stroke-width: 1.5; }
   .pill-adapter { fill: light-dark(#FCE7EC, #2A151B); stroke: light-dark(#BE123C, #FB7185); stroke-width: 1.5; }
-  .pill-router { fill: light-dark(${pillTint(accent, 0.1, '#EFECE5')}, #1B1F28); stroke: ${lineAccent}; stroke-width: 1.5; }
+  .pill-router { fill: light-dark(${pillTint(safeAccent, 0.1, '#EFECE5')}, #1B1F28); stroke: ${lineAccent}; stroke-width: 1.5; }
   .brace { stroke: ${INK}; stroke-width: 2.2; fill: none; stroke-linecap: round; }
   .outer { fill: ${OUTER_GRAY}; stroke: ${INK}; stroke-width: 1.8; }
-  .blockc { fill: light-dark(${blockTint(accent)}, #13161C); stroke: ${INK}; stroke-width: 1.8; }
+  .blockc { fill: light-dark(${blockTint(safeAccent)}, #13161C); stroke: ${INK}; stroke-width: 1.8; }
   .attnbox { fill: ${ATTN_DARK}; stroke: ${INK}; stroke-width: 1.8; }
   .inset { fill: ${INSET_GRAY}; stroke: ${INK}; stroke-width: 2.4; stroke-dasharray: 2 7; stroke-linecap: round; }
   .inset-accent { fill: ${CANVAS}; stroke: ${lineAccent}; stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; }
@@ -131,7 +139,7 @@ function rules(accent: string): string {
   .visionouter { fill: var(--bg-app, #F7F5F0); stroke: var(--border-strong, #D0D7E2); stroke-width: 1.8; }
   .visionblockc { fill: light-dark(#EFE9FC, #1F1830); stroke: light-dark(#8B74B8, #A78BFA); stroke-width: 1.8; }
   .tagdark { fill: #000000; }
-  .tagaccent { fill: ${accent}; }
+  .tagaccent { fill: ${safeAccent}; }
   .flow { stroke: ${INK}; stroke-width: 2.5; fill: none; }
   .flow-dashed { stroke: ${lineAccent}; stroke-width: 2.5; stroke-dasharray: 6 5; fill: none; }
   .flowhead { fill: ${INK}; }
@@ -139,13 +147,14 @@ function rules(accent: string): string {
   .leader { stroke: ${INK}; stroke-width: 3; stroke-dasharray: 2 7; fill: none; stroke-linecap: round; }
   .leader-accent { stroke: ${lineAccent}; stroke-width: 4; stroke-dasharray: 2 8; fill: none; stroke-linecap: round; }
   .plusc { fill: ${PILL}; stroke: ${INK}; stroke-width: 2.5; }
-  .accent-dark { fill: ${accentOnDark(accent)}; }
+  .accent-dark { fill: ${accentOnDark(safeAccent)}; }
 `
 }
 
 export function stylesheet(accent: string): string {
-  const sc = `#${scopeId(accent)}`
-  const css = rules(accent)
+  const safeAccent = sanitizeHexAccent(accent)
+  const sc = `#${scopeId(safeAccent)}`
+  const css = rules(safeAccent)
   return css
     .split('\n')
     .map(line => {

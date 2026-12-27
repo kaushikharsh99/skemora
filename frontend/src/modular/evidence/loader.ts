@@ -8,7 +8,8 @@ import { getLocalCheckpoint } from '../../engine/structural/localCheckpoint'
 import { buildRepoDiscoveryPlan } from '../../graph/discovery'
 import { annotate } from '../../graph/mapping'
 import { computeTensorBytes } from '../../engine/quantization/dtypes'
-import { MAX_HEADER_BYTES, MAX_UNRANGED_PROBE_BYTES } from '../../formats/common/binaryReader'
+import { MAX_HEADER_BYTES, MAX_UNRANGED_PROBE_BYTES, isSafeRangeResponse } from '../../formats/common/binaryReader'
+import { encodeHfPath, encodeHfRevision, isSafeHfRepoId } from '../../formats/common/hfUrl'
 import type { InventoryResult } from '../../graph/tensors'
 import type { MetadataCoverage, TensorInfo } from '../../graph/types'
 import { preloadShowcaseForRepo } from '../custom/registry'
@@ -71,22 +72,6 @@ export function extractMetaFromSafeTensorsHeader(
     out[k] = validShape ? { shape: v.shape, dtype } : { shape: [], dtype, invalidShape: true }
   }
   return out
-}
-
-function isSafeRangeResponse(res: Response, maxBytes: number): boolean {
-  if (res.status === 206) return true
-  if (res.status !== 200) return false
-  const contentRange = res.headers?.get?.('Content-Range') || res.headers?.get?.('content-range')
-  if (contentRange) return true
-  const rawLen = res.headers?.get?.('Content-Length') || res.headers?.get?.('content-length')
-  if (rawLen === null || rawLen === undefined || rawLen === '') {
-    // Callers read streams only up to the header and cancel the rest, so an unknown length is safe there.
-    // Without a stream the whole body would be buffered: allow that for test doubles, never for Hugging Face.
-    if (typeof res.body?.getReader === 'function') return true
-    return typeof window === 'undefined' || !res.url?.startsWith('https://huggingface.co')
-  }
-  const num = Number(rawLen)
-  return Number.isFinite(num) && num >= 0 && num <= maxBytes
 }
 
 async function cancelBody(res: Response): Promise<void> {
@@ -243,7 +228,7 @@ async function resolveCompositeSubConfigs(
         : typeof sub.model_name === 'string'
           ? sub.model_name.trim()
           : ''
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rawBase) || rawBase === repoId) continue
+    if (!isSafeHfRepoId(rawBase) || rawBase === repoId) continue
 
     const baseRes = await tryFetchJson(`https://huggingface.co/${rawBase}/raw/main/config.json`, fetchFn, signal)
     if (baseRes.json && typeof baseRes.json === 'object') {
@@ -461,8 +446,9 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     }
   }
 
-  const baseRaw = `https://huggingface.co/${repoId}/raw/${rev}`
-  const baseResolve = `https://huggingface.co/${repoId}/resolve/${rev}`
+  const encodedRev = encodeHfRevision(rev)
+  const baseRaw = `https://huggingface.co/${repoId}/raw/${encodedRev}`
+  const baseResolve = `https://huggingface.co/${repoId}/resolve/${encodedRev}`
 
   // 2. Parallel primary metadata fetch: config.json + model.safetensors.index.json
   const [cfgRes, idxRes] = await Promise.all([
@@ -920,13 +906,14 @@ export async function probeLayerShardIntoEvidence(
   if (evidence.repoId.startsWith('local/') || evidence.safeTensorsSource === 'local') return evidence
   if (pinned != null && options.revision != null && options.revision !== pinned) return evidence
   const rev = pinned ?? options.revision ?? 'main'
+  const encodedRev = encodeHfRevision(rev)
 
   const fetchedResults: Array<{ shard: string; meta: Record<string, TensorShapeMeta> }> = []
   for (let i = 0; i < targetShards.length; i += LAZY_PROBE_CONCURRENCY) {
     const batch = targetShards.slice(i, i + LAZY_PROBE_CONCURRENCY)
     const settled = await Promise.all(
       batch.map(async shard => {
-        const url = `https://huggingface.co/${evidence.repoId}/resolve/${rev}/${shard}`
+        const url = `https://huggingface.co/${evidence.repoId}/resolve/${encodedRev}/${encodeHfPath(shard)}`
         try {
           const meta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
           return { shard, meta }

@@ -189,15 +189,21 @@ export async function readFileSlice(file: Blob, start: number, end: number): Pro
   return readBlobBytes(file.slice(clampedStart, clampedEnd))
 }
 
-export function isSafeRangeResponse(res: Response, maxUnrangedBytes = MAX_HEADER_BYTES): boolean {
+export function isSafeRangeResponse(
+  res: Response,
+  maxUnrangedBytes = MAX_HEADER_BYTES,
+  options?: { allowUnboundedBody?: boolean }
+): boolean {
   if (res.status === 206) return true
   if (res.status !== 200) return false
   const contentRange = res.headers?.get?.('Content-Range') || res.headers?.get?.('content-range')
   if (contentRange) return true
   const rawLen = res.headers?.get?.('Content-Length') || res.headers?.get?.('content-length')
   if (rawLen === null || rawLen === undefined || rawLen === '') {
+    // Callers with a ReadableStream read only up to the bounded header and cancel the rest.
+    // Non-streaming bodies would buffer the entire response, so fail closed regardless of redirect host.
     if (typeof res.body?.getReader === 'function') return true
-    return typeof window === 'undefined' || !res.url?.startsWith('https://huggingface.co')
+    return Boolean(options?.allowUnboundedBody)
   }
   const num = Number(rawLen)
   return Number.isFinite(num) && num >= 0 && num <= maxUnrangedBytes
