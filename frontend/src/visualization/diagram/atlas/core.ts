@@ -82,6 +82,7 @@ export const STUDIO_BG = OBSERVATORY_STAGE_PALETTE.light.clearColor
  * ---------------------------------------------------------------------------------------------- */
 
 export type BlockRender = 'tensor' | 'tokens' | 'image' | 'predictions'
+export type AtlasShape3D = 'box' | 'cylinder' | 'torus' | 'octahedron' | 'prism' | 'plane'
 
 /** Mask codes understood by the tensor shader. */
 export const MASK = { none: 0, causal: 1, sliding: 2, windowed: 3, prefix: 4, cross: 5 } as const
@@ -92,6 +93,8 @@ export interface AtlasBlock {
   desc: string
   role: AtlasRole
   render: BlockRender
+  /** Geometric primitive used for tensor blocks (defaults to rounded box). */
+  shape3d?: AtlasShape3D
   /** Center in world units. */
   x: number
   y: number
@@ -304,6 +307,7 @@ export interface BlockArgs {
   desc: string
   role: AtlasRole
   render?: BlockRender
+  shape3d?: AtlasShape3D
   w: number
   h: number
   d?: number
@@ -367,6 +371,7 @@ export class AtlasBuilder {
       desc: a.desc,
       role: a.role,
       render: a.render ?? 'tensor',
+      shape3d: a.shape3d,
       x,
       y: a.top - a.h / 2,
       z: a.z ?? 0,

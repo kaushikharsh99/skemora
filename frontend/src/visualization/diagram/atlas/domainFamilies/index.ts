@@ -6,7 +6,7 @@
  */
 import type { ArchSpec } from '../../../../engine/spec'
 import type { ConcreteTopologyNode, DomainFamilyId } from '../../../../engine/domains/types'
-import { AtlasBuilder, type AtlasBlock, type AtlasRole, type FlowPair, seqLen } from '../core'
+import { AtlasBuilder, type AtlasBlock, type AtlasRole, type AtlasShape3D, type FlowPair, seqLen } from '../core'
 
 export interface DomainAtlasGeometry {
   w: number
@@ -204,6 +204,7 @@ export interface ComposableSatelliteSpec {
   label: string
   desc: string
   role: AtlasRole
+  shape3d?: AtlasShape3D
   dxOff: number
   dyOff: number
   dzOff: number
@@ -238,6 +239,7 @@ export function appendComposableSatellite3D(
       name: spec.label,
       desc: spec.desc,
       role: spec.role,
+      shape3d: spec.shape3d,
       xc: xc + spec.dxOff,
       top: y + spec.dyOff,
       z: mainBlk.z + spec.dzOff,

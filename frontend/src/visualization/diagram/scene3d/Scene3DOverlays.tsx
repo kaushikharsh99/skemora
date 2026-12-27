@@ -8,6 +8,13 @@ import {
 } from '../scene3dModels'
 import type { StageNarration } from '../scene3dNarration'
 import { AttentionHeatmap } from './AttentionHeatmap'
+import {
+  DEFAULT_TOOL_STATE,
+  HEAT_LENS_OPTIONS,
+  type HeatLegendSwatch,
+  type SceneToolState,
+  type SliceAxis,
+} from './sceneTools'
 import type { FlowStage, HoverInfo } from './types'
 
 export interface Scene3DOverlaysProps {
@@ -34,6 +41,11 @@ export interface Scene3DOverlaysProps {
   onStartTour?: () => void
   contextLost: boolean
   hover: HoverInfo | null
+  tools: SceneToolState
+  toolsOpen: boolean
+  onToggleToolsOpen: () => void
+  onChangeTools: (next: SceneToolState) => void
+  heatLegend: HeatLegendSwatch[]
 }
 
 export function Scene3DOverlays({
@@ -60,6 +72,11 @@ export function Scene3DOverlays({
   onStartTour,
   contextLost,
   hover,
+  tools,
+  toolsOpen,
+  onToggleToolsOpen,
+  onChangeTools,
+  heatLegend,
 }: Scene3DOverlaysProps) {
   const total = Math.max(1, flowTimeline.length)
 
@@ -323,16 +340,132 @@ export function Scene3DOverlays({
         </div>
       )}
 
+      <div className={`scene3d-tools-wrap is-${mode}`}>
+        {toolsOpen && (
+          <div className="scene3d-tools-drawer" role="region" aria-label="3D engineering inspection tools">
+            <div className="st-tool-head">
+              <strong>3D Inspection Tools</strong>
+              <button
+                type="button"
+                className="st-tool-reset"
+                onClick={() => onChangeTools(DEFAULT_TOOL_STATE)}
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="st-tool-group">
+              <div className="st-tool-lbl">Cross-section slice</div>
+              <div className="st-tool-pills" role="group" aria-label="Slice axis">
+                {(['off', 'x', 'y', 'z'] as SliceAxis[]).map(ax => (
+                  <button
+                    key={ax}
+                    type="button"
+                    aria-pressed={tools.sliceAxis === ax}
+                    onClick={() => onChangeTools({ ...tools, sliceAxis: ax })}
+                  >
+                    {ax === 'off' ? 'Off' : ax.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              {tools.sliceAxis !== 'off' && (
+                <label className="st-tool-slider">
+                  <span>Cut {Math.round(tools.sliceFrac * 100)}%</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(tools.sliceFrac * 100)}
+                    aria-label={`Slice position along ${tools.sliceAxis.toUpperCase()} axis`}
+                    onChange={e => onChangeTools({ ...tools, sliceFrac: Number(e.target.value) / 100 })}
+                  />
+                </label>
+              )}
+            </div>
+
+            <div className="st-tool-group">
+              <label className="st-tool-slider">
+                <span>Explode layers <b>{Math.round(tools.explode * 100)}%</b></span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(tools.explode * 100)}
+                  aria-label="Explode separation slider"
+                  onChange={e => onChangeTools({ ...tools, explode: Number(e.target.value) / 100 })}
+                />
+              </label>
+            </div>
+
+            <div className="st-tool-group">
+              <div className="st-tool-lbl">Metric color lens</div>
+              <div className="st-tool-pills is-wrap" role="group" aria-label="Color heatmap lens">
+                {HEAT_LENS_OPTIONS.map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.title}
+                    aria-pressed={tools.heatLens === opt.id}
+                    onClick={() => onChangeTools({ ...tools, heatLens: opt.id })}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {heatLegend.length > 0 && (
+                <div className="st-tool-ramp">
+                  {heatLegend.map(sw => (
+                    <span key={sw.label}>
+                      <i style={{ background: sw.color }} />
+                      {sw.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="st-tool-kbd">
+              Keys: Arrows orbit · +/- zoom · [ / ] step · Enter inspect · R reset
+            </div>
+          </div>
+        )}
+        <button
+          type="button"
+          className={`scene3d-tools-toggle${toolsOpen || tools.sliceAxis !== 'off' || tools.explode > 0 || tools.heatLens !== 'role' ? ' is-active' : ''}`}
+          aria-expanded={toolsOpen}
+          onClick={onToggleToolsOpen}
+        >
+          Inspect tools
+          {(tools.sliceAxis !== 'off' || tools.explode > 0 || tools.heatLens !== 'role') ? ' · On' : ''}
+        </button>
+      </div>
+
       {!(mode === 'tour' && activeStage && guideOpen) && (
         <div className="scene3d-legend sg-legend" aria-label="Color legend">
-          {(['weight', 'act', 'agg', 'vision', 'adapter'] as AtlasRole[]).filter(r => atlas.blocks.some(b => b.role === r)).map(r => (
-            <span key={r}>
-              <i style={{ background: ATLAS_COLORS[r].base }} />
-              {ATLAS_COLORS[r].label}
-            </span>
-          ))}
-          <span className="sg-legend-note"><i className="sg-orange" /> every 256 cells</span>
-          <span className="sg-legend-note">cell dots: illustrative values</span>
+          {tools.heatLens !== 'role' && heatLegend.length > 0 ? (
+            <>
+              {heatLegend.map(sw => (
+                <span key={sw.label}>
+                  <i style={{ background: sw.color }} />
+                  {sw.label}
+                </span>
+              ))}
+              <span className="sg-legend-note">
+                {HEAT_LENS_OPTIONS.find(o => o.id === tools.heatLens)?.label} lens (*estimated)
+              </span>
+            </>
+          ) : (
+            <>
+              {(['weight', 'act', 'agg', 'vision', 'adapter'] as AtlasRole[]).filter(r => atlas.blocks.some(b => b.role === r)).map(r => (
+                <span key={r}>
+                  <i style={{ background: ATLAS_COLORS[r].base }} />
+                  {ATLAS_COLORS[r].label}
+                </span>
+              ))}
+              <span className="sg-legend-note"><i className="sg-orange" /> every 256 cells</span>
+              <span className="sg-legend-note">cell dots: illustrative values</span>
+            </>
+          )}
         </div>
       )}
 

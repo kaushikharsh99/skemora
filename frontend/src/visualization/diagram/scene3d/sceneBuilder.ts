@@ -113,7 +113,20 @@ export function buildContent(
         root.add(label)
       }
     }
-    blocks.set(blk.id, { blk, mesh, mat, basic, label, labelBaseY, labelMat, halo: null, dims: null, hl: 0, dim: 0 })
+    blocks.set(blk.id, {
+      blk,
+      mesh,
+      mat,
+      basic,
+      label,
+      labelBaseY,
+      basePos: new THREE.Vector3(blk.x, blk.y, blk.z),
+      labelMat,
+      halo: null,
+      dims: null,
+      hl: 0,
+      dim: 0,
+    })
   }
 
   const handles = new Map<string, AnimatorBlockHandle>()

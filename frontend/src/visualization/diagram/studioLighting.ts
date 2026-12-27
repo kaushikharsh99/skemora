@@ -5,12 +5,32 @@ import type { AtlasBlock, ResourceRegistry } from './scene3dModels'
 // Round in world units. Scaling a unit cube would stretch the fillets on wide matrices.
 export function tensorGeometryCache(reg: ResourceRegistry) {
   const cache = new Map<string, THREE.BufferGeometry>()
-  return ({ dx, dy, dz }: AtlasBlock) => {
-    const key = [dx, dy, dz].join('/')
+  return ({ dx, dy, dz, shape3d }: AtlasBlock) => {
+    const kind = shape3d ?? 'box'
+    const key = [kind, dx, dy, dz].join('/')
     let geometry = cache.get(key)
     if (!geometry) {
-      const radius = Math.min(0.85, 0.22 * Math.min(dx, dy, dz))
-      geometry = reg.trackGeo(new RoundedBoxGeometry(dx, dy, dz, 1, radius))
+      if (kind === 'cylinder') {
+        const r = Math.max(0.5, Math.min(dx, dz) * 0.5)
+        geometry = reg.trackGeo(new THREE.CylinderGeometry(r, r, Math.max(0.5, dy), 24, 1))
+      } else if (kind === 'torus') {
+        const major = Math.max(0.9, Math.min(dx, dy) * 0.36)
+        const tube = Math.max(0.28, Math.min(major * 0.32, Math.max(dz, 1.2) * 0.34))
+        geometry = reg.trackGeo(new THREE.TorusGeometry(major, tube, 14, 32))
+      } else if (kind === 'octahedron') {
+        const r = Math.max(0.8, Math.min(dx, dy, dz) * 0.58)
+        geometry = reg.trackGeo(new THREE.OctahedronGeometry(r, 0))
+      } else if (kind === 'prism') {
+        const base = Math.max(0.8, Math.min(dx, dz) * 0.56)
+        geometry = reg.trackGeo(new THREE.CylinderGeometry(base * 0.48, base, Math.max(0.6, dy), 6, 1))
+      } else if (kind === 'plane') {
+        const thickness = Math.max(0.28, dz)
+        const radius = Math.min(0.2, 0.16 * Math.min(dx, dy, thickness))
+        geometry = reg.trackGeo(new RoundedBoxGeometry(dx, dy, thickness, 1, radius))
+      } else {
+        const radius = Math.min(0.85, 0.22 * Math.min(dx, dy, dz))
+        geometry = reg.trackGeo(new RoundedBoxGeometry(dx, dy, dz, 1, radius))
+      }
       cache.set(key, geometry)
     }
     return geometry
