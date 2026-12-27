@@ -33,6 +33,7 @@ export interface RepoDiscoveryPlan {
   componentConfigPaths: Record<string, string>
   weightSources: DiscoveredWeightSource[]
   alternateWeightSources?: AlternateWeightSource[]
+  adapterSources?: string[]
 }
 
 const SKIPPED_DIFFUSERS_COMPONENTS = new Set([
@@ -162,9 +163,13 @@ export function buildRepoDiscoveryPlan(
 
   // Surface non-SafeTensors alternate format artifacts without double-counting mirror weights
   const alternateWeightSources: AlternateWeightSource[] = []
+  const adapterSources: string[] = []
   for (const p of Array.from(filePaths).sort()) {
     if (p.startsWith('.git/')) continue
     const low = p.toLowerCase()
+    if (low.endsWith('.safetensors') && /(?:lora|adapter_model|dora|controlnet|ip[-_]?adapter)/i.test(low)) {
+      adapterSources.push(p)
+    }
     const slash = p.indexOf('/')
     const comp = slash >= 0 ? p.slice(0, slash) : 'root'
     if (low.endsWith('.gguf')) {
@@ -189,5 +194,6 @@ export function buildRepoDiscoveryPlan(
     componentConfigPaths,
     weightSources,
     ...(alternateWeightSources.length > 0 ? { alternateWeightSources } : {}),
+    ...(adapterSources.length > 0 ? { adapterSources } : {}),
   }
 }

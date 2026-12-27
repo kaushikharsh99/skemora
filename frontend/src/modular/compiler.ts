@@ -15,6 +15,7 @@ import type { DetailPreset, DiagramLayout, SemanticNode, WorkspaceState } from '
 import { getWalkthroughSteps } from '../engine/semantic/walkthroughSteps'
 import { computeKvCachePerTokenBytes, estimateTextParams, parseConfig, UnsupportedConfigError, verifySpecAgainstTensors, type ArchSpec } from '../engine/spec'
 import { computeEffectiveQuantSummary } from '../engine/quantization'
+import { bindAdapterToTensors, inferAdapterConfigFromTensors, parseAdapterConfig } from '../engine/adapters'
 import { buildStructuralArchSpec } from '../engine/structural/structuralGraph'
 import type { AtlasOptions } from '../visualization/diagram/atlas/core'
 import { narrateStage } from '../visualization/diagram/scene3dNarration'
@@ -158,6 +159,15 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
     if (next.kv_cache_dtype_assumed) {
       next.kv_cache_per_token_bytes = computeKvCachePerTokenBytes(next, 2)
     }
+  }
+
+  const parsedAdapter =
+    parseAdapterConfig(evidence.adapterConfig, evidence.repoId) ??
+    inferAdapterConfigFromTensors(evidence.inventory.tensors.map(t => t.name), evidence.repoId)
+  if (parsedAdapter) {
+    next.adapterOverlay = bindAdapterToTensors(parsedAdapter, evidence.inventory.tensors, {
+      baseTotalParams: next.verified_params ?? next.total_params,
+    })
   }
 
   const vaeCfg = evidence.subConfigs.vae ?? evidence.rawConfig?.vae_config ?? null

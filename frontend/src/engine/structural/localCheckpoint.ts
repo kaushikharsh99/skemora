@@ -26,11 +26,15 @@ export interface LocalSafeTensorsPreview {
   unverifiedMetadata: Record<string, string>
 }
 
+export type LocalCheckpointSlot = 'base' | 'adapter' | 'compare'
+
 export interface LocalCheckpointBundle {
   modelId: string
   displayName: string
+  slot?: LocalCheckpointSlot
   rawConfig: Record<string, unknown> | null
   modelIndex: Record<string, unknown> | null
+  adapterConfig?: Record<string, unknown> | null
   inventory: InventoryResult
   unverifiedMetadata: Record<string, string>
   format?: string
@@ -39,13 +43,29 @@ export interface LocalCheckpointBundle {
 }
 
 const LOCAL_BUNDLES = new Map<string, LocalCheckpointBundle>()
+const LOCAL_SLOT_IDS = new Map<LocalCheckpointSlot, string>()
 
 export function getLocalCheckpoint(modelId: string): LocalCheckpointBundle | null {
   return LOCAL_BUNDLES.get(modelId) ?? null
 }
 
+export function getLocalCheckpointBySlot(slot: LocalCheckpointSlot): LocalCheckpointBundle | null {
+  const id = LOCAL_SLOT_IDS.get(slot)
+  return id ? LOCAL_BUNDLES.get(id) ?? null : null
+}
+
+export function getAllLocalCheckpointSlots(): Partial<Record<LocalCheckpointSlot, LocalCheckpointBundle>> {
+  const out: Partial<Record<LocalCheckpointSlot, LocalCheckpointBundle>> = {}
+  for (const [slot, id] of LOCAL_SLOT_IDS.entries()) {
+    const bundle = LOCAL_BUNDLES.get(id)
+    if (bundle) out[slot] = bundle
+  }
+  return out
+}
+
 export function clearLocalCheckpoints(): void {
   LOCAL_BUNDLES.clear()
+  LOCAL_SLOT_IDS.clear()
 }
 
 function readBlobAsBuffer(blob: Blob): Promise<ArrayBuffer> {
@@ -248,7 +268,10 @@ export async function previewSafeTensorsHeaderFromFiles(files: FileList | File[]
  * Parse one or more user-selected local checkpoint files (`*.safetensors`, optional `config.json`)
  * and register a synthetic `local/<slug>` model ID for DiagramView.
  */
-export async function registerLocalCheckpointFiles(files: FileList | File[]): Promise<string> {
+export async function registerLocalCheckpointFiles(
+  files: FileList | File[],
+  slot: LocalCheckpointSlot = 'base'
+): Promise<string> {
   const list = Array.from(files)
   const stFiles = list.filter(f => f.name.toLowerCase().endsWith('.safetensors'))
   if (stFiles.length === 0) {
@@ -258,9 +281,13 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     }
     const parsed = await reader.readFiles(list)
     let rawConfig = parsed.rawConfig
+    let adapterConfig: Record<string, unknown> | null = null
     for (const jf of list) {
-      if (jf.name.toLowerCase() === 'config.json') {
+      const lower = jf.name.toLowerCase()
+      if (lower === 'config.json') {
         rawConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
+      } else if (lower === 'adapter_config.json') {
+        adapterConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
       }
     }
     const allTensors: TensorInfo[] = Object.entries(parsed.tensorMeta)
@@ -291,7 +318,8 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     annotate(allTensors)
     const primaryFile = list.find(f => reader.canReadFile(f.name)) ?? list[0]
     const slug = primaryFile.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '-')
-    const baseId = `local/${slug || 'checkpoint'}`
+    const slotPrefix = slot === 'base' ? '' : `${slot}-`
+    const baseId = `local/${slotPrefix}${slug || 'checkpoint'}`
     let modelId = baseId
     for (let suffix = 2; LOCAL_BUNDLES.has(modelId); suffix++) modelId = `${baseId}-${suffix}`
     const missingShards = parsed.missingShards ?? []
@@ -314,8 +342,10 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
     LOCAL_BUNDLES.set(modelId, {
       modelId,
       displayName: primaryFile.name,
+      slot,
       rawConfig,
       modelIndex: null,
+      adapterConfig,
       unverifiedMetadata: parsed.unverifiedMetadata,
       format: parsed.format,
       ...(parsed.graphIr ? { graphIr: parsed.graphIr } : {}),
@@ -327,11 +357,13 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
         coverage,
       },
     })
+    LOCAL_SLOT_IDS.set(slot, modelId)
     return modelId
   }
 
   let rawConfig: Record<string, unknown> | null = null
   let modelIndex: Record<string, unknown> | null = null
+  let adapterConfig: Record<string, unknown> | null = null
   const indexWeightMap: Record<string, string> = {}
   let hasIndexJson = false
   for (const jf of list) {
@@ -340,6 +372,8 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
       rawConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
     } else if (lower === 'model_index.json') {
       modelIndex = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
+    } else if (lower === 'adapter_config.json') {
+      adapterConfig = JSON.parse(await readBlobAsText(jf)) as Record<string, unknown>
     } else if (lower.endsWith('.safetensors.index.json')) {
       const idx = JSON.parse(await readBlobAsText(jf)) as { weight_map?: Record<string, string> }
       if (idx && typeof idx.weight_map === 'object' && idx.weight_map) {
@@ -416,7 +450,8 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
   const totalNamedTensors = hasIndexJson ? Math.max(allTensors.length, Object.keys(indexWeightMap).length) : allTensors.length
 
   const primaryName = stFiles[0].name.replace(/\.safetensors$/i, '').replace(/[^A-Za-z0-9._-]+/g, '-')
-  const baseId = `local/${primaryName || 'checkpoint'}`
+  const slotPrefix = slot === 'base' ? '' : `${slot}-`
+  const baseId = `local/${slotPrefix}${primaryName || 'checkpoint'}`
   let modelId = baseId
   for (let suffix = 2; LOCAL_BUNDLES.has(modelId); suffix++) {
     modelId = `${baseId}-${suffix}`
@@ -450,8 +485,10 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
   LOCAL_BUNDLES.set(modelId, {
     modelId,
     displayName: stFiles.length === 1 ? stFiles[0].name : `${stFiles[0].name} (+${stFiles.length - 1})`,
+    slot,
     rawConfig,
     modelIndex,
+    adapterConfig,
     unverifiedMetadata: mergedMeta,
     format: singleFileInfo.isSingleFile ? 'diffusers_single_file' : 'safetensors',
     inventory: {
@@ -461,6 +498,18 @@ export async function registerLocalCheckpointFiles(files: FileList | File[]): Pr
       coverage,
     },
   })
+  LOCAL_SLOT_IDS.set(slot, modelId)
 
   return modelId
+}
+
+/**
+ * Convenience helper to register files into a named role slot (`base`, `adapter`, or `compare`)
+ * without colliding with tensor names stored in other slots.
+ */
+export function registerLocalCheckpointSlot(
+  files: FileList | File[],
+  slot: LocalCheckpointSlot
+): Promise<string> {
+  return registerLocalCheckpointFiles(files, slot)
 }
