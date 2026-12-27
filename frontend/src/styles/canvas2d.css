@@ -18,15 +18,24 @@
 }
 
 .diagram-filter-count {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--ui-primary-ink);
   background: var(--ui-primary-soft);
   border: 1px solid var(--ui-primary-border);
   border-radius: var(--radius-xs);
-  padding: 2px 6px;
+  padding: 1px 5px;
   white-space: nowrap;
+}
+
+.component-search-input.has-filter-count {
+  padding-right: 58px;
 }
 
 .diagram-history-group {
@@ -79,7 +88,8 @@
   user-select: none;
 }
 
-/* Draggable corner minimap */
+/* Draggable corner minimap — beats .interactive-stage > * specificity */
+.interactive-stage > .diagram-minimap-wrap,
 .diagram-minimap-wrap {
   position: absolute;
   right: 16px;
@@ -241,9 +251,15 @@
   white-space: nowrap;
 }
 
+.compare-modal.is-diff-wide {
+  width: min(1160px, 96vw);
+  max-width: 1160px;
+  height: min(86vh, 780px);
+}
+
 .struct-diff-stage {
   position: relative;
-  height: 360px;
+  height: 390px;
   overflow: hidden;
   cursor: grab;
   touch-action: none;
@@ -303,6 +319,10 @@
 }
 
 @media (max-width: 768px) {
+  .compare-modal.is-diff-wide {
+    width: 100%;
+    height: 92dvh;
+  }
   .diagram-minimap-wrap {
     bottom: 68px;
     right: 10px;

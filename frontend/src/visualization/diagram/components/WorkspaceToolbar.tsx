@@ -241,7 +241,7 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
           <input
             type="text"
             role="combobox"
-            className="component-search-input"
+            className={`component-search-input${filterMatchLabel ? ' has-filter-count' : ''}`}
             aria-label="Search architecture components"
             aria-expanded={showSearchDropdown && searchMatches.length > 0}
             aria-autocomplete="list"
@@ -299,12 +299,12 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
               ))}
             </div>
           )}
+          {filterMatchLabel && (
+            <span className="diagram-filter-count" role="status" aria-live="polite">
+              {filterMatchLabel}
+            </span>
+          )}
         </div>
-        {filterMatchLabel && (
-          <span className="diagram-filter-count" role="status" aria-live="polite">
-            {filterMatchLabel}
-          </span>
-        )}
       </div>
 
       <button

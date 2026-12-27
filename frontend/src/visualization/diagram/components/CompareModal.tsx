@@ -92,7 +92,7 @@ export function CompareModal({ model, spec, tensors, compare }: CompareModalProp
         }
       }}
     >
-      <div className="compare-modal">
+      <div className={`compare-modal${tab === 'graph' ? ' is-diff-wide' : ''}`}>
         <div className="compare-modal-header">
           <h3 id="compare-modal-title">Side-by-Side Architecture Comparison</h3>
           <button

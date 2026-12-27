@@ -55,9 +55,10 @@ export function StructuralDiff2D({
   tensorsA,
   tensorsB,
 }: StructuralDiff2DProps) {
+  const stageARef = useRef<HTMLDivElement>(null)
   const paneARef = useRef<HTMLDivElement>(null)
   const paneBRef = useRef<HTMLDivElement>(null)
-  const [cam, setCam] = useState({ tx: 16, ty: 16, scale: 0.34 })
+  const [cam, setCam] = useState({ tx: 12, ty: 12, scale: 0.25 })
   const dragRef = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
@@ -71,6 +72,29 @@ export function StructuralDiff2D({
     const diff = computeStructuralDiff(specA, specB, layoutA, layoutB)
     return { layoutA, layoutB, svgA, svgB, diff }
   }, [specA, specB, tensorsA, tensorsB])
+
+  // Auto-fit both panes cleanly on mount or when either architecture changes.
+  useEffect(() => {
+    const el = stageARef.current
+    if (!el) return
+    const fitBoth = () => {
+      const w = el.clientWidth
+      const h = el.clientHeight
+      if (w <= 0 || h <= 0) return
+      const maxW = Math.max(built.layoutA.width, built.layoutB.width, 1)
+      const maxH = Math.max(built.layoutA.height, built.layoutB.height, 1)
+      const s = Math.max(0.12, Math.min((w - 20) / maxW, (h - 20) / maxH, 0.9))
+      setCam({
+        scale: s,
+        tx: (w - maxW * s) / 2,
+        ty: Math.max(8, (h - maxH * s) / 2),
+      })
+    }
+    fitBoth()
+    const ro = new ResizeObserver(fitBoth)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [built.layoutA.width, built.layoutA.height, built.layoutB.width, built.layoutB.height])
 
   useEffect(() => {
     applyDiffOverlay(paneARef.current, built.layoutA, built.diff.statusByNodeA, selectedKey)
@@ -131,6 +155,7 @@ export function StructuralDiff2D({
         <div className="struct-diff-pane">
           <div className="struct-diff-pane-head" title={modelAId}>{modelAId}</div>
           <div
+            ref={stageARef}
             className="struct-diff-stage"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
