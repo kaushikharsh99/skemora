@@ -13,6 +13,7 @@ import {
 } from '../../shared/api/api'
 import type { CompiledModelScene } from '../../modular'
 import { CompareInsightsPanel } from '../../components/CompareInsightsPanel'
+import { TokenizerDecodeModal } from '../../components/TokenizerDecodeModal'
 import {
   buildEmbedIframeSnippet,
   buildEmbedMarkdownSnippet,
@@ -255,6 +256,7 @@ export default function DiagramView({ model }: { model: string }) {
   }, [])
   // Model Comparison Modal State
   const [showCompareModal, setShowCompareModal] = useState(false)
+  const [showTokenizerModal, setShowTokenizerModal] = useState(false)
   const compareDialogRef = useRef<HTMLDialogElement>(null)
   const compareTriggerRef = useRef<HTMLButtonElement | null>(null)
   const compareInputRef = useRef<HTMLInputElement>(null)
@@ -1915,6 +1917,17 @@ export default function DiagramView({ model }: { model: string }) {
           </button>
           <button
             type="button"
+            className="toolbar-btn"
+            onClick={() => {
+              setShowTokenizerModal(true)
+              setMobileToolsOpen(false)
+            }}
+            title="Inspect real HF tokenizer.json & KV-cache decode growth"
+          >
+            Tokens/KV
+          </button>
+          <button
+            type="button"
             className="toolbar-btn btn-share toolbar-icon-only"
             onClick={handleShareView}
             title={shareToast && !shareToast.isError ? 'Link copied' : 'Copy a shareable link to this view'}
@@ -2902,6 +2915,14 @@ export default function DiagramView({ model }: { model: string }) {
           </div>
         </dialog>
       )}
+
+      <TokenizerDecodeModal
+        open={showTokenizerModal}
+        onClose={() => setShowTokenizerModal(false)}
+        modelId={model}
+        spec={spec}
+        initialPrompt={flowPrompt}
+      />
 
       <CustomModelRequestModal
         open={showCustomRequestModal}
