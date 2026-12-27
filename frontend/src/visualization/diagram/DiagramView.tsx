@@ -26,10 +26,16 @@ import { useDiagramViewport } from './hooks/useDiagramViewport'
 import { useDiagramExport } from './hooks/useDiagramExport'
 import { useCompareController } from './hooks/useCompareController'
 import { useDiagramNavigation } from './hooks/useDiagramNavigation'
+import { useDiagramHistory } from './hooks/useDiagramHistory'
+import { filterLayoutNodes } from './scene2d/nodeFilter'
+import { Diagram2DViewport } from './scene2d/Diagram2DViewport'
+import { DiagramMinimap } from './components/DiagramMinimap'
+import { DiagramBreadcrumbs } from './components/DiagramBreadcrumbs'
 import { ShortcutsModal } from './components/ShortcutsModal'
 import { WorkspaceToolbar } from './components/WorkspaceToolbar'
 import { InspectorSidebar } from './components/InspectorSidebar'
 import { CompareModal } from './components/CompareModal'
+import '../../styles/canvas2d.css'
 
 const InferenceWalkthrough = lazy(() => import('../inference/InferenceWalkthrough'))
 const Scene3DCanvas = lazy(() => import('./Scene3DCanvas'))
@@ -193,12 +199,54 @@ export default function DiagramView({ model }: { model: string }) {
     restoreShortcutFocus()
   }
 
+  const history = useDiagramHistory(
+    useMemo(() => ({
+      preset,
+      expandedIds: Array.from(expandedIds).sort(),
+      collapsedIds: Array.from(collapsedIds).sort(),
+      selectedLayer,
+      selectedVisionLayer,
+      activeStage,
+      selectedNodeId,
+      focusedNodeId,
+    }), [preset, expandedIds, collapsedIds, selectedLayer, selectedVisionLayer, activeStage, selectedNodeId, focusedNodeId]),
+    useCallback(snap => {
+      setPreset(snap.preset)
+      setExpandedIds(new Set(snap.expandedIds))
+      setCollapsedIds(new Set(snap.collapsedIds))
+      setSelectedLayer(snap.selectedLayer)
+      setSelectedVisionLayer(snap.selectedVisionLayer)
+      setActiveStage(snap.activeStage)
+      setSelectedNodeId(snap.selectedNodeId)
+      setFocusedNodeId(snap.focusedNodeId)
+    }, []),
+    showInference || compare.showCompareModal || showCustomRequestModal,
+  )
+
+  const svgWorkspaceState: WorkspaceState = useMemo(
+    () => ({ ...workspaceState, selectedNodeId: null }),
+    // Decoupled from selectedNodeId so selecting or hovering never regenerates the SVG string.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [preset, expandedIds, collapsedIds, selectedLayer, selectedVisionLayer, activeStage, focusedNodeId]
+  )
+
   const svgString = useMemo(() => {
     if (spatial) return ''
-    if (compiledScene) return compiledScene.renderSvg(workspaceState, true)
+    if (compiledScene) return compiledScene.renderSvg(svgWorkspaceState, true)
     if (!layout || !spec) return ''
-    return renderSemanticDiagram(layout, spec, workspaceState, { interactive: true, selectedNodeId, focusedNodeId })
-  }, [compiledScene, layout, spec, workspaceState, selectedNodeId, focusedNodeId, spatial])
+    return renderSemanticDiagram(layout, spec, svgWorkspaceState, { interactive: true, selectedNodeId: null, focusedNodeId })
+  }, [compiledScene, layout, spec, svgWorkspaceState, focusedNodeId, spatial])
+
+  const predicateFilter = useMemo(() => {
+    if (!layout || spatial) return null
+    const q = nav.searchQuery.trim()
+    if (!q || !/[:><=]/.test(q)) return null
+    return filterLayoutNodes(layout.allNodes, q)
+  }, [layout, spatial, nav.searchQuery])
+
+  const filterMatchLabel = predicateFilter
+    ? `${predicateFilter.matched.size}/${predicateFilter.total}`
+    : null
 
   const flowTokens = useMemo(
     () => (spec && spec.modality !== 'vision' ? tokenizeEffectivePrompt(flowPrompt, spec) : []),
@@ -378,6 +426,11 @@ export default function DiagramView({ model }: { model: string }) {
           else viewport.fit(true)
         }}
         onZoomFromCenter={viewport.zoomFromCenter}
+        canUndo={history.canUndo}
+        canRedo={history.canRedo}
+        onUndo={history.undo}
+        onRedo={history.redo}
+        filterMatchLabel={filterMatchLabel}
         showExportMenu={exporter.showExportMenu}
         onSetShowExportMenu={exporter.setShowExportMenu}
         exportRef={exporter.exportRef}
@@ -386,7 +439,7 @@ export default function DiagramView({ model }: { model: string }) {
         onPresetDownload={exporter.handlePresetDownload}
       />
 
-      {focusedNodeId && (
+      {focusedNodeId ? (
         <div className="focus-mode-banner">
           <div className="focus-breadcrumb">
             <span className="crumb-root">Model</span>
@@ -399,6 +452,25 @@ export default function DiagramView({ model }: { model: string }) {
             <ArrowLeftIcon size={12} /> Return to Full Model Architecture
           </button>
         </div>
+      ) : (
+        <DiagramBreadcrumbs
+          semanticTree={semanticTree}
+          layout={layout}
+          selectedNodeId={selectedNodeId}
+          focusedNodeId={focusedNodeId}
+          onSelectRoot={() => {
+            setSelectedNodeId(null)
+            setFocusedNodeId(null)
+            if (spatial) setReset3dTrigger(n => n + 1)
+            else viewport.fit()
+          }}
+          onSelectCrumb={id => {
+            setSelectedNodeId(id)
+            const ln = layout?.allNodes.get(id)
+            if (ln && !spatial) viewport.panToNode(ln)
+            else if (spatial) setFocus3dTrigger(n => n + 1)
+          }}
+        />
       )}
 
       <div className="diagram-canvas-row">
@@ -484,14 +556,28 @@ export default function DiagramView({ model }: { model: string }) {
               </Suspense>
             </div>
           ) : (
-            <div
-              className="svg-viewport-wrapper"
-              style={{
-                transform: `translate(${viewport.tx}px, ${viewport.ty}px) scale(${viewport.scale})`,
-                transformOrigin: 'top left',
-              }}
-              dangerouslySetInnerHTML={{ __html: svgString }}
-            />
+            <>
+              <Diagram2DViewport
+                svgString={svgString}
+                layout={layout}
+                tx={viewport.tx}
+                ty={viewport.ty}
+                scale={viewport.scale}
+                stageRef={viewport.stage}
+                selectedNodeId={selectedNodeId}
+                focusedNodeId={focusedNodeId}
+                matchedNodeIds={predicateFilter ? predicateFilter.matched : null}
+              />
+              <DiagramMinimap
+                layout={layout}
+                tx={viewport.tx}
+                ty={viewport.ty}
+                scale={viewport.scale}
+                stageRef={viewport.stage}
+                selectedNodeId={selectedNodeId}
+                onPanToWorld={viewport.panToWorld}
+              />
+            </>
           )}
 
           <button

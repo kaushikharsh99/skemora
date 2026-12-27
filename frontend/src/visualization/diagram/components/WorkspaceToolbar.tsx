@@ -50,6 +50,11 @@ export interface WorkspaceToolbarProps {
   onShareView: () => void
   onFitOrReset3d: () => void
   onZoomFromCenter: (factor: number) => void
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
+  filterMatchLabel: string | null
   showExportMenu: boolean
   onSetShowExportMenu: React.Dispatch<React.SetStateAction<boolean>>
   exportRef: React.RefObject<HTMLDivElement>
@@ -94,6 +99,11 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
     onShareView,
     onFitOrReset3d,
     onZoomFromCenter,
+    canUndo,
+    canRedo,
+    onUndo,
+    onRedo,
+    filterMatchLabel,
     showExportMenu,
     onSetShowExportMenu,
     exportRef,
@@ -237,7 +247,7 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
             aria-autocomplete="list"
             aria-controls="component-search-listbox"
             aria-activedescendant={showSearchDropdown && searchHighlightIdx >= 0 && searchMatches[searchHighlightIdx] ? `component-search-opt-${searchHighlightIdx}` : undefined}
-            placeholder="Search (q_proj, silu, norm, moe, patch)…"
+            placeholder="Search (q_proj, dtype:BF16, layer:0)…"
             value={searchQuery}
             onChange={e => {
               onSearchQueryChange(e.target.value)
@@ -290,6 +300,11 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
             </div>
           )}
         </div>
+        {filterMatchLabel && (
+          <span className="diagram-filter-count" role="status" aria-live="polite">
+            {filterMatchLabel}
+          </span>
+        )}
       </div>
 
       <button
@@ -369,6 +384,32 @@ export function WorkspaceToolbar(props: WorkspaceToolbarProps) {
         >
           <FitIcon size={14} />
         </button>
+        <div className="diagram-history-group" role="group" aria-label="History">
+          <button
+            type="button"
+            className="toolbar-btn toolbar-icon-only"
+            disabled={!canUndo}
+            onClick={onUndo}
+            title="Undo (Ctrl/Cmd+Z)"
+            aria-label="Undo"
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 3L2 6l3 3" /><path d="M2 6h8a4 4 0 1 1 0 8H7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="toolbar-btn toolbar-icon-only"
+            disabled={!canRedo}
+            onClick={onRedo}
+            title="Redo (Ctrl/Cmd+Shift+Z)"
+            aria-label="Redo"
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 3l3 3-3 3" /><path d="M14 6H6a4 4 0 1 0 0 8h3" />
+            </svg>
+          </button>
+        </div>
         {!spatial && (
           <div className="toolbar-zoom-group" role="group" aria-label="Zoom">
             <button

@@ -1,0 +1,320 @@
+/* 2D Canvas navigation aids, culling, filter, minimap, breadcrumbs, and structural diff */
+
+.svg-viewport-wrapper svg [data-filtered-out="true"] {
+  opacity: 0.2;
+  transition: opacity 160ms var(--ease-snap);
+}
+
+.svg-viewport-wrapper svg [data-culled="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.diagram-filter-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diagram-filter-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ui-primary-ink);
+  background: var(--ui-primary-soft);
+  border: 1px solid var(--ui-primary-border);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.diagram-history-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.diagram-history-group .toolbar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Breadcrumb trail bar */
+.diagram-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 14px;
+  font-size: 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.diagram-crumb-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  font: 500 12px var(--font-sans);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.diagram-crumb-btn:hover {
+  background: var(--bg-surface-subtle);
+  color: var(--text-main);
+}
+
+.diagram-crumb-btn.is-current {
+  color: var(--ui-primary-ink);
+  background: var(--ui-primary-soft);
+  font-weight: 600;
+}
+
+.diagram-crumb-sep {
+  color: var(--ink-rule);
+  user-select: none;
+}
+
+/* Draggable corner minimap */
+.diagram-minimap-wrap {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.diagram-minimap-toggle {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font: 500 11px var(--font-mono);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.diagram-minimap-toggle:hover {
+  color: var(--text-main);
+  border-color: var(--ui-primary-border);
+}
+
+.diagram-minimap {
+  width: 176px;
+  height: 124px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.diagram-minimap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.diagram-minimap-node {
+  fill: var(--border-strong);
+  stroke: none;
+}
+
+.diagram-minimap-node.is-selected {
+  fill: var(--accent-tungsten);
+}
+
+.diagram-minimap-viewport {
+  fill: var(--accent-tungsten-soft);
+  stroke: var(--accent-tungsten);
+  stroke-width: 1.5;
+}
+
+/* Compare modal tabs & side-by-side 2D structural diff */
+.compare-mode-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+}
+
+.compare-mode-tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+}
+
+.compare-mode-tab.is-active {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+
+.struct-diff-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.struct-diff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.struct-diff-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.struct-diff-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font: 600 11px var(--font-mono);
+  border: 1px solid transparent;
+}
+
+.struct-diff-badge.is-added {
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
+  border-color: var(--status-success-border);
+}
+
+.struct-diff-badge.is-removed {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--status-danger-border);
+}
+
+.struct-diff-badge.is-resized,
+.struct-diff-badge.is-changed {
+  background: var(--status-warning-bg-strong);
+  color: var(--status-warning-ink-muted);
+  border-color: var(--status-warning-border);
+}
+
+.struct-diff-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.struct-diff-pane {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.struct-diff-pane-head {
+  padding: 6px 10px;
+  font: 600 11.5px var(--font-mono);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.struct-diff-stage {
+  position: relative;
+  height: 360px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.struct-diff-stage:active {
+  cursor: grabbing;
+}
+
+.struct-diff-stage svg [data-diff-status="added"] > :is(rect, circle) {
+  stroke: var(--status-success-ink) !important;
+  stroke-width: 3.5px !important;
+}
+
+.struct-diff-stage svg [data-diff-status="removed"] > :is(rect, circle) {
+  stroke: var(--status-danger-ink) !important;
+  stroke-width: 3.5px !important;
+  stroke-dasharray: 6 3;
+}
+
+.struct-diff-stage svg [data-diff-status="resized"] > :is(rect, circle),
+.struct-diff-stage svg [data-diff-status="changed"] > :is(rect, circle) {
+  stroke: var(--accent-tungsten) !important;
+  stroke-width: 3.5px !important;
+}
+
+.struct-diff-stage svg [data-diff-selected="true"] > :is(rect, circle) {
+  filter: drop-shadow(0 0 6px var(--accent-tungsten));
+}
+
+.struct-diff-detail {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-subtle);
+  font: 500 12px var(--font-mono);
+  color: var(--text-main);
+}
+
+.struct-diff-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.struct-diff-ratio-chip {
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font: 500 11px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.struct-diff-ratio-chip b {
+  color: var(--text-main);
+}
+
+@media (max-width: 768px) {
+  .diagram-minimap-wrap {
+    bottom: 68px;
+    right: 10px;
+  }
+  .diagram-minimap {
+    width: 132px;
+    height: 92px;
+  }
+  .struct-diff-panes {
+    grid-template-columns: 1fr;
+  }
+  .struct-diff-stage {
+    height: 240px;
+  }
+}
