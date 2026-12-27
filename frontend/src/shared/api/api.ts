@@ -8,6 +8,7 @@ import {
   EvidenceHttpError,
   loadModelEvidence,
   probeLayerShardIntoEvidence,
+  updateEvidenceCache,
   type CompiledModelScene,
 } from '../../modular'
 
@@ -230,6 +231,22 @@ export function fetchArchSpec(modelId: string, signal?: AbortSignal): Promise<Ar
   return raceWithAbort(p, signal)
 }
 
+const probeLocks = new Map<string, Promise<void>>()
+
+function withProbeLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = probeLocks.get(key) ?? Promise.resolve()
+  const run = prev.catch(() => {}).then(fn)
+  const tail = run.then(
+    () => undefined,
+    () => undefined
+  )
+  probeLocks.set(key, tail)
+  tail.finally(() => {
+    if (probeLocks.get(key) === tail) probeLocks.delete(key)
+  })
+  return run
+}
+
 export function fetchModelInventory(
   modelId: string,
   signal?: AbortSignal,
@@ -247,13 +264,16 @@ export function fetchModelInventory(
   if (!p) {
     const existingScene = revision === 'main' ? cache.scenes.get(modelId) : undefined
     if (existingScene) {
-      p = existingScene.then(async scene => {
+      p = withProbeLock(baseKey, async () => {
+        const scene = cache.resolvedScenes.get(modelId) ?? (await existingScene)
         if (hasLayer && scene.evidence.inventory.available && scene.evidence.inventory.coverage.shardsNotInspected > 0) {
           const updatedEvidence = await probeLayerShardIntoEvidence(scene.evidence, activeLayer!, { stack })
           if (updatedEvidence !== scene.evidence) {
+            updateEvidenceCache(modelId, revision, updatedEvidence)
             const nextScene = compileModelScene(updatedEvidence)
             cache.resolvedScenes.set(modelId, nextScene)
             cache.scenes.set(modelId, Promise.resolve(nextScene))
+            cache.specs.set(modelId, Promise.resolve(nextScene.archSpec))
           }
           // Evict if any shard for this layer/stack is still unprobed so retries can finish loading it.
           const rawLayerTensors = updatedEvidence.schedule.layerTensorsByIndex[activeLayer!] ?? []
