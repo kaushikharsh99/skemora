@@ -117,6 +117,25 @@
   --accent-green: #0B7285;
   --accent-amber: #B45309;
 
+  /* Semantic Status Tokens (Light — Archival Monograph) */
+  --status-danger-bg: #FEF2F2;
+  --status-danger-border: #FECACA;
+  --status-danger-ink: #991B1B;
+  --status-danger-solid: #991B1B;
+  --status-danger-accent: #DC2626;
+  --status-danger-text: #B91C1C;
+
+  --status-warning-bg: #FFFBEB;
+  --status-warning-bg-strong: #FEF3C7;
+  --status-warning-border: #FDE68A;
+  --status-warning-border-strong: #D97706;
+  --status-warning-ink: #78350F;
+  --status-warning-ink-muted: #92400E;
+
+  --status-success-bg: #DCFCE7;
+  --status-success-border: #BBF7D0;
+  --status-success-ink: #166534;
+
   /* Hardware Geometry Radii */
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -246,6 +265,25 @@
   --accent-purple: #A78BFA;
   --accent-green: #38D3E8;
   --accent-amber: #F5A623;
+
+  /* Semantic Status Tokens (Dark — Darkroom Graphite) */
+  --status-danger-bg: #471515;
+  --status-danger-border: #6F2020;
+  --status-danger-ink: #DF9090;
+  --status-danger-solid: #991B1B;
+  --status-danger-accent: #FB7185;
+  --status-danger-text: #DF9090;
+
+  --status-warning-bg: #261F0D;
+  --status-warning-bg-strong: #453511;
+  --status-warning-border: #5C4B18;
+  --status-warning-border-strong: #B45309;
+  --status-warning-ink: #FDE68A;
+  --status-warning-ink-muted: #FBBF24;
+
+  --status-success-bg: #154726;
+  --status-success-border: #206F3C;
+  --status-success-ink: #90DFAE;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.44);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50);

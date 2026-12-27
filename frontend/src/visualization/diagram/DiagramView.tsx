@@ -1,39 +1,9 @@
-import { Fragment, useEffect, useState, useRef, useCallback, useMemo, lazy, Suspense } from 'react'
-import {
-  fetchArchSpec,
-  fetchCompiledScene,
-  fetchModelInventory,
-  getCachedCompiledScene,
-  searchModels,
-  HuggingFaceApiError,
-  downloadArchitectureDiagram,
-  sanitizeExportFilename,
-  svgToPngBlob,
-  triggerDownload,
-} from '../../shared/api/api'
-import type { CompiledModelScene } from '../../modular'
-import { CompareInsightsPanel } from '../../components/CompareInsightsPanel'
+import { useEffect, useState, useRef, useMemo, lazy, Suspense, useCallback } from 'react'
 import { TokenizerDecodeModal } from '../../components/TokenizerDecodeModal'
-import {
-  buildEmbedIframeSnippet,
-  buildEmbedMarkdownSnippet,
-  exportArchBundleJson,
-  exportLayoutToDot,
-  exportLayoutToMermaid,
-  exportTensorBomCsv,
-  generatePyTorchSkeleton,
-} from '../../engine/export'
-import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/types'
-import { EXAMPLES } from '../../data/curatedModels'
 import type { AtlasOptions } from './atlas/core'
-import { tableAt, deltaAt, usesRope, isLayerMoe, verifySpecAgainstTensors } from '../../engine/spec'
-import { annotate } from '../../graph/mapping'
-import type { MetadataCoverage, TensorInfo } from '../../graph/types'
-import type { InventoryResult } from '../../graph/tensors'
 import { buildSemanticTree } from '../../engine/semantic/tree'
 import { computeDiagramLayout } from '../../engine/semantic/layout'
 import { renderSemanticDiagram } from '../../engine/semantic/render'
-import { type DiagramCamera } from '../../engine/semantic/tensorScene'
 import {
   DEFAULT_FLOW_PROMPT,
   buildFlowTimeline,
@@ -47,175 +17,24 @@ import type {
   DetailPreset,
   DiagramStage,
   LayoutedNode,
-  SemanticNode,
 } from '../../engine/semantic/types'
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CloseIcon,
-  CompareIcon,
-  ExternalLinkIcon,
-  FitIcon,
-  FocusIcon,
-  InspectorIcon,
-  ResetIcon,
-  SearchIcon,
-  ShareIcon,
-  SlidersIcon,
-} from '../../shared/ui/Icons'
+import { ArrowLeftIcon, CheckIcon, FitIcon, InspectorIcon } from '../../shared/ui/Icons'
+import CustomModelRequestModal from './CustomModelRequestModal'
+import { useModelLoader } from './hooks/useModelLoader'
+import { useUrlState } from './hooks/useUrlState'
+import { useDiagramViewport } from './hooks/useDiagramViewport'
+import { useDiagramExport } from './hooks/useDiagramExport'
+import { useCompareController } from './hooks/useCompareController'
+import { useDiagramNavigation } from './hooks/useDiagramNavigation'
+import { ShortcutsModal } from './components/ShortcutsModal'
+import { WorkspaceToolbar } from './components/WorkspaceToolbar'
+import { InspectorSidebar } from './components/InspectorSidebar'
+import { CompareModal } from './components/CompareModal'
 
 const InferenceWalkthrough = lazy(() => import('../inference/InferenceWalkthrough'))
 const Scene3DCanvas = lazy(() => import('./Scene3DCanvas'))
-import CustomModelRequestModal from './CustomModelRequestModal'
-
-const DEFAULT_CAMERA: DiagramCamera = { yaw: -32, pitch: -23 }
-
-const DETAIL_MODE_META: Record<DetailPreset, { label: string; summary: string }> = {
-  1: {
-    label: '1 · Overview',
-    summary: 'Macro blocks, residual stream & parameter share',
-  },
-  2: {
-    label: '2 · Modules',
-    summary: 'Projections (Q/K/V/O, GQA/MLA), MoE & Vision mergers',
-  },
-  3: {
-    label: '3 · Deep',
-    summary: 'Atomic tensor math, masks, norms & exact shapes',
-  },
-}
-
-interface SearchTreeEntry {
-  node: SemanticNode
-  ancestors: string[]
-}
-
-interface CompareModelSuggestion {
-  id: string
-  author?: string
-  pipeline_tag?: string
-  downloads?: number
-}
-
-function cleanCompareModelId(raw: string): string | null {
-  let s = raw.trim()
-  if (!s) return null
-
-  if (/^https?:\/\//i.test(s)) {
-    try {
-      const url = new URL(s)
-      if (!/^(?:www\.)?huggingface\.co$/i.test(url.hostname)) return null
-      s = url.pathname
-    } catch {
-      return null
-    }
-  } else {
-    s = s.replace(/^(?:www\.)?huggingface\.co\//i, '')
-  }
-
-  s = s.split(/[?#]/, 1)[0]
-  s = s.replace(/^\/+/, '')
-  s = s.replace(/\/(?:tree|blob|resolve)\/[^/]+(?:\/.*)?$/i, '')
-  s = s.replace(/\/+$/, '')
-  const parts = s.split('/')
-  if (parts.length !== 2 || parts.some(part => !part || /\s/.test(part))) return null
-  return `${parts[0]}/${parts[1]}`
-}
-
-function formatPatchSize(v: ArchSpec['vision']): string {
-  if (v?.patch_size == null) return '—'
-  return v.patch_width != null ? `${v.patch_size}×${v.patch_width}px` : `${v.patch_size}px`
-}
-
-function formatModalityLabel(modality?: ArchSpec['modality']): string {
-  if (modality === 'vision') return 'Vision Encoder'
-  if (modality === 'vlm') return 'Vision-Language (VLM)'
-  if (modality === 'encoder_only') return 'Encoder-Only'
-  if (modality === 'encoder_decoder') return 'Encoder-Decoder'
-  if (modality === 'structural') return 'Structural Architecture'
-  return 'LLM'
-}
-
-function formatImageSize(sz: number | [number, number] | null | undefined): string {
-  if (sz == null) return 'Dynamic'
-  if (Array.isArray(sz)) return `${sz[0]} × ${sz[1]}`
-  return `${sz} × ${sz}`
-}
-
-function formatBytes(bytes: number | null | undefined): string {
-  if (bytes === null || bytes === undefined) return '—'
-  if (bytes === 0) return '0 B (no KV cache)'
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`
-  return `${bytes.toLocaleString()} B`
-}
-
-function collectSemanticTreeEntries(
-  node: SemanticNode,
-  ancestors: string[] = [],
-  out: SearchTreeEntry[] = []
-): SearchTreeEntry[] {
-  if (node.kind !== 'model') {
-    out.push({ node, ancestors })
-  }
-  const nextAncestors = node.is_expandable ? [...ancestors, node.id] : ancestors
-  if (node.children) {
-    for (const child of node.children) {
-      collectSemanticTreeEntries(child, nextAncestors, out)
-    }
-  }
-  return out
-}
-
-function treeContainsId(node: SemanticNode | null, targetId: string): boolean {
-  if (!node) return false
-  if (node.id === targetId) return true
-  if (node.children) {
-    for (const c of node.children) {
-      if (treeContainsId(c, targetId)) return true
-    }
-  }
-  return false
-}
-
-function remapLayerNodeId(
-  nodeId: string,
-  oldLayer: number,
-  newLayer: number,
-  spec: ArchSpec
-): string {
-  const prefix = `layer_${oldLayer}_`
-  if (!nodeId.startsWith(prefix)) return nodeId
-  let suffix = nodeId.slice(prefix.length)
-  const wasMoe = isLayerMoe(spec, oldLayer)
-  const isNowMoe = isLayerMoe(spec, newLayer)
-  if (wasMoe && !isNowMoe && suffix === 'moe') suffix = 'ffn'
-  else if (!wasMoe && isNowMoe && suffix === 'ffn') suffix = 'moe'
-  return `layer_${newLayer}_${suffix}`
-}
-
-function remapVisionLayerNodeId(
-  nodeId: string,
-  oldVLayer: number,
-  newVLayer: number
-): string {
-  const prefix = `vision_layer_${oldVLayer}_`
-  if (!nodeId.startsWith(prefix)) return nodeId
-  return `vision_layer_${newVLayer}_${nodeId.slice(prefix.length)}`
-}
 
 export default function DiagramView({ model }: { model: string }) {
-  const [compiledScene, setCompiledScene] = useState<CompiledModelScene | null>(null)
-  const [spec, setSpec] = useState<ArchSpec | null>(null)
-  const [tensors, setTensors] = useState<TensorInfo[]>([])
-  const [inventoryCoverage, setInventoryCoverage] = useState<MetadataCoverage | null>(null)
-  const [inventoryNote, setInventoryNote] = useState<string | null>(null)
-  const [err, setErr] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  // Interactive Workspace State
   const [preset, setPreset] = useState<DetailPreset>(1)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set())
@@ -224,70 +43,135 @@ export default function DiagramView({ model }: { model: string }) {
   const [activeStage, setActiveStage] = useState<DiagramStage>('all')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null)
+  const [spatial, setSpatial] = useState(() => new URLSearchParams(window.location.search).get('view') === '3d')
+  const [depth, setDepth] = useState<NonNullable<AtlasOptions['depth']>>('standard')
 
-  // In-Diagram Component Search
-  const [searchQuery, setSearchQuery] = useState('')
-  const [showSearchDropdown, setShowSearchDropdown] = useState(false)
-  const [searchHighlightIdx, setSearchHighlightIdx] = useState(-1)
-  const searchRef = useRef<HTMLDivElement>(null)
-  const pendingZoomNodeIdRef = useRef<string | null>(null)
-
-  // Share Toast
-  const [shareToast, setShareToast] = useState<{ message: string; isError: boolean } | null>(null)
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const showShareToast = useCallback((message: string, isError: boolean, durationMs = 2800) => {
-    if (toastTimerRef.current !== null) {
-      clearTimeout(toastTimerRef.current)
-    }
-    setShareToast({ message, isError })
-    toastTimerRef.current = setTimeout(() => {
-      toastTimerRef.current = null
-      setShareToast(null)
-    }, durationMs)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        clearTimeout(toastTimerRef.current)
-      }
-    }
-  }, [])
-  // Model Comparison Modal State
-  const [showCompareModal, setShowCompareModal] = useState(false)
   const [showTokenizerModal, setShowTokenizerModal] = useState(false)
-  const compareDialogRef = useRef<HTMLDialogElement>(null)
-  const compareTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const compareInputRef = useRef<HTMLInputElement>(null)
-  const placingCompareFocus = useRef(false)
-  const [compareModel, setCompareModel] = useState(
-    () => EXAMPLES.find(e => e.category === 'llm' && e.id !== model)?.id ?? EXAMPLES[0]?.id ?? ''
-  )
-  const [compareSpec, setCompareSpec] = useState<ArchSpec | null>(null)
-  const [compareTensors, setCompareTensors] = useState<TensorInfo[]>([])
-  const [compareLoading, setCompareLoading] = useState(false)
-  const [compareError, setCompareError] = useState<string | null>(null)
-  const [compareSuggestions, setCompareSuggestions] = useState<CompareModelSuggestion[]>([])
-  const [compareSearchLoading, setCompareSearchLoading] = useState(false)
-  const [compareSearchError, setCompareSearchError] = useState<string | null>(null)
-  const [showCompareSuggestions, setShowCompareSuggestions] = useState(false)
-  const hasVisibleCompareSuggestions = showCompareSuggestions && compareSuggestions.length > 0
-  const [compareHighlightIdx, setCompareHighlightIdx] = useState(-1)
-
-  // UI Panels & Canvas Viewport
   const [showInference, setShowInference] = useState(false)
   const [showCustomRequestModal, setShowCustomRequestModal] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
+
+  const [flowPrompt, setFlowPrompt] = useState(DEFAULT_FLOW_PROMPT)
+  const [imagePreset, setImagePreset] = useState<ImagePreset>('native')
+  const [activeStageIndex, setActiveStageIndex] = useState(0)
+  const [reset3dTrigger, setReset3dTrigger] = useState(0)
+  const [focus3dTrigger, setFocus3dTrigger] = useState(0)
+
   const shortcutDialogRef = useRef<HTMLDialogElement>(null)
   const shortcutCloseRef = useRef<HTMLButtonElement>(null)
   const shortcutTriggerRef = useRef<Element | null>(null)
   const shortcutButtonRef = useRef<HTMLButtonElement>(null)
+  const tourTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const keyboardNode = useRef<string | null>(null)
+  const fittedResetRef = useRef<() => void>(() => {})
+
+  const onResetFitKey = useCallback(() => {
+    fittedResetRef.current()
+  }, [])
+  const { compiledScene, spec, tensors, inventoryCoverage, inventoryNote, err, loading } = useModelLoader(
+    model,
+    selectedLayer,
+    selectedVisionLayer,
+    onResetFitKey,
+  )
+  const compare = useCompareController(model, !loading && spec !== null)
+
+  const semanticTree = useMemo(() => {
+    if (compiledScene) return compiledScene.buildSemanticTreeForLayer(selectedLayer, selectedVisionLayer)
+    return spec ? buildSemanticTree(spec, tensors, selectedLayer, selectedVisionLayer) : null
+  }, [compiledScene, spec, tensors, selectedLayer, selectedVisionLayer])
+
+  const workspaceState: WorkspaceState = useMemo(
+    () => ({
+      preset,
+      expandedIds,
+      collapsedIds,
+      selectedLayer,
+      selectedVisionLayer,
+      activeStage,
+      selectedNodeId,
+      focusedNodeId,
+    }),
+    [preset, expandedIds, collapsedIds, selectedLayer, selectedVisionLayer, activeStage, selectedNodeId, focusedNodeId]
+  )
+
+  const layout = useMemo(() => {
+    if (compiledScene) return compiledScene.computeLayout(workspaceState)
+    return semanticTree && spec ? computeDiagramLayout(semanticTree, spec, workspaceState) : null
+  }, [compiledScene, semanticTree, spec, workspaceState])
+
+  const viewport = useDiagramViewport({ model, spatial, preset, layout, focusedNodeId, loading, err })
+  fittedResetRef.current = () => {
+    viewport.fittedKeyRef.current = null
+  }
+
+  const nav = useDiagramNavigation({
+    compiledScene,
+    spec,
+    tensors,
+    semanticTree,
+    layout,
+    preset,
+    setPreset,
+    expandedIds,
+    setExpandedIds,
+    setCollapsedIds,
+    selectedLayer,
+    setSelectedLayer,
+    selectedVisionLayer,
+    setSelectedVisionLayer,
+    activeStage,
+    setActiveStage,
+    selectedNodeId,
+    setSelectedNodeId,
+    focusedNodeId,
+    setFocusedNodeId,
+    spatial,
+    setReset3dTrigger,
+    setFocus3dTrigger,
+    fit: viewport.fit,
+    panToNode: viewport.panToNode,
+    pendingZoomNodeIdRef: viewport.pendingZoomNodeIdRef,
+  })
+
+  const urlState = useUrlState({
+    setSpatial,
+    setPreset,
+    setSelectedLayer,
+    setSelectedVisionLayer,
+    setActiveStage,
+    setSelectedNodeId,
+    setFocusedNodeId,
+    setExpandedIds,
+    setCollapsedIds,
+    setDepth,
+    setCompareModel: compare.setCompareModel,
+    setShowCompareModal: compare.setShowCompareModal,
+    prevFocusRef: viewport.prevFocusRef,
+  })
+
+  const exporter = useDiagramExport({
+    model,
+    spec,
+    tensors,
+    layout,
+    workspaceState,
+    spatial,
+    preset,
+    showShareToast: urlState.showShareToast,
+  })
+
+  useEffect(() => {
+    if (showInference) return
+    const trigger = tourTriggerRef.current
+    tourTriggerRef.current = null
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+  }, [showInference])
 
   const openShortcuts = (trigger: Element) => {
     const dialog = shortcutDialogRef.current
-    if (!dialog || dialog.open || showInference || showCompareModal) return
+    if (!dialog || dialog.open || showInference || compare.showCompareModal) return
     shortcutTriggerRef.current = trigger
     dialog.showModal()
     shortcutCloseRef.current?.focus()
@@ -303,1000 +187,52 @@ export default function DiagramView({ model }: { model: string }) {
       shortcutButtonRef.current?.focus({ preventScroll: true })
     }
   }
-  const tourTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   const closeShortcuts = () => {
     shortcutDialogRef.current?.close()
     restoreShortcutFocus()
   }
 
-  useEffect(() => {
-    if (showInference) return
-    const trigger = tourTriggerRef.current
-    tourTriggerRef.current = null
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true })
-  }, [showInference])
-  const [spatial, setSpatial] = useState(() => new URLSearchParams(window.location.search).get('view') === '3d')
-  const [depth, setDepth] = useState<NonNullable<AtlasOptions['depth']>>('standard')
-  const [showExportMenu, setShowExportMenu] = useState(false)
-  const exportRef = useRef<HTMLDivElement>(null)
-
-  // 3D WebGL Flow Simulation State
-  const [flowPrompt, setFlowPrompt] = useState(DEFAULT_FLOW_PROMPT)
-  const [imagePreset, setImagePreset] = useState<ImagePreset>('native')
-  const [activeStageIndex, setActiveStageIndex] = useState(0)
-  const [reset3dTrigger, setReset3dTrigger] = useState(0)
-  const [focus3dTrigger, setFocus3dTrigger] = useState(0)
-  const capture3dPngRef = useRef<(() => Promise<Blob | null>) | null>(null)
-  const export3dGlbRef = useRef<(() => Promise<Blob | null>) | null>(null)
-  const record3dWebMRef = useRef<((durationMs?: number) => Promise<Blob | null>) | null>(null)
-  const handleRegisterCapturePng = useCallback((fn: (() => Promise<Blob | null>) | null) => {
-    capture3dPngRef.current = fn
-  }, [])
-  const handleRegisterExportGlb = useCallback((fn: (() => Promise<Blob | null>) | null) => {
-    export3dGlbRef.current = fn
-  }, [])
-  const handleRegisterRecordWebM = useCallback((fn: ((durationMs?: number) => Promise<Blob | null>) | null) => {
-    record3dWebMRef.current = fn
-  }, [])
-
-  const [scale, setScale] = useState(1)
-  const [tx, setTx] = useState(0)
-  const [ty, setTy] = useState(0)
-  const scaleRef = useRef(1)
-  scaleRef.current = scale
-  const txRef = useRef(0)
-  txRef.current = tx
-  const tyRef = useRef(0)
-  tyRef.current = ty
-
-  const drag = useRef<{
-    pointerId: number
-    x: number
-    y: number
-    tx: number
-    ty: number
-    moved: boolean
-    startedOnNode: boolean
-  } | null>(null)
-  const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map())
-  const pinchRef = useRef<{ dist: number; midX: number; midY: number } | null>(null)
-  const skipClick = useRef(false)
-  const stage = useRef<HTMLDivElement>(null)
-  const keyboardNode = useRef<string | null>(null)
-  const fittedKeyRef = useRef<string | null>(null)
-  const prevFocusRef = useRef<string | null>(null)
-
-  // The URL holds the shared view state. A parameter that is missing means the default, so that going back to a
-  // URL without it undoes what a later URL set.
-  const applyViewFromUrl = () => {
-    try {
-      const params = new URLSearchParams(window.location.search)
-      const is3d = params.get('view') === '3d'
-      setSpatial(is3d)
-      const spacing = params.get('spacing')
-      setDepth(is3d && (spacing === 'compact' || spacing === 'expanded') ? spacing : 'standard')
-
-      const p = parseInt(params.get('preset') || '', 10)
-      setPreset(p === 2 || p === 3 ? p : 1)
-      const l = parseInt(params.get('layer') || '', 10)
-      setSelectedLayer(l >= 0 ? l : 0)
-      const vl = parseInt(params.get('vlayer') || '', 10)
-      setSelectedVisionLayer(vl >= 0 ? vl : 0)
-      const stg = params.get('stage')
-      setActiveStage(stg === 'vision' || stg === 'projector' || stg === 'text' ? stg : 'all')
-      setSelectedNodeId(params.get('node') || null)
-      setFocusedNodeId(params.get('focus') || null)
-      setExpandedIds(new Set((params.get('expanded') ?? '').split(',').filter(Boolean)))
-      setCollapsedIds(new Set((params.get('collapsed') ?? '').split(',').filter(Boolean)))
-
-      const cmp = params.get('compare')
-      if (cmp) setCompareModel(cmp)
-      setShowCompareModal(Boolean(cmp))
-    } catch {
-      // Ignore URL parsing errors
-    }
-  }
-
-  // Restore state from URL query parameters on initial mount
-  useEffect(() => {
-    applyViewFromUrl()
-    prevFocusRef.current = new URLSearchParams(window.location.search).get('focus') || null
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // The query as of the last render, to tell back/forward apart from a jump to an anchor on this page.
-  const lastSearchRef = useRef(window.location.search)
-  useEffect(() => {
-    lastSearchRef.current = window.location.search
-  })
-
-  // Back/forward between two URLs of the same model does not remount this component, so read the URL again.
-  // An anchor such as "Skip to main content" fires popstate too, and must not reset what the user has chosen since.
-  useEffect(() => {
-    const onPop = () => {
-      if (window.location.search !== lastSearchRef.current) applyViewFromUrl()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Close search & export dropdowns on click outside + Escape
-  useEffect(() => {
-    const onMouseDown = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setShowSearchDropdown(false)
-      }
-      if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
-        setShowExportMenu(false)
-      }
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowExportMenu(false)
-      }
-    }
-    document.addEventListener('mousedown', onMouseDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [])
-
-  // The dialog is only on the page once the model is shown, and a URL with compare= asks for it before that.
-  const diagramReady = !loading && spec !== null
-  useEffect(() => {
-    if (showCompareModal) {
-      // Place focus without opening suggestions or starting an extra search.
-      placingCompareFocus.current = true
-      const dialog = compareDialogRef.current
-      if (dialog && !dialog.open) dialog.showModal()
-      compareInputRef.current?.focus({ preventScroll: true })
-      placingCompareFocus.current = false
-      return
-    }
-
-    const trigger = compareTriggerRef.current
-    if (!trigger) return
-    compareTriggerRef.current = null
-    setShowCompareSuggestions(false)
-    if (trigger.isConnected) trigger.focus({ preventScroll: true })
-  }, [showCompareModal, diagramReady])
-
-  // Search Hugging Face only while the comparison input is active.
-  useEffect(() => {
-    if (!showCompareModal || !showCompareSuggestions) {
-      setCompareSuggestions([])
-      setCompareSearchLoading(false)
-      setCompareSearchError(null)
-      return
-    }
-
-    const query = compareModel.trim()
-    if (!query || /^(?:https?:\/\/)?(?:www\.)?huggingface\.co\//i.test(query)) {
-      setCompareSuggestions([])
-      setCompareSearchLoading(false)
-      setCompareSearchError(null)
-      return
-    }
-
-    const controller = new AbortController()
-    setCompareSearchLoading(true)
-    setCompareSearchError(null)
-    const timer = setTimeout(() => {
-      searchModels(query, controller.signal)
-        .then(results => {
-          if (!controller.signal.aborted) {
-            setCompareSuggestions(results)
-            setCompareHighlightIdx(-1)
-          }
-        })
-        .catch(err => {
-          if (controller.signal.aborted) return
-          setCompareSuggestions([])
-          setCompareSearchError(
-            err instanceof Error
-              ? `Could not search Hugging Face models: ${err.message}`
-              : 'Could not search Hugging Face models. Check your connection and try again.'
-          )
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setCompareSearchLoading(false)
-        })
-    }, 250)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [showCompareModal, showCompareSuggestions, compareModel])
-
-  // Debounced fetch comparison model spec for complete model IDs and Hugging Face URLs.
-  useEffect(() => {
-    if (!showCompareModal) return
-    const cleaned = cleanCompareModelId(compareModel)
-    if (!cleaned) {
-      setCompareSpec(null)
-      setCompareTensors([])
-      setCompareLoading(false)
-      setCompareError(null)
-      return
-    }
-    const controller = new AbortController()
-    setCompareLoading(true)
-    setCompareError(null)
-    const timer = setTimeout(() => {
-      Promise.all([
-        fetchArchSpec(cleaned, controller.signal),
-        fetchModelInventory(cleaned, controller.signal).catch(() => null),
-      ])
-        .then(([s, inv]) => {
-          if (!controller.signal.aborted) {
-            setCompareSpec(s)
-            setCompareTensors(inv?.tensors ?? [])
-            setCompareLoading(false)
-          }
-        })
-        .catch(err => {
-          if (controller.signal.aborted) return
-          setCompareSpec(null)
-          setCompareTensors([])
-          setCompareLoading(false)
-          setCompareError(
-            err instanceof HuggingFaceApiError
-              ? err.message
-              : err instanceof Error
-                ? err.message
-                : String(err)
-          )
-        })
-    }, 350)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [showCompareModal, compareModel])
-
-  // Initial fetch of model specifications and SafeTensors metadata
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    setLoading(true)
-    setErr('')
-    fittedKeyRef.current = null
-    ;(async () => {
-      const loadOnce = async () => fetchCompiledScene(model, controller.signal)
-
-      try {
-        let scene: CompiledModelScene
-        try {
-          scene = await loadOnce()
-        } catch (firstErr: any) {
-          if (!active || controller.signal.aborted) return
-          if (firstErr?.name === 'AbortError') {
-            // Upstream shared request aborted while this mount is still active — retry cleanly
-            scene = await loadOnce()
-          } else {
-            throw firstErr
-          }
-        }
-        if (!active || controller.signal.aborted) return
-        setCompiledScene(scene)
-        setSpec(scene.archSpec)
-        setTensors(scene.tensors)
-        setInventoryCoverage(scene.evidence.inventory.coverage ?? null)
-        setInventoryNote(scene.evidence.inventory.note ?? null)
-        setLoading(false)
-      } catch (e: any) {
-        if (!active || controller.signal.aborted) return
-        setErr(e?.message || 'Failed to load model specification')
-        setLoading(false)
-      }
-    })()
-    return () => {
-      active = false
-      controller.abort()
-    }
-    // Only fetch initial inventory on model change; layer-triggered shard fetches run below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model])
-
-  // Re-fetch shards for newly selected text or vision layer on partial checkpoints
-  useEffect(() => {
-    if (!spec || !inventoryCoverage || inventoryCoverage.shardsNotInspected <= 0) return
-    const controller = new AbortController()
-    let active = true
-    const applyInventory = (inv: InventoryResult) => {
-      if (!active || !inv.tensors.length) return
-      const updatedScene = getCachedCompiledScene(model)
-      if (updatedScene) {
-        setCompiledScene(updatedScene)
-        setSpec(updatedScene.archSpec)
-        setTensors(updatedScene.tensors)
-        setInventoryCoverage(updatedScene.evidence.inventory.coverage ?? null)
-        setInventoryNote(updatedScene.evidence.inventory.note ?? null)
-        return
-      }
-      const annotated = annotate(inv.tensors)
-      setTensors(annotated)
-      setInventoryCoverage(inv.coverage ?? null)
-      setInventoryNote(inv.note ?? null)
-      setSpec(prev => {
-        if (!prev) return prev
-        const next = { ...prev }
-        verifySpecAgainstTensors(next, annotated, inv.coverage)
-        return next
-      })
-    }
-    const runProbes = async () => {
-      let latest: InventoryResult | null = null
-      if (spec.modality !== 'vision') {
-        latest = await fetchModelInventory(model, controller.signal, selectedLayer, 'main', 'text')
-      }
-      if (spec.vision) {
-        latest = await fetchModelInventory(model, controller.signal, selectedVisionLayer, 'main', 'vision')
-      }
-      if (!latest) {
-        latest = await fetchModelInventory(model, controller.signal, selectedLayer, 'main', 'text')
-      }
-      if (latest) applyInventory(latest)
-    }
-    runProbes().catch(() => {})
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [model, selectedLayer, selectedVisionLayer, inventoryCoverage?.shardsNotInspected, spec !== null])
-
-  // Build semantic tree from unified CompiledModelScene
-  const semanticTree = useMemo(() => {
-    if (compiledScene) {
-      return compiledScene.buildSemanticTreeForLayer(selectedLayer, selectedVisionLayer)
-    }
-    if (!spec) return null
-    return buildSemanticTree(spec, tensors, selectedLayer, selectedVisionLayer)
-  }, [compiledScene, spec, tensors, selectedLayer, selectedVisionLayer])
-
-  // Current workspace state object
-  const workspaceState: WorkspaceState = useMemo(
-    () => ({
-      preset,
-      expandedIds,
-      collapsedIds,
-      selectedLayer,
-      selectedVisionLayer,
-      activeStage,
-      selectedNodeId,
-      focusedNodeId,
-    }),
-    [preset, expandedIds, collapsedIds, selectedLayer, selectedVisionLayer, activeStage, selectedNodeId, focusedNodeId]
-  )
-
-  // Compute dynamic diagram layout
-  const layout = useMemo(() => {
-    if (compiledScene) return compiledScene.computeLayout(workspaceState)
-    if (!semanticTree || !spec) return null
-    return computeDiagramLayout(semanticTree, spec, workspaceState)
-  }, [compiledScene, semanticTree, spec, workspaceState])
-
-  // Render 2D SVG string — NEVER depends on scale, tx, or ty, and skipped when 3D WebGL scene is active
   const svgString = useMemo(() => {
     if (spatial) return ''
     if (compiledScene) return compiledScene.renderSvg(workspaceState, true)
     if (!layout || !spec) return ''
-    return renderSemanticDiagram(layout, spec, workspaceState, {
-      interactive: true,
-      selectedNodeId,
-      focusedNodeId,
-    })
+    return renderSemanticDiagram(layout, spec, workspaceState, { interactive: true, selectedNodeId, focusedNodeId })
   }, [compiledScene, layout, spec, workspaceState, selectedNodeId, focusedNodeId, spatial])
 
-  // 3D Interactive Token & Vision Flow Simulation
-  const flowTokens = useMemo(() => {
-    if (!spec || spec.modality === 'vision') return []
-    return tokenizeEffectivePrompt(flowPrompt, spec)
-  }, [spec, flowPrompt])
-
-  const visionGrid = useMemo(() => {
-    if (!spec || spec.modality === 'llm') return null
-    return buildVisionPatches(spec, imagePreset)
-  }, [spec, imagePreset])
-
+  const flowTokens = useMemo(
+    () => (spec && spec.modality !== 'vision' ? tokenizeEffectivePrompt(flowPrompt, spec) : []),
+    [spec, flowPrompt]
+  )
+  const visionGrid = useMemo(
+    () => (spec && spec.modality !== 'llm' ? buildVisionPatches(spec, imagePreset) : null),
+    [spec, imagePreset]
+  )
   const flowTimeline = useMemo(() => {
     if (!spec || !spatial) return []
-    const opts = {
-      prompt: flowPrompt,
-      preset,
-      selectedLayer,
-      selectedVisionLayer,
-      imagePreset,
-    }
-    if (compiledScene) return compiledScene.buildFlowTimeline(opts)
-    return buildFlowTimeline(spec, semanticTree, layout, opts)
+    const opts = { prompt: flowPrompt, preset, selectedLayer, selectedVisionLayer, imagePreset }
+    return compiledScene ? compiledScene.buildFlowTimeline(opts) : buildFlowTimeline(spec, semanticTree, layout, opts)
   }, [compiledScene, spec, spatial, semanticTree, layout, flowPrompt, preset, selectedLayer, selectedVisionLayer, imagePreset])
 
   useEffect(() => {
-    if (flowTimeline.length === 0) {
-      setActiveStageIndex(0)
-      return
-    }
-    setActiveStageIndex(prev => Math.min(prev, flowTimeline.length - 1))
+    setActiveStageIndex(prev => (flowTimeline.length === 0 ? 0 : Math.min(prev, flowTimeline.length - 1)))
   }, [flowTimeline.length])
-
 
   useEffect(() => {
     if (!keyboardNode.current) return
-    const nodes = stage.current?.querySelectorAll<SVGElement>('[data-node-id]')
+    const nodes = viewport.stage.current?.querySelectorAll<SVGElement>('[data-node-id]')
     Array.from(nodes ?? []).find(node => node.dataset.nodeId === keyboardNode.current)?.focus()
     keyboardNode.current = null
-  }, [svgString])
+  }, [svgString, viewport.stage])
 
-  const panToNode = useCallback((node: LayoutedNode) => {
-    const el = stage.current
-    if (!el || !el.clientWidth || !el.clientHeight) return
-    const curScale = scaleRef.current
-    const targetScale = Math.max(curScale, 1.0)
-    const volume = spatial
-      ? Array.from(el.querySelectorAll<SVGGElement>('.tensor-volume')).find(v => v.dataset.nodeId === node.id)
-      : undefined
-    const bounds = volume?.getBoundingClientRect()
-    const stageBounds = el.getBoundingClientRect()
-    const x = bounds ? (bounds.left - stageBounds.left + bounds.width / 2 - txRef.current) / curScale : node.cx
-    const y = bounds ? (bounds.top - stageBounds.top + bounds.height / 2 - tyRef.current) / curScale : node.topY + node.height / 2
-    setScale(targetScale)
-    setTx(el.clientWidth / 2 - x * targetScale)
-    setTy(el.clientHeight / 2 - y * targetScale)
-  }, [spatial])
-
-  // Selected node lookup for inspector (fallback to semanticTree if node is inside collapsed group)
-  const selectedNode: LayoutedNode | null = useMemo(() => {
-    if (!selectedNodeId || !layout) return null
-    return layout.allNodes.get(selectedNodeId) || null
-  }, [selectedNodeId, layout])
-
-  // Focus node lookup for breadcrumbs
-  const focusedNode: LayoutedNode | null = useMemo(() => {
-    if (!focusedNodeId || !layout) return null
-    return layout.allNodes.get(focusedNodeId) || null
-  }, [focusedNodeId, layout])
-
-  const diagramWidth = layout?.width
-  const diagramHeight = layout?.height
-  const fit = useCallback((fitFullInsets = false) => {
-    const el = stage.current
-    if (!el || !diagramWidth || !diagramHeight || !el.clientWidth || !el.clientHeight) return
-    const narrow = el.clientWidth < 768
-    const pad = narrow ? 12 : 24
-    const compactScene = spatial && el.clientWidth < 600
-    const top = compactScene ? 82 : pad
-    const bottom = compactScene ? 64 : narrow ? 78 : pad
-
-    // On narrow phones/tablets, avoid shrinking the entire diagram to microscopic dust when wide side insets exist:
-    // frame the core root spine nodes cleanly at a legible zoom (the Fit button can still show the full width).
-    let targetW = diagramWidth
-    let targetH = diagramHeight
-    let originX = 0
-    let originY = 0
-    if (narrow && !spatial && !fitFullInsets && layout && layout.rootNodes.length > 0 && diagramWidth > 860) {
-      let minX = Infinity
-      let minY = Infinity
-      let maxX = -Infinity
-      let maxY = -Infinity
-      for (const n of layout.rootNodes) {
-        minX = Math.min(minX, n.leftX)
-        minY = Math.min(minY, n.topY)
-        maxX = Math.max(maxX, n.rightX)
-        maxY = Math.max(maxY, n.bottomY)
-      }
-      if (Number.isFinite(minX) && maxX > minX && maxY > minY) {
-        const marginX = 160
-        const marginY = 56
-        originX = Math.max(0, minX - marginX)
-        originY = Math.max(0, minY - marginY)
-        targetW = Math.min(diagramWidth - originX, maxX - minX + marginX * 1.4)
-        targetH = Math.min(diagramHeight - originY, maxY - minY + marginY * 2)
-      }
-    }
-
-    const availW = Math.max(120, el.clientWidth - pad * 2)
-    const availH = Math.max(120, el.clientHeight - top - bottom)
-    const targetScale = Math.max(0.08, Math.min(availW / targetW, availH / targetH, 1))
-    setScale(targetScale)
-    setTx((el.clientWidth - targetW * targetScale) / 2 - originX * targetScale)
-    setTy(top + (availH - targetH * targetScale) / 2 - originY * targetScale)
-  }, [diagramWidth, diagramHeight, spatial, layout])
-
-  // Fit ONLY on initial model load, 2D <-> 3D view switch, or Focus Mode entry/exit — preserve pan/zoom on Inspector/Banner resize!
-  useEffect(() => {
-    const el = stage.current
-    if (!el || loading || err || !diagramWidth || !diagramHeight) return
-    const fitKey = `${model}|${spatial ? '3d' : '2d'}|p${preset}`
-    const tryInitialFit = () => {
-      if (fittedKeyRef.current !== fitKey && el.clientWidth > 0 && el.clientHeight > 0) {
-        fit()
-        fittedKeyRef.current = fitKey
-      }
-    }
-    tryInitialFit()
-    const observer = new ResizeObserver(tryInitialFit)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [fit, loading, err, model, spatial, preset, diagramWidth, diagramHeight])
-
-  useEffect(() => {
-    if (prevFocusRef.current !== focusedNodeId) {
-      prevFocusRef.current = focusedNodeId
-      if (diagramWidth && diagramHeight && fittedKeyRef.current) {
-        fit()
-      }
-    }
-  }, [focusedNodeId, fit, diagramWidth, diagramHeight])
-
-  // Complete pending search-to-node zoom once layout updates
-  useEffect(() => {
-    const targetId = pendingZoomNodeIdRef.current
-    if (!targetId || !layout) return
-    const ln = layout.allNodes.get(targetId)
-    if (ln) {
-      pendingZoomNodeIdRef.current = null
-      panToNode(ln)
-    }
-  }, [layout, panToNode])
-
-  const zoomAt = useCallback((factor: number, x: number, y: number) => {
-    const prevScale = scaleRef.current
-    const nextScale = Math.min(6, Math.max(0.08, prevScale * factor))
-    const ratio = nextScale / prevScale
-    scaleRef.current = nextScale
-    setScale(nextScale)
-    setTx(prevTx => x - (x - prevTx) * ratio)
-    setTy(prevTy => y - (y - prevTy) * ratio)
-  }, [])
-
-  useEffect(() => {
-    const el = stage.current
-    if (!el || spatial) return
-    const fn = (e: WheelEvent) => {
-      e.preventDefault()
-      let delta = e.deltaY
-      if (e.deltaMode === 1) delta *= 16
-      else if (e.deltaMode === 2) delta *= 400
-      const clampedDelta = Math.max(-180, Math.min(180, delta))
-      const intensity = e.ctrlKey ? 0.008 : 0.0015
-      const factor = Math.max(0.82, Math.min(1.22, Math.exp(-clampedDelta * intensity)))
-      const bounds = el.getBoundingClientRect()
-      zoomAt(factor, e.clientX - bounds.left, e.clientY - bounds.top)
-    }
-    el.addEventListener('wheel', fn, { passive: false })
-    return () => el.removeEventListener('wheel', fn)
-  }, [zoomAt, loading, err, spatial])
-
-  const zoomFromCenter = (factor: number) => {
-    const el = stage.current
-    if (el) zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2)
-  }
-
-  const onDown = (e: React.PointerEvent) => {
-    if (spatial) return
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    if ((e.target as Element).closest('button')) return
-
-    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (activePointers.current.size === 2) {
-      const [p1, p2] = Array.from(activePointers.current.values())
-      const rect = e.currentTarget.getBoundingClientRect()
-      pinchRef.current = {
-        dist: Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
-        midX: (p1.x + p2.x) / 2 - rect.left,
-        midY: (p1.y + p2.y) / 2 - rect.top,
-      }
-      drag.current = null
-      skipClick.current = true
-      return
-    }
-    if (activePointers.current.size > 2) return
-
-    skipClick.current = false
-    const startedOnNode = Boolean((e.target as Element).closest('[data-node-id]'))
-    if (startedOnNode && e.pointerType === 'mouse') return
-    drag.current = {
-      pointerId: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      tx: txRef.current,
-      ty: tyRef.current,
-      moved: false,
-      startedOnNode,
-    }
-  }
-
-  const onMove = (e: React.PointerEvent) => {
-    if (activePointers.current.has(e.pointerId)) {
-      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    }
-
-    if (activePointers.current.size === 2 && pinchRef.current) {
-      const [p1, p2] = Array.from(activePointers.current.values())
-      const rect = e.currentTarget.getBoundingClientRect()
-      const nextDist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y))
-      const nextMidX = (p1.x + p2.x) / 2 - rect.left
-      const nextMidY = (p1.y + p2.y) / 2 - rect.top
-      const prev = pinchRef.current
-      const factor = nextDist / prev.dist
-      pinchRef.current = { dist: nextDist, midX: nextMidX, midY: nextMidY }
-
-      const prevScale = scaleRef.current
-      const nextScale = Math.min(6, Math.max(0.08, prevScale * factor))
-      const ratio = nextScale / prevScale
-      scaleRef.current = nextScale
-      setScale(nextScale)
-      setTx(prevTx => nextMidX - (prev.midX - prevTx) * ratio)
-      setTy(prevTy => nextMidY - (prev.midY - prevTy) * ratio)
-      skipClick.current = true
-      return
-    }
-
-    const start = drag.current
-    if (!start || start.pointerId !== e.pointerId) return
-    const dx = e.clientX - start.x
-    const dy = e.clientY - start.y
-    const threshold = start.startedOnNode ? 8 : 5
-    if (!start.moved) {
-      if (Math.hypot(dx, dy) < threshold) return
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId)
-      } catch {
-        // Ignore synthetic pointers without capture support
-      }
-      start.moved = true
-      skipClick.current = true
-    }
-
-    setTx(start.tx + dx)
-    setTy(start.ty + dy)
-  }
-
-  const endDrag = (e: React.PointerEvent) => {
-    activePointers.current.delete(e.pointerId)
-    if (activePointers.current.size < 2) {
-      pinchRef.current = null
-    }
-    if (drag.current?.pointerId === e.pointerId) {
-      drag.current = null
-    }
-  }
-
-  const toggleNode = (nodeId: string, expanded: boolean) => {
-    setExpandedIds(ids => {
-      const next = new Set(ids)
-      if (expanded) next.delete(nodeId)
-      else next.add(nodeId)
-      return next
-    })
-    setCollapsedIds(ids => {
-      const next = new Set(ids)
-      if (expanded) next.add(nodeId)
-      else next.delete(nodeId)
-      return next
-    })
-  }
-
-  const activateNode = (element: EventTarget) => {
-    const target = (element as Element).closest('[data-node-id]')
-    const nodeId = target?.getAttribute('data-node-id')
-    if (!target || !nodeId) return
-
-    const node = layout?.allNodes.get(nodeId)
-
-    setSelectedNodeId(nodeId)
-
-    if (node?.is_expandable) toggleNode(nodeId, node.isExpanded)
-  }
-
-  // Preset switch handler
-  const handleSelectPreset = (p: DetailPreset) => {
-    setPreset(p)
-    setExpandedIds(new Set())
-    setCollapsedIds(new Set())
-  }
-
-  // Layer switchers (keeping Focus Mode, Selection, and Expansions synchronized!)
-  const handleSelectTextLayer = (newLayer: number) => {
-    if (!spec) {
-      setSelectedLayer(newLayer)
-      return
-    }
-    const oldLayer = selectedLayer
-    const nextTree = compiledScene
-      ? compiledScene.buildSemanticTreeForLayer(newLayer, selectedVisionLayer)
-      : buildSemanticTree(spec, tensors, newLayer, selectedVisionLayer)
-
-    if (focusedNodeId) {
-      const remappedFocus = remapLayerNodeId(focusedNodeId, oldLayer, newLayer, spec)
-      setFocusedNodeId(treeContainsId(nextTree, remappedFocus) ? remappedFocus : null)
-    }
-    if (selectedNodeId) {
-      const remappedSel = remapLayerNodeId(selectedNodeId, oldLayer, newLayer, spec)
-      setSelectedNodeId(treeContainsId(nextTree, remappedSel) ? remappedSel : null)
-    }
-    setExpandedIds(prev => new Set(Array.from(prev).map(id => remapLayerNodeId(id, oldLayer, newLayer, spec))))
-    setCollapsedIds(prev => new Set(Array.from(prev).map(id => remapLayerNodeId(id, oldLayer, newLayer, spec))))
-    setSelectedLayer(newLayer)
-  }
-
-  const handleSelectVisionLayer = (newVLayer: number) => {
-    if (!spec) {
-      setSelectedVisionLayer(newVLayer)
-      return
-    }
-    const oldVLayer = selectedVisionLayer
-    const nextTree = compiledScene
-      ? compiledScene.buildSemanticTreeForLayer(selectedLayer, newVLayer)
-      : buildSemanticTree(spec, tensors, selectedLayer, newVLayer)
-
-    if (focusedNodeId) {
-      const remappedFocus = remapVisionLayerNodeId(focusedNodeId, oldVLayer, newVLayer)
-      setFocusedNodeId(treeContainsId(nextTree, remappedFocus) ? remappedFocus : null)
-    }
-    if (selectedNodeId) {
-      const remappedSel = remapVisionLayerNodeId(selectedNodeId, oldVLayer, newVLayer)
-      setSelectedNodeId(treeContainsId(nextTree, remappedSel) ? remappedSel : null)
-    }
-    setExpandedIds(prev => new Set(Array.from(prev).map(id => remapVisionLayerNodeId(id, oldVLayer, newVLayer))))
-    setCollapsedIds(prev => new Set(Array.from(prev).map(id => remapVisionLayerNodeId(id, oldVLayer, newVLayer))))
-    setSelectedVisionLayer(newVLayer)
-  }
-
-  // Reset to default overview
-  const handleResetDetail = () => {
-    setPreset(1)
-    setExpandedIds(new Set())
-    setCollapsedIds(new Set())
-    setActiveStage('all')
-    setFocusedNodeId(null)
-    setSelectedNodeId(null)
-    if (spatial) setReset3dTrigger(n => n + 1)
-    else fit()
-  }
-
-  // Index FULL semantic tree for in-diagram search (including collapsed children, MoE, MLA, Vision, Projector, Cross-Attn)
-  const fullTreeEntries = useMemo(() => {
-    if (!semanticTree) return []
-    const entries = collectSemanticTreeEntries(semanticTree)
-    const dedup = new Map<string, SearchTreeEntry>()
-    for (const entry of entries) {
-      if (!dedup.has(entry.node.id)) {
-        dedup.set(entry.node.id, entry)
-      }
-    }
-    return Array.from(dedup.values())
-  }, [semanticTree])
-
-  const searchMatches = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
-    if (!q || fullTreeEntries.length === 0) return []
-    const scored: Array<{ entry: SearchTreeEntry; score: number }> = []
-    for (const entry of fullTreeEntries) {
-      const n = entry.node
-      let score = 0
-      if (
-        n.label.toLowerCase().includes(q) ||
-        n.id.toLowerCase().includes(q) ||
-        n.kind.toLowerCase().includes(q)
-      ) {
-        score = 3
-      } else if (
-        (n.badge && n.badge.toLowerCase().includes(q)) ||
-        (n.sublabel && n.sublabel.toLowerCase().includes(q))
-      ) {
-        score = 2
-      } else if (n.evidence && n.evidence.toLowerCase().includes(q)) {
-        score = 1
-      }
-      if (score > 0) scored.push({ entry, score })
-    }
-    scored.sort((a, b) => b.score - a.score)
-    return scored.slice(0, 10).map(s => s.entry)
-  }, [fullTreeEntries, searchQuery])
-
-  // Zoom to matched component, auto-expanding all ancestors & upgrading preset if needed
-  const handleZoomToNode = (entry: SearchTreeEntry) => {
-    const { node, ancestors } = entry
-
-    setExpandedIds(prev => {
-      const next = new Set(prev)
-      for (const anc of ancestors) next.add(anc)
-      return next
-    })
-    setCollapsedIds(prev => {
-      const next = new Set(prev)
-      for (const anc of ancestors) next.delete(anc)
-      next.delete(node.id)
-      return next
-    })
-
-    if (node.default_detail_level > preset) {
-      setPreset(node.default_detail_level)
-    }
-
-    if (activeStage !== 'all' && node.component && node.component !== activeStage && node.component !== 'head') {
-      setActiveStage('all')
-    }
-
-    setSelectedNodeId(node.id)
-    setShowSearchDropdown(false)
-    setSearchQuery('')
-    setSearchHighlightIdx(-1)
-
-    if (spatial) {
-      setFocus3dTrigger(n => n + 1)
-      return
-    }
-    const alreadyLaidOut = layout?.allNodes.get(node.id)
-    if (alreadyLaidOut && node.default_detail_level <= preset && ancestors.every(a => layout?.allNodes.get(a)?.isExpanded !== false)) {
-      panToNode(alreadyLaidOut)
-    } else {
-      pendingZoomNodeIdRef.current = node.id
-    }
-  }
-
-  const handleExportStructured = async (kind: 'mermaid' | 'dot' | 'csv' | 'json' | 'pytorch' | 'glb' | 'webm' | 'embed') => {
-    setShowExportMenu(false)
-    if (!spec) return
-    const safeName = sanitizeExportFilename(model)
-    try {
-      if (kind === 'mermaid' && layout) {
-        triggerDownload(exportLayoutToMermaid(layout, spec), `${safeName}.mmd`)
-        return
-      }
-      if (kind === 'dot' && layout) {
-        triggerDownload(exportLayoutToDot(layout, spec), `${safeName}.dot`)
-        return
-      }
-      if (kind === 'csv') {
-        triggerDownload(exportTensorBomCsv(tensors), `${safeName}-tensors.csv`)
-        return
-      }
-      if (kind === 'json') {
-        triggerDownload(exportArchBundleJson(model, spec, tensors), `${safeName}-bundle.json`)
-        return
-      }
-      if (kind === 'pytorch') {
-        triggerDownload(generatePyTorchSkeleton(spec), `${safeName}.py`)
-        return
-      }
-      if (kind === 'glb' && export3dGlbRef.current) {
-        const blob = await export3dGlbRef.current()
-        if (blob) triggerDownload(blob, `${safeName}.glb`)
-        return
-      }
-      if (kind === 'webm' && record3dWebMRef.current) {
-        showShareToast('Recording 3s 3D clip…', false, 3200)
-        const blob = await record3dWebMRef.current(3000)
-        if (blob) triggerDownload(blob, `${safeName}-3d.webm`)
-        else showShareToast('WebM recording is unsupported in this browser.', true, 3000)
-        return
-      }
-      if (kind === 'embed') {
-        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://skemora.vercel.app'
-        const iframe = buildEmbedIframeSnippet(origin, model, { view: spatial ? '3d' : '2d', preset })
-        const md = buildEmbedMarkdownSnippet(origin, model)
-        await navigator.clipboard?.writeText?.(`${iframe}\n\n${md}`)
-        showShareToast('Copied iframe & Markdown embed snippets.', false, 2800)
-      }
-    } catch {
-      showShareToast('Export failed — please retry.', true, 3000)
-    }
-  }
-
-  // Export active workspace SVG/PNG directly without redundant network fetch or layout recomputation
-  const handleExportWorkspace = async (format: 'svg' | 'png') => {
-    setShowExportMenu(false)
-    if (!layout || !spec) return
-    const safeName = sanitizeExportFilename(model)
-    const suffix = spatial ? 'schematic-2d' : 'workspace'
-    try {
-      if (format === 'svg') {
-        // Note: in 3D mode, SVG exports the deterministic 2D schematic projection — never falsely labeled as live WebGL camera SVG.
-        const exportSvg = renderSemanticDiagram(layout, spec, workspaceState, {
-          interactive: false,
-        })
-        triggerDownload(exportSvg, `${safeName}-${suffix}.svg`)
-        return
-      }
-      if (spatial && capture3dPngRef.current) {
-        const liveBlob = await capture3dPngRef.current()
-        if (liveBlob) {
-          triggerDownload(liveBlob, `${safeName}-live-3d.png`)
-          return
-        }
-      }
-      const exportSvg = renderSemanticDiagram(layout, spec, workspaceState, {
-        interactive: false,
-        camera: spatial ? DEFAULT_CAMERA : undefined,
-      })
-      const blob = await svgToPngBlob(exportSvg, 2)
-      triggerDownload(blob, `${safeName}-${suffix}.png`)
-    } catch {
-      showShareToast('Export failed on this browser — try SVG vector export.', true, 3000)
-    }
-  }
-
-  const handlePresetDownload = async (mode: 'preset1' | 'preset2' | 'preset3', format: 'svg' | 'png') => {
-    setShowExportMenu(false)
-    try {
-      await downloadArchitectureDiagram(model, mode, format, workspaceState)
-    } catch {
-      showShareToast('Export failed — please retry or use SVG export.', true, 3000)
-    }
-  }
-
-  // 1-Click Share: syncs view state into URL query params and awaits clipboard copy
-  const handleShareView = async () => {
-    try {
-      const params = new URLSearchParams(window.location.search)
-      params.set('model', model)
-      params.set('preset', String(preset))
-      if (spatial) params.set('view', '3d')
-      else params.delete('view')
-      if (spatial && depth !== 'standard') params.set('spacing', depth)
-      else params.delete('spacing')
-      params.set('layer', String(selectedLayer))
-      if (selectedVisionLayer > 0) params.set('vlayer', String(selectedVisionLayer))
-      else params.delete('vlayer')
-      if (activeStage !== 'all') params.set('stage', activeStage)
-      else params.delete('stage')
-      if (selectedNodeId) params.set('node', selectedNodeId)
-      else params.delete('node')
-      if (focusedNodeId) params.set('focus', focusedNodeId)
-      else params.delete('focus')
-      if (expandedIds.size > 0) params.set('expanded', Array.from(expandedIds).join(','))
-      else params.delete('expanded')
-      if (collapsedIds.size > 0) params.set('collapsed', Array.from(collapsedIds).join(','))
-      else params.delete('collapsed')
-
-      const newUrl = window.location.pathname + '?' + params.toString()
-      window.history.replaceState(null, '', newUrl)
-
-      let copied = false
-      if (navigator.clipboard?.writeText) {
-        try {
-          await navigator.clipboard.writeText(window.location.href)
-          copied = true
-        } catch {
-          copied = false
-        }
-      }
-      if (!copied && typeof document.execCommand === 'function') {
-        const ta = document.createElement('textarea')
-        ta.value = window.location.href
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        try {
-          copied = document.execCommand('copy')
-        } catch {
-          copied = false
-        }
-        document.body.removeChild(ta)
-      }
-
-      showShareToast(
-        copied
-          ? 'Link copied to clipboard with exact view state.'
-          : 'URL updated in address bar (clipboard blocked by browser).',
-        !copied,
-        2800
-      )
-    } catch {
-      showShareToast('Could not update share URL.', true, 2800)
-    }
-  }
-
-  const isCustomExpanded = expandedIds.size > 0 || collapsedIds.size > 0
+  const selectedNode: LayoutedNode | null = useMemo(
+    () => (selectedNodeId && layout ? layout.allNodes.get(selectedNodeId) || null : null),
+    [selectedNodeId, layout]
+  )
+  const focusedNode: LayoutedNode | null = useMemo(
+    () => (focusedNodeId && layout ? layout.allNodes.get(focusedNodeId) || null : null),
+    [focusedNodeId, layout]
+  )
 
   if (err) {
     return (
@@ -1306,16 +242,8 @@ export default function DiagramView({ model }: { model: string }) {
           <p>{err}</p>
           <p>The configuration for {model} could not be parsed.</p>
           <div className="error-actions">
-            <button type="button" className="btn-error-primary" onClick={() => window.location.reload()}>
-              Retry
-            </button>
-            <button
-              type="button"
-              className="btn-error-secondary"
-              onClick={() => setShowCustomRequestModal(true)}
-            >
-              Request Architecture
-            </button>
+            <button type="button" className="btn-error-primary" onClick={() => window.location.reload()}>Retry</button>
+            <button type="button" className="btn-error-secondary" onClick={() => setShowCustomRequestModal(true)}>Request Architecture</button>
           </div>
         </main>
         <CustomModelRequestModal
@@ -1339,265 +267,21 @@ export default function DiagramView({ model }: { model: string }) {
     )
   }
 
-  const verificationStatus =
-    spec.verification?.status ??
-    (spec.param_source === 'safetensors'
-      ? 'verified'
-      : spec.param_source === 'partial'
-        ? 'partial'
-        : 'unverified')
-
-  const badgeInfo =
-    spec.modality === 'structural'
-      ? verificationStatus === 'verified'
-        ? { cls: 'is-verified', label: 'SafeTensors Verified' }
-        : verificationStatus === 'partial'
-          ? {
-              cls: 'is-partial',
-              label: inventoryCoverage
-                ? `Partial Shards (${inventoryCoverage.shardsInspected}/${inventoryCoverage.shardsInspected + inventoryCoverage.shardsNotInspected})`
-                : 'Partial Shards',
-            }
-          : { cls: 'is-config', label: 'Config Estimate' }
-      : verificationStatus === 'verified'
-        ? { cls: 'is-verified', label: 'SafeTensors Verified' }
-        : verificationStatus === 'mismatch'
-          ? { cls: 'is-mismatch', label: 'Mismatch Warning' }
-          : verificationStatus === 'partial'
-            ? {
-                cls: 'is-partial',
-                label: inventoryCoverage
-                  ? `Partial Shards (${inventoryCoverage.shardsInspected}/${inventoryCoverage.shardsInspected + inventoryCoverage.shardsNotInspected})`
-                  : 'Partial Shards',
-              }
-            : { cls: 'is-config', label: 'Config Estimate' }
-
-  const isPureVision = spec.modality === 'vision'
-  const isStructural = spec.modality === 'structural'
-  const isVlm = spec.modality === 'vlm'
-  const visionLayersCount = spec.vision?.num_layers ?? (isPureVision ? spec.num_layers : 0)
-  const textLayersCount = isPureVision || isStructural ? 0 : spec.num_layers
-
-  const domainMeta = spec.domainClassification
-  const effectiveModalityDisplay =
-    spec.subfamilyGraph && domainMeta
-      ? (spec.customArch?.paperOrFamily ?? domainMeta.subfamilyLabel)
-      : formatModalityLabel(spec.modality)
-  const effectiveModalityBadge =
-    spec.subfamilyGraph && domainMeta
-      ? (spec.customArch?.archKey ?? domainMeta.domainFamily).toUpperCase().replace(/_/g, ' ')
-      : formatModalityLabel(spec.modality)
-  const rows: [string, string, string?][] = [
-    ['Modality', effectiveModalityDisplay],
-    ...(domainMeta
-      ? ([
-          ['Domain Family', domainMeta.domainLabel],
-          ['Subfamily', domainMeta.subfamilyId],
-        ] as [string, string, string?][])
-      : []),
-    ['Model ID', model],
-    ['Architecture', spec.architecture],
-    ['Model Type', spec.model_type],
-    ...(domainMeta?.taskHeads?.length
-      ? ([['Task Head', domainMeta.taskHeads.map(h => h.replace(/^head\./, '')).join(', ')]] as [string, string, string?][])
-      : []),
-    ...(() => {
-      const q = spec.quantization ?? domainMeta?.quantization
-      if (!q) return [] as [string, string, string?][]
-      const parts = [
-        `${q.method.toUpperCase()}${q.bits ? ` (${q.bits}-bit)` : ''}`,
-      ]
-      if (q.subType) parts.push(q.subType)
-      if (q.groupSize) parts.push(`g${q.groupSize}`)
-      if (q.effectiveBitsPerWeight != null) parts.push(`${q.effectiveBitsPerWeight.toFixed(2)} bpw eff.`)
-      const out: [string, string, string?][] = [['Quantization', parts.join(' · ')]]
-      if (q.unquantizedLayers && q.unquantizedLayers.length > 0) {
-        out.push(['Unquantized', `${q.unquantizedLayers.length} full-precision tensor${q.unquantizedLayers.length === 1 ? '' : 's'}`])
-      }
-      return out
-    })(),
-    ...(spec.adapterOverlay
-      ? ([
-          [
-            'Adapter',
-            `${spec.adapterOverlay.config.kind.toUpperCase()}${spec.adapterOverlay.config.r != null ? ` r=${spec.adapterOverlay.config.r}` : ''}${spec.adapterOverlay.config.scaling != null ? ` · scale=${spec.adapterOverlay.config.scaling}` : ''} · ${spec.adapterOverlay.trainablePct.toFixed(2)}% trainable`,
-          ],
-        ] as [string, string, string?][])
-      : []),
-    ...(domainMeta?.requiresTrustRemoteCode
-      ? ([['Custom Code', 'auto_map (trust_remote_code)']] as [string, string, string?][])
-      : []),
-    [
-      spec.delta && spec.param_source !== 'safetensors'
-        ? 'Core estimate'
-        : !spec.is_moe && spec.tied_embeddings
-          ? 'Unique Total (tied)'
-          : 'Unique Total',
-      spec.verified_params != null
-        ? spec.param_source === 'partial' || (inventoryCoverage?.shardsNotInspected ?? 0) > 0
-          ? `~${fmtParams(spec.total_params)} est. (${fmtParams(spec.verified_params)} verified in partial shards)`
-          : `${fmtParams(spec.verified_params)} (verified)`
-        : `~${fmtParams(spec.total_params)} (est.)`,
-    ],
-    spec.is_moe
-      ? [spec.delta ? 'Active estimate' : 'Active Parameters', fmtParams(spec.active_params)]
-      : [
-          'Non-Embedding Body',
-          fmtParams(Math.max(0, (spec.verified_params ?? spec.total_params) - (spec.embed_params || 0))),
-        ],
-  ]
-
-  if (spec.vision) {
-    const v = spec.vision
-    rows.push(
-      ['Vision Hidden', fmtNum(v.hidden_size)],
-      [
-        'Vision Layers',
-        v.num_global_layers > 0
-          ? `${fmtNum(v.num_layers)} local + ${fmtNum(v.num_global_layers)} global`
-          : fmtNum(v.num_layers),
-      ],
-      ['Vision Heads', fmtNum(v.attention.num_heads)],
-      ['Patch Size', v.patch_size != null ? `${formatPatchSize(v)} (${v.patch_embed_kind})` : '—'],
-      ['Image Size', formatImageSize(v.image_size)],
-      ['Vision Tokens', v.num_vision_tokens != null ? fmtNum(v.num_vision_tokens) : 'Dynamic'],
-      [
-        'Vision Attention',
-        v.attention.attention_mode === 'windowed_plus_full'
-          ? 'Bidirectional (Windowed + Full)'
-          : 'Bidirectional (Non-Causal)',
-      ]
-    )
-  }
-
-  if (spec.projector && spec.projector.kind !== 'none') {
-    const p = spec.projector
-    rows.push(
-      [
-        'Projector / Merge',
-        `${p.kind} (${p.in_dim} → ${p.out_dim}${p.spatial_merge_size > 1 ? `, ${p.spatial_merge_size}×${p.spatial_merge_size}` : ''})`,
-      ],
-      ['Tokens / Image', p.tokens_per_image != null ? fmtNum(p.tokens_per_image) : 'Dynamic'],
-      [
-        'Fusion Strategy',
-        spec.fusion?.strategy === 'cross_attention'
-          ? `Cross-Attention (${spec.fusion.cross_attention_layers.length} layers)`
-          : 'Token Concatenation',
-      ]
-    )
-  }
-
-  if (spec.subfamilyGraph) {
-    rows.push(
-      ['Pipeline Stages', fmtNum(spec.subfamilyGraph.nodes.length)],
-      ['Hidden Dimension', fmtNum(spec.hidden_size)],
-      ['Core Layers', fmtNum(spec.num_layers)],
-      ['Normalization', `${spec.norm_type || 'rmsnorm'} (${spec.norm_mode})`],
-      ['Position / Mixing', spec.customArch?.distinctiveMechanisms?.[0] || spec.subfamilyGraph.subfamilyTitle]
-    )
-    if (spec.vocab_size) rows.push(['Vocabulary Size', fmtNum(spec.vocab_size)])
-  } else if (isStructural && spec.structural) {
-    const st = spec.structural
-    rows.push(
-      ['Source Mode', st.pipelineClass || st.sourceKind.replace(/_/g, ' ')],
-      ['Top Components', st.componentNames.join(', ')],
-      ['Verified Tensors', fmtNum(st.tensorCount)],
-    )
-    if (st.notes.length > 0) {
-      rows.push(['Discovery Notes', st.notes.join(' · ')])
-    }
-  } else if (!isPureVision) {
-    const delta = deltaAt(spec, selectedLayer)
-    if (spec.delta) {
-      rows.push(['Layer schedule', spec.hybrid_note ?? 'Hybrid'])
-      if (spec.delta.streams) rows.push(['Residual streams', String(spec.delta.streams), 'Grouped in the diagram'])
-      for (const t of spec.delta.tables) {
-        rows.push([`N-gram table · Text ${t.layer}`, `${fmtNum(t.rows)} × ${t.width}`, 'Padded rows derived from the configured prime hash buckets.'])
-        rows.push(['Table parameters', `${(t.rows * t.width / 1e9).toFixed(3)}B · ${t.shards} shards`, 'Counted separately from the core estimate.'])
-        rows.push(['N-gram lookup', `2–${t.order} grams · ${t.headsPerOrder} heads each`])
-      }
-      if (delta) rows.push(['Convolution kernel', String(delta.kernel)], ['State per head', `${delta.keyDim} × ${delta.valueDim}`])
-      else if (spec.delta.indexBudget) rows.push(['Index budget', fmtNum(spec.delta.indexBudget)])
-      rows.push(['Estimate scope', 'Core model', 'Excludes auxiliary prediction, n-gram tables, indexer and hyper-connection overhead.'])
-    }
-    const isEncoderOnly = spec.modality === 'encoder_only'
-    const isEncDec = spec.modality === 'encoder_decoder' && spec.encoder_decoder
-    rows.push(
-      ...(isEncDec
-        ? ([
-            ['Encoder Layers', fmtNum(spec.encoder_decoder!.encoder_layers)],
-            ['Decoder Layers', fmtNum(spec.encoder_decoder!.decoder_layers)],
-          ] as [string, string][])
-        : ([[isVlm ? 'Text Layers' : isEncoderOnly ? 'Encoder Layers' : 'Layers', fmtNum(spec.num_layers)]] as [string, string][])),
-      ['Hidden Dimension', fmtNum(spec.hidden_size)],
-      ['Head Dimension', fmtNum(delta?.valueDim ?? spec.attention?.head_dim)],
-      ['Attention Kind', delta ? 'Gated DeltaNet' : spec.delta?.indexBudget ? 'Indexed GQA' : spec.attention?.kind || '—'],
-      ...(isEncoderOnly
-        ? [[
-            'Attention Mask',
-            spec.attention?.sliding_window ? `Bidirectional (Local W=${fmtNum(spec.attention.sliding_window)} + Global)` : 'Bidirectional (Non-Causal)',
-          ] as [string, string]]
-        : []),
-      [delta ? 'Value heads' : 'Attention Heads', fmtNum(delta?.valueHeads ?? spec.attention?.num_heads)],
-      [delta ? 'Key heads' : 'KV Heads / Groups', fmtNum(delta?.keyHeads ?? spec.attention?.num_kv_heads)],
-      [spec.moe ? 'Expert intermediate' : 'FFN Intermediate', fmtNum(spec.moe?.moe_intermediate_size ?? spec.intermediate_size)],
-      ['Normalization', `${spec.norm_type || '—'} (${spec.norm_mode})`],
-      ['Position Encoding', delta ? 'Causal convolution' : spec.fusion?.mrope_section ? 'M-RoPE' : spec.rope_layers ? (usesRope(spec, selectedLayer) ? 'RoPE' : 'NoPE') : spec.positional || '—'],
-      isEncoderOnly
-        ? [
-            'Output Head',
-            spec.encoder_head_type === 'masked_lm'
-              ? spec.tied_embeddings
-                ? 'Masked LM (tied to embed)'
-                : 'Masked LM'
-              : spec.encoder_head_type === 'classifier'
-                ? (() => {
-                    const nl = spec.num_labels ?? 2
-                    return `Classifier (${nl} ${nl === 1 ? 'label' : 'labels'})`
-                  })()
-                : 'Pooler / Sequence Output',
-          ]
-        : ['Tied Embeddings', spec.tied_embeddings ? 'Yes (shared with embed_tokens)' : 'No (separate lm_head)'],
-      ...(isEncoderOnly
-        ? []
-        : [['KV Cache / Token', formatBytes(spec.kv_cache_per_token_bytes), spec.kv_cache_note || undefined] as [string, string, string?]]),
-      ['Context Length', spec.context_length ? `${fmtNum(spec.context_length)} tokens` : '—'],
-      ['Vocabulary Size', fmtNum(spec.vocab_size)]
-    )
-  }
-
+  const isCustomExpanded = expandedIds.size > 0 || collapsedIds.size > 0
   const focusCrumbLayerLabel = focusedNodeId?.startsWith('vision_') || focusedNode?.component === 'vision'
     ? `Vision Layer ${selectedVisionLayer}`
     : focusedNode?.component === 'projector'
       ? 'Multimodal Projector'
-      : isVlm
+      : spec.modality === 'vlm'
         ? `Text Layer ${selectedLayer}`
         : `Layer ${selectedLayer}`
-
-  const compareHasVisionOrVlm =
-    spec.modality === 'vision' ||
-    spec.modality === 'vlm' ||
-    (compareSpec != null && (compareSpec.modality === 'vision' || compareSpec.modality === 'vlm'))
-  const compareIncompatible =
-    compareSpec != null &&
-    ((spec.modality === 'vision') !== (compareSpec.modality === 'vision') ||
-      (spec.modality === 'structural') !== (compareSpec.modality === 'structural'))
-
-  const selectCompareSuggestion = (modelId: string) => {
-    setCompareModel(modelId)
-    setCompareSpec(null)
-    setCompareError(null)
-    setCompareLoading(false)
-    setShowCompareSuggestions(false)
-    setCompareHighlightIdx(-1)
-  }
 
   return (
     <div
       className="interactive-diagram-workspace"
       onKeyDown={event => {
         if (event.key !== '?' || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
-          event.ctrlKey || event.metaKey || event.altKey || showInference || showCompareModal || showCustomRequestModal) return
+          event.ctrlKey || event.metaKey || event.altKey || showInference || compare.showCompareModal || showCustomRequestModal) return
         const target = event.target
         if (!(target instanceof Element) || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], dialog, [role="dialog"]') ||
           (target instanceof HTMLElement && target.isContentEditable)) return
@@ -1605,36 +289,13 @@ export default function DiagramView({ model }: { model: string }) {
         openShortcuts(target)
       }}
     >
-      <dialog
-        ref={shortcutDialogRef}
-        className="keyboard-shortcuts"
-        aria-labelledby="keyboard-shortcuts-heading"
-        onClose={restoreShortcutFocus}
-        onCancel={event => {
-          event.preventDefault()
-          closeShortcuts()
-        }}
-      >
-        <div className="keyboard-shortcuts-header">
-          <h2 id="keyboard-shortcuts-heading">Keyboard shortcuts</h2>
-          <button
-            ref={shortcutCloseRef}
-            type="button"
-            className="toolbar-btn"
-            onClick={closeShortcuts}
-          >
-            Close
-          </button>
-        </div>
-        <dl>
-          <dt><kbd>?</kbd></dt><dd>Show shortcuts while focused in the workspace</dd>
-          <dt><kbd>Enter</kbd> or <kbd>Space</kbd></dt><dd>Inspect a focused node in 2D</dd>
-          <dt><kbd>R</kbd></dt><dd>Reset the camera when the 3D canvas is focused</dd>
-          <dt><kbd>Space</kbd></dt><dd>Play or pause the Full Tour when not on a control</dd>
-          <dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Go to the previous or next Full Tour step</dd>
-          <dt><kbd>Esc</kbd></dt><dd>Close a dialog or dismiss Compare suggestions</dd>
-        </dl>
-      </dialog>
+      <ShortcutsModal
+        dialogRef={shortcutDialogRef}
+        closeRef={shortcutCloseRef}
+        onClose={closeShortcuts}
+        onRestoreFocus={restoreShortcutFocus}
+      />
+
       {showInference && (
         <Suspense
           fallback={
@@ -1672,434 +333,59 @@ export default function DiagramView({ model }: { model: string }) {
           />
         </Suspense>
       )}
-      {/* Top Toolbar */}
-      <div className={`diagram-workspace-toolbar${mobileToolsOpen ? ' is-mobile-tools-open' : ''}`} role="toolbar" aria-label="Diagram Controls">
-        {mobileToolsOpen && (
-          <div className="mobile-tools-backdrop" onClick={() => setMobileToolsOpen(false)} aria-hidden="true" />
-        )}
-        {/* Left: View Switch, Tour, Detail Modes, Stage/Layer Pickers, Search */}
-        <div className="toolbar-left-group">
-          <div className="slider-pills diagram-view-switch" role="group" aria-label="Diagram view">
-            <button type="button" aria-pressed={!spatial} onClick={() => setSpatial(false)}>2D</button>
-            <button type="button" aria-pressed={spatial} onClick={() => setSpatial(true)}>3D</button>
-          </div>
-          <div className="detail-slider-control">
-            <div className="slider-pills" role="radiogroup" aria-label="Detail Preset">
-              {([1, 2, 3] as DetailPreset[]).map(p => (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={preset === p && !isCustomExpanded}
-                  className={`slider-pill-btn ${preset === p ? 'is-active' : ''}`}
-                  onClick={() => handleSelectPreset(p)}
-                  title={DETAIL_MODE_META[p].summary}
-                >
-                  {DETAIL_MODE_META[p].label}
-                </button>
-              ))}
-            </div>
-            {isCustomExpanded && <span className="custom-indicator-tag">Custom</span>}
-          </div>
 
-          {(isCustomExpanded || focusedNodeId || activeStage !== 'all') && (
-            <button
-              type="button"
-              className="toolbar-btn btn-reset-detail"
-              onClick={handleResetDetail}
-              title="Reset all sections to base preset"
-            >
-              <ResetIcon size={13} /> Reset
-            </button>
-          )}
+      <WorkspaceToolbar
+        spec={spec}
+        spatial={spatial}
+        onSetSpatial={setSpatial}
+        preset={preset}
+        isCustomExpanded={isCustomExpanded}
+        focusedNodeId={focusedNodeId}
+        activeStage={activeStage}
+        onSetActiveStage={setActiveStage}
+        onSelectPreset={nav.handleSelectPreset}
+        onResetDetail={nav.handleResetDetail}
+        selectedLayer={selectedLayer}
+        selectedVisionLayer={selectedVisionLayer}
+        onSelectTextLayer={nav.handleSelectTextLayer}
+        onSelectVisionLayer={nav.handleSelectVisionLayer}
+        searchQuery={nav.searchQuery}
+        onSearchQueryChange={nav.setSearchQuery}
+        showSearchDropdown={nav.showSearchDropdown}
+        onSetShowSearchDropdown={nav.setShowSearchDropdown}
+        searchHighlightIdx={nav.searchHighlightIdx}
+        onSetSearchHighlightIdx={nav.setSearchHighlightIdx}
+        searchMatches={nav.searchMatches}
+        searchRef={nav.searchRef}
+        onZoomToNode={nav.handleZoomToNode}
+        mobileToolsOpen={mobileToolsOpen}
+        onSetMobileToolsOpen={setMobileToolsOpen}
+        onOpenReportError={() => setShowCustomRequestModal(true)}
+        shortcutButtonRef={shortcutButtonRef}
+        onOpenShortcuts={openShortcuts}
+        onOpenCompare={trigger => {
+          compare.compareTriggerRef.current = trigger
+          compare.setShowCompareModal(true)
+        }}
+        onOpenTokenizer={() => setShowTokenizerModal(true)}
+        shareToast={urlState.shareToast}
+        onShareView={() => urlState.handleShareView({
+          model, preset, spatial, depth, selectedLayer, selectedVisionLayer,
+          activeStage, selectedNodeId, focusedNodeId, expandedIds, collapsedIds,
+        })}
+        onFitOrReset3d={() => {
+          if (spatial) setReset3dTrigger(n => n + 1)
+          else viewport.fit(true)
+        }}
+        onZoomFromCenter={viewport.zoomFromCenter}
+        showExportMenu={exporter.showExportMenu}
+        onSetShowExportMenu={exporter.setShowExportMenu}
+        exportRef={exporter.exportRef}
+        onExportWorkspace={exporter.handleExportWorkspace}
+        onExportStructured={exporter.handleExportStructured}
+        onPresetDownload={exporter.handlePresetDownload}
+      />
 
-          {/* VLM Stage Filter */}
-          {isVlm && (
-            <div className="stage-picker" role="group" aria-label="VLM Stage Filter">
-              {([
-                ['all', 'All'],
-                ['vision', 'Vision'],
-                ['projector', 'Projector'],
-                ['text', 'Text'],
-              ] as const).map(([stg, lbl]) => (
-                <button
-                  key={stg}
-                  type="button"
-                  aria-pressed={activeStage === stg}
-                  className={`stage-pill-btn ${activeStage === stg ? 'is-active' : ''}`}
-                  onClick={() => setActiveStage(stg)}
-                >
-                  {lbl}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Vision Layer Selector (for Vision & VLM) */}
-          {(isPureVision || isVlm) && !spec.subfamilyGraph && visionLayersCount > 1 && (
-            <div className="layer-picker">
-              <label htmlFor="diagram-vision-layer-select" className="ui-visually-hidden">Vision Layer:</label>
-              <select
-                id="diagram-vision-layer-select"
-                value={selectedVisionLayer}
-                onChange={e => handleSelectVisionLayer(Number(e.target.value))}
-              >
-                {Array.from({ length: visionLayersCount }, (_, i) => {
-                  const fullIdx = spec.vision?.attention.fullatt_block_indexes
-                  const tag = fullIdx
-                    ? fullIdx.includes(i)
-                      ? ' (Full Attn)'
-                      : ' (Windowed)'
-                    : ''
-                  return (
-                    <option key={i} value={i}>
-                      Vision {i}{tag}
-                    </option>
-                  )
-                })}
-              </select>
-            </div>
-          )}
-
-          {/* Text / Decoder Layer Selector (for LLM & VLM) */}
-          {!isPureVision && !isStructural && textLayersCount > 1 && (
-            <div className="layer-picker">
-              <label htmlFor="diagram-layer-select" className={isVlm ? 'ui-visually-hidden' : undefined}>{isVlm ? 'Text Layer:' : 'Layer:'}</label>
-              <select
-                id="diagram-layer-select"
-                value={selectedLayer}
-                onChange={e => handleSelectTextLayer(Number(e.target.value))}
-              >
-                {Array.from({ length: textLayersCount }, (_, i) => {
-                  const tags: string[] = []
-                  if (spec.fusion?.cross_attention_layers?.includes(i)) tags.push('Cross-Attn')
-                  const lt = spec.layer_types?.[i]
-                  if (tableAt(spec, i)) tags.push('N-gram table')
-                  if (deltaAt(spec, i)) tags.push('DeltaNet')
-                  else if (spec.delta?.indexBudget && lt === 'full_attention') tags.push('Indexed GQA')
-                  else if (spec.rope_layers) tags.push(usesRope(spec, i) ? 'RoPE' : 'NoPE')
-                  else if (lt === 'full_attention') tags.push('Full Attn')
-                  else if (lt === 'sliding_attention') tags.push('Sliding')
-                  if (spec.moe && !isLayerMoe(spec, i)) tags.push('Dense')
-                  const suffix = tags.length > 0 ? ` (${tags.join(', ')})` : ''
-                  return (
-                    <option key={i} value={i}>
-                      {isVlm ? `Text ${i}` : `Layer ${i}`}{suffix}
-                    </option>
-                  )
-                })}
-              </select>
-            </div>
-          )}
-
-          {/* In-Diagram Component Search (indexes FULL semantic tree) */}
-          <div className="component-search-wrap" ref={searchRef}>
-            <span className="component-search-icon" aria-hidden="true">
-              <SearchIcon size={13} />
-            </span>
-            <input
-              type="text"
-              role="combobox"
-              className="component-search-input"
-              aria-label="Search architecture components"
-              aria-expanded={showSearchDropdown && searchMatches.length > 0}
-              aria-autocomplete="list"
-              aria-controls="component-search-listbox"
-              aria-activedescendant={showSearchDropdown && searchHighlightIdx >= 0 && searchMatches[searchHighlightIdx] ? `component-search-opt-${searchHighlightIdx}` : undefined}
-              placeholder="Search (q_proj, silu, norm, moe, patch)…"
-              value={searchQuery}
-              onChange={e => {
-                setSearchQuery(e.target.value)
-                setSearchHighlightIdx(-1)
-                setShowSearchDropdown(true)
-              }}
-              onFocus={() => setShowSearchDropdown(true)}
-              onKeyDown={e => {
-                if (e.key === 'Escape') {
-                  setShowSearchDropdown(false)
-                  setSearchHighlightIdx(-1)
-                  return
-                }
-                if (e.key === 'ArrowDown' && searchMatches.length > 0) {
-                  e.preventDefault()
-                  setShowSearchDropdown(true)
-                  setSearchHighlightIdx(prev => Math.min(prev + 1, searchMatches.length - 1))
-                  return
-                }
-                if (e.key === 'ArrowUp' && searchMatches.length > 0) {
-                  e.preventDefault()
-                  setSearchHighlightIdx(prev => Math.max(prev - 1, 0))
-                  return
-                }
-                if (e.key === 'Enter' && searchMatches.length > 0) {
-                  e.preventDefault()
-                  const target = searchMatches[Math.max(0, searchHighlightIdx)]
-                  if (target) handleZoomToNode(target)
-                }
-              }}
-            />
-            {showSearchDropdown && searchMatches.length > 0 && (
-              <div id="component-search-listbox" className="component-search-dropdown" role="listbox" aria-label="Component search results">
-                {searchMatches.map((entry, idx) => (
-                  <button
-                    key={entry.node.id}
-                    id={`component-search-opt-${idx}`}
-                    type="button"
-                    role="option"
-                    aria-selected={idx === searchHighlightIdx}
-                    className={`search-match-item ${idx === searchHighlightIdx ? 'is-highlighted' : ''}`}
-                    onClick={() => handleZoomToNode(entry)}
-                  >
-                    <span className="search-match-label" title={entry.node.label}>
-                      {entry.node.label}
-                    </span>
-                    <span className="search-match-badge">{entry.node.badge || entry.node.kind}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Mobile Tools toggle button (hidden on desktop) */}
-        <button
-          type="button"
-          className={`toolbar-btn mobile-tools-toggle${mobileToolsOpen ? ' is-active' : ''}`}
-          aria-label={mobileToolsOpen ? 'Close tools menu' : 'Open diagram tools'}
-          aria-expanded={mobileToolsOpen}
-          onClick={() => setMobileToolsOpen(v => !v)}
-        >
-          {mobileToolsOpen ? <CloseIcon size={14} /> : <SlidersIcon size={14} />}
-          <span>Tools</span>
-        </button>
-
-        {/* Right: Viewport Controls, Compare, Share & Export Menu */}
-        <div className="toolbar-right-group">
-          <div className="mobile-tools-header">
-            <strong>Diagram tools</strong>
-            <button type="button" className="btn-close-panel" aria-label="Close tools" onClick={() => setMobileToolsOpen(false)}>
-              <CloseIcon size={14} />
-            </button>
-          </div>
-          {spec && (
-            <button
-              type="button"
-              className="toolbar-btn btn-report-error"
-              onClick={() => setShowCustomRequestModal(true)}
-              title="Report an error, inaccuracy, or correction for this model"
-            >
-              Report Error
-            </button>
-          )}
-          <button
-            ref={shortcutButtonRef}
-            type="button"
-            className="toolbar-btn toolbar-icon-only"
-            aria-label="Keyboard shortcuts"
-            aria-haspopup="dialog"
-            title="Keyboard shortcuts (?)"
-            onClick={event => openShortcuts(event.currentTarget)}
-          >
-            <span aria-hidden="true">?</span>
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn btn-compare"
-            onClick={event => {
-              compareTriggerRef.current = event.currentTarget
-              setShowCompareModal(true)
-            }}
-            title="Compare with another architecture"
-          >
-            <CompareIcon size={13} /> Compare
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn"
-            onClick={() => {
-              setShowTokenizerModal(true)
-              setMobileToolsOpen(false)
-            }}
-            title="Inspect real HF tokenizer.json & KV-cache decode growth"
-          >
-            Tokens/KV
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn btn-share toolbar-icon-only"
-            onClick={handleShareView}
-            title={shareToast && !shareToast.isError ? 'Link copied' : 'Copy a shareable link to this view'}
-            aria-label={shareToast && !shareToast.isError ? 'Link copied' : 'Share view link'}
-          >
-            {shareToast && !shareToast.isError ? <CheckIcon size={14} /> : <ShareIcon size={14} />}
-          </button>
-          <button
-            type="button"
-            className="toolbar-btn toolbar-icon-only"
-            onClick={() => {
-              if (spatial) setReset3dTrigger(n => n + 1)
-              else fit(true)
-              setMobileToolsOpen(false)
-            }}
-            title={spatial ? 'Reset 3D camera (R)' : 'Fit entire diagram'}
-            aria-label={spatial ? 'Reset 3D camera' : 'Fit to screen'}
-          >
-            <FitIcon size={14} />
-          </button>
-          {!spatial && (
-            <div className="toolbar-zoom-group" role="group" aria-label="Zoom">
-              <button
-                type="button"
-                className="toolbar-btn"
-                onClick={() => zoomFromCenter(1 / 1.2)}
-                title="Zoom Out"
-                aria-label="Zoom Out"
-              >
-                {'\u2212'}
-              </button>
-              <button
-                type="button"
-                className="toolbar-btn"
-                onClick={() => zoomFromCenter(1.2)}
-                title="Zoom In"
-                aria-label="Zoom In"
-              >
-                +
-              </button>
-            </div>
-          )}
-
-          {/* Export Menu */}
-          <div className="toolbar-export-stack">
-            <div className="export-dropdown-wrap" ref={exportRef}>
-              <button
-                type="button"
-                className="toolbar-btn btn-export-main"
-                onClick={() => setShowExportMenu(prev => !prev)}
-                aria-expanded={showExportMenu}
-              >
-                {spatial ? 'Export 3D' : 'Export 2D'} <ChevronDownIcon size={12} />
-              </button>
-
-            {showExportMenu && (
-              <div className="export-menu-dropdown" role="menu">
-                <div className="export-menu-section-title">Current Active View</div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleExportWorkspace('svg')}
-                >
-                  <b>{spatial ? 'Export 2D Schematic SVG' : 'Export 2D SVG (Current)'}</b>
-                  <small>{spatial ? 'Schematic vector projection (not live 3D angle)' : 'Exact current arrangement · SVG vector'}</small>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleExportWorkspace('png')}
-                >
-                  <b>{spatial ? 'Export 3D PNG (Live Camera)' : 'Export 2D PNG (Current)'}</b>
-                  <small>{spatial ? 'Exact live WebGL2 orbit & selection · PNG' : 'Exact current arrangement · PNG'}</small>
-                </button>
-                {spatial && (
-                  <>
-                    <button type="button" role="menuitem" onClick={() => handleExportStructured('glb')}>
-                      <b>Export 3D GLB Scene</b>
-                      <small>Binary glTF (.glb) for Blender / viewers</small>
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => handleExportStructured('webm')}>
-                      <b>Record 3D WebM Clip</b>
-                      <small>3-second live canvas recording</small>
-                    </button>
-                  </>
-                )}
-
-                <div className="export-menu-divider" />
-                <div className="export-menu-section-title">Structured, Code & Embed</div>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('mermaid')}>
-                  <b>Mermaid Flowchart (.mmd)</b>
-                  <small>Docs / GitHub Markdown diagram</small>
-                </button>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('dot')}>
-                  <b>Graphviz DOT (.dot)</b>
-                  <small>Directed graph source</small>
-                </button>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('csv')}>
-                  <b>Tensor BOM (.csv)</b>
-                  <small>Shapes, dtypes, bytes &amp; shards</small>
-                </button>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('json')}>
-                  <b>ArchSpec Bundle (.json)</b>
-                  <small>Canonical JSON IR + tensor metadata</small>
-                </button>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('pytorch')}>
-                  <b>PyTorch Skeleton (.py)</b>
-                  <small>torch.nn.Module starter + meta check</small>
-                </button>
-                <button type="button" role="menuitem" onClick={() => handleExportStructured('embed')}>
-                  <b>Copy Embed Snippet</b>
-                  <small>Responsive iframe (?embed=1) &amp; Markdown badge</small>
-                </button>
-
-                <div className="export-menu-divider" />
-                <div className="export-menu-section-title">2D Publication Presets</div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset1', 'svg')}
-                >
-                  <b>Preset 1 · Overview</b>
-                  <small>2D SVG vector</small>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset1', 'png')}
-                >
-                  <b>Preset 1 · Overview</b>
-                  <small>2D PNG (High-res)</small>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset2', 'svg')}
-                >
-                  <b>Preset 2 · Modules</b>
-                  <small>2D SVG vector</small>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset2', 'png')}
-                >
-                  <b>Preset 2 · Modules</b>
-                  <small>2D PNG (High-res)</small>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset3', 'svg')}
-                >
-                  <b>Preset 3 · Deep Detail</b>
-                  <small>2D SVG vector</small>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handlePresetDownload('preset3', 'png')}
-                >
-                  <b>Preset 3 · Deep Detail</b>
-                  <small>2D PNG (High-res)</small>
-                </button>
-              </div>
-            )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Focus Mode Breadcrumb Bar (if focused) */}
       {focusedNodeId && (
         <div className="focus-mode-banner">
           <div className="focus-breadcrumb">
@@ -2109,35 +395,28 @@ export default function DiagramView({ model }: { model: string }) {
             <span className="crumb-sep">/</span>
             <span className="crumb-active">{focusedNode?.label || 'Component'}</span>
           </div>
-          <button
-            type="button"
-            className="btn-exit-focus"
-            onClick={() => setFocusedNodeId(null)}
-          >
+          <button type="button" className="btn-exit-focus" onClick={() => setFocusedNodeId(null)}>
             <ArrowLeftIcon size={12} /> Return to Full Model Architecture
           </button>
         </div>
       )}
 
-      {/* Export Banner */}
-
-      {/* Main Stage & Canvas */}
       <div className="diagram-canvas-row">
         <div
           className={`stage interactive-stage${spatial ? ' is-spatial' : ''}`}
           role={spatial ? 'region' : undefined}
           aria-label={spatial ? '3D architecture canvas' : undefined}
           tabIndex={spatial ? 0 : undefined}
-          ref={stage}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onLostPointerCapture={endDrag}
+          ref={viewport.stage}
+          onPointerDown={viewport.onDown}
+          onPointerMove={viewport.onMove}
+          onPointerUp={viewport.endDrag}
+          onPointerCancel={viewport.endDrag}
+          onLostPointerCapture={viewport.endDrag}
           onClick={e => {
             if (spatial) return
-            if (!skipClick.current || e.detail === 0) activateNode(e.target)
-            skipClick.current = false
+            if (!viewport.skipClick.current || e.detail === 0) nav.activateNode(e.target)
+            viewport.skipClick.current = false
           }}
           onKeyDown={e => {
             const tag = (e.target as HTMLElement)?.tagName
@@ -2154,7 +433,7 @@ export default function DiagramView({ model }: { model: string }) {
               const nextId = (e.target as SVGElement).dataset.nodeId ?? null
               const willToggle = nextId ? Boolean(layout?.allNodes.get(nextId)?.is_expandable) : false
               keyboardNode.current = nextId && (nextId !== selectedNodeId || willToggle) ? nextId : null
-              activateNode(e.target)
+              nav.activateNode(e.target)
             }
           }}
         >
@@ -2193,9 +472,9 @@ export default function DiagramView({ model }: { model: string }) {
                   focusTrigger={focus3dTrigger}
                   stageFilter={activeStage}
                   paused={showInference}
-                  onRegisterCapturePng={handleRegisterCapturePng}
-                  onRegisterExportGlb={handleRegisterExportGlb}
-                  onRegisterRecordWebM={handleRegisterRecordWebM}
+                  onRegisterCapturePng={exporter.handleRegisterCapturePng}
+                  onRegisterExportGlb={exporter.handleRegisterExportGlb}
+                  onRegisterRecordWebM={exporter.handleRegisterRecordWebM}
                   buildAtlasOverride={compiledScene?.buildAtlas}
                   narrateStageOverride={compiledScene?.narrateStage}
                   mode="explore"
@@ -2208,14 +487,13 @@ export default function DiagramView({ model }: { model: string }) {
             <div
               className="svg-viewport-wrapper"
               style={{
-                transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+                transform: `translate(${viewport.tx}px, ${viewport.ty}px) scale(${viewport.scale})`,
                 transformOrigin: 'top left',
               }}
               dangerouslySetInnerHTML={{ __html: svgString }}
             />
           )}
 
-          {/* Prominent floating canvas CTA (desktop) */}
           <button
             type="button"
             className="stage-live-cta"
@@ -2233,15 +511,12 @@ export default function DiagramView({ model }: { model: string }) {
             <span>Watch Live Explanation</span>
           </button>
 
-          {/* Thumb-friendly bottom action dock (mobile/tablet only) */}
           <div className="mobile-stage-dock" onPointerDown={e => e.stopPropagation()}>
             {!spatial && (
               <div className="mobile-zoom-pill" role="group" aria-label="Canvas zoom">
-                <button type="button" aria-label="Zoom out" onClick={() => zoomFromCenter(1 / 1.25)}>{'\u2212'}</button>
-                <button type="button" aria-label="Fit diagram" onClick={() => fit(false)}>
-                  <FitIcon size={13} />
-                </button>
-                <button type="button" aria-label="Zoom in" onClick={() => zoomFromCenter(1.25)}>+</button>
+                <button type="button" aria-label="Zoom out" onClick={() => viewport.zoomFromCenter(1 / 1.25)}>{'\u2212'}</button>
+                <button type="button" aria-label="Fit diagram" onClick={() => viewport.fit(false)}><FitIcon size={13} /></button>
+                <button type="button" aria-label="Zoom in" onClick={() => viewport.zoomFromCenter(1.25)}>+</button>
               </div>
             )}
             <button
@@ -2274,645 +549,28 @@ export default function DiagramView({ model }: { model: string }) {
           </div>
         </div>
 
-        {inspectorOpen && (
-          <div
-            className="mobile-inspector-backdrop"
-            onClick={() => setInspectorOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-
-        {/* Always-Visible on Desktop; Collapsible Bottom Sheet on Mobile/Tablet */}
-        <aside className={`panel contextual-inspector-panel${inspectorOpen ? ' is-sheet-open' : ''}`}>
-          <button
-            type="button"
-            className="mobile-sheet-grab"
-            aria-label="Close architecture details"
-            onClick={() => setInspectorOpen(false)}
-          >
-            <span className="mobile-sheet-bar" aria-hidden="true" />
-          </button>
-          <div className="panel-header">
-            <h3>{selectedNode ? selectedNode.label : 'Architecture'}</h3>
-            <button
-              type="button"
-              className="btn-close-panel mobile-inspector-close"
-              aria-label="Close details sheet"
-              onClick={() => setInspectorOpen(false)}
-            >
-              <CloseIcon size={15} />
-            </button>
-          </div>
-
-            <div className="inspector-badges-bar">
-              <span className={`modality-pill is-${spec.modality}`}>
-                {effectiveModalityBadge}
-              </span>
-              <span className={`verif-badge ${badgeInfo.cls}`} title={inventoryNote || spec.metadata_note || undefined}>
-                {badgeInfo.label}
-              </span>
-            </div>
-
-            {spec.verification?.issues && spec.verification.issues.length > 0 && (
-              <ul className="verif-issues" role="alert">
-                {spec.verification.issues.map((issue, idx) => (
-                  <li key={`${issue.code}-${idx}`}>{issue.message}</li>
-                ))}
-              </ul>
-            )}
-
-            {selectedNode ? (
-              <div className="inspector-selected-content">
-                <div className="inspector-kind-row">
-                  <span className="inspector-badge">{selectedNode.badge || selectedNode.kind.toUpperCase()}</span>
-                  {selectedNode.is_expandable && !focusedNodeId && (
-                    <button
-                      type="button"
-                      className="btn-inline-toggle"
-                      onClick={() => toggleNode(selectedNode.id, selectedNode.isExpanded)}
-                    >
-                      {selectedNode.isExpanded ? (
-                        <>
-                          Collapse <ChevronUpIcon size={11} />
-                        </>
-                      ) : (
-                        <>
-                          Expand <ChevronDownIcon size={11} />
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                {selectedNode.description && (
-                  <p className="inspector-desc">{selectedNode.description}</p>
-                )}
-
-                <table className="inspector-specs-table">
-                  <tbody>
-                    {(selectedNode.verified_params != null || selectedNode.params != null) && (
-                      <tr>
-                        <th>Parameters</th>
-                        <td>
-                          {selectedNode.verified_params != null
-                            ? selectedNode.param_source === 'partial'
-                              ? `${fmtParams(selectedNode.verified_params)} (partial)`
-                              : `${fmtParams(selectedNode.verified_params)} (verified)`
-                            : selectedNode.params === 0 && selectedNode.kind === 'lm_head' && spec.tied_embeddings
-                              ? '0 (tied to embed_tokens)'
-                              : selectedNode.param_source === 'config_estimate' || selectedNode.estimated_params != null
-                                ? `~${fmtParams(selectedNode.params ?? selectedNode.estimated_params)} (config)`
-                                : fmtParams(selectedNode.params)}
-                        </td>
-                      </tr>
-                    )}
-                    {selectedNode.shape_str && (
-                      <tr>
-                        <th>Dimensions</th>
-                        <td><code>{selectedNode.shape_str}</code></td>
-                      </tr>
-                    )}
-                    {selectedNode.dtype && (
-                      <tr>
-                        <th>Dtype</th>
-                        <td><code>{selectedNode.dtype}</code></td>
-                      </tr>
-                    )}
-                    {selectedNode.is_causal !== undefined && (
-                      <tr>
-                        <th>Masking</th>
-                        <td>{selectedNode.is_causal ? 'Causal (Lower-Triangular)' : 'Bidirectional (No causal mask)'}</td>
-                      </tr>
-                    )}
-                    {selectedNode.evidence && (
-                      <tr>
-                        <th>Evidence</th>
-                        <td className="evidence-cell">
-                          {selectedNode.evidence.split('.').map((part, idx, arr) => (
-                            <Fragment key={idx}>
-                              {part}
-                              {idx < arr.length - 1 ? (
-                                <>
-                                  .<wbr />
-                                </>
-                              ) : null}
-                            </Fragment>
-                          ))}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* Focus Button */}
-                {['attention', 'ffn', 'moe', 'vision_attention', 'vision_ffn', 'projector', 'cross_attention'].includes(selectedNode.kind) &&
-                  focusedNodeId !== selectedNode.id && (
-                    <button
-                      type="button"
-                      className="btn-focus-section"
-                      onClick={() => setFocusedNodeId(selectedNode.id)}
-                    >
-                      <FocusIcon size={13} /> Focus Section in Isolation
-                    </button>
-                  )}
-
-                {/* Associated SafeTensors Table */}
-                {selectedNode.tensors && selectedNode.tensors.length > 0 && (
-                  <div className="inspector-tensors-box">
-                    <h4>Associated SafeTensors ({selectedNode.tensors.length})</h4>
-                    <div className="tensors-table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Tensor</th>
-                            <th>Shape</th>
-                            <th>Dtype</th>
-                            <th>Params</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedNode.tensors.map(t => (
-                            <tr key={t.name}>
-                              <td title={t.name}><code>{t.name}</code></td>
-                              <td>{t.shape ? `[${t.shape.join('×')}]` : '—'}</td>
-                              <td>{t.dtype || '—'}</td>
-                              <td>{t.numel ? fmtParams(t.numel) : '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="inspector-model-overview">
-                <table>
-                  <tbody>
-                    {rows.map(([k, v, sub]) => (
-                      <tr key={k}>
-                        <th>{k}</th>
-                        <td>
-                          {v ?? '—'}
-                          {sub && <span className="inspector-subnote">{sub}</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {(inventoryNote || spec.metadata_note) && (
-                  <p className="note">{inventoryNote || spec.metadata_note}</p>
-                )}
-                <p className="note">
-                  Click any module directly in the diagram to inspect its internal operations and SafeTensors weights.
-                </p>
-                <a
-                  href={`https://huggingface.co/${model}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hf-external-link"
-                >
-                  Open on Hugging Face <ExternalLinkIcon size={12} />
-                </a>
-              </div>
-            )}
-          </aside>
+        <InspectorSidebar
+          model={model}
+          spec={spec}
+          selectedLayer={selectedLayer}
+          selectedNode={selectedNode}
+          focusedNodeId={focusedNodeId}
+          inventoryCoverage={inventoryCoverage}
+          inventoryNote={inventoryNote}
+          inspectorOpen={inspectorOpen}
+          onCloseInspector={() => setInspectorOpen(false)}
+          onToggleNode={nav.toggleNode}
+          onFocusNode={setFocusedNodeId}
+        />
       </div>
 
-      {/* 1-Click Share Toast Notification */}
-      {shareToast && (
-        <div className={`share-toast${shareToast.isError ? ' is-error' : ''}`} role="status">
-          {!shareToast.isError && <CheckIcon size={13} />} {shareToast.message}
+      {urlState.shareToast && (
+        <div className={`share-toast${urlState.shareToast.isError ? ' is-error' : ''}`} role="status">
+          {!urlState.shareToast.isError && <CheckIcon size={13} />} {urlState.shareToast.message}
         </div>
       )}
 
-      {/* Side-by-Side Model Architecture Comparison Modal */}
-      {showCompareModal && (
-        <dialog
-          ref={compareDialogRef}
-          className="compare-modal-backdrop"
-          aria-labelledby="compare-modal-title"
-          onCancel={event => {
-            event.preventDefault()
-            setShowCompareModal(false)
-          }}
-          onClick={event => {
-            if (event.target === event.currentTarget) setShowCompareModal(false)
-          }}
-          onKeyDown={event => {
-            if (event.key !== 'Tab' || event.defaultPrevented) return
-            // Keep focus in the dialog even when the browser would tab into its chrome.
-            const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-              'button, input, select, textarea, a[href], [tabindex]'
-            )).filter(control => control.tabIndex >= 0 && !control.matches(':disabled') && control.getClientRects().length > 0)
-            const first = controls[0]
-            const last = controls[controls.length - 1]
-            const edge = event.shiftKey ? first : last
-            const next = event.shiftKey ? last : first
-            if (event.target === edge && next) {
-              event.preventDefault()
-              next.focus()
-            }
-          }}
-        >
-          <div className="compare-modal">
-            <div className="compare-modal-header">
-              <h3 id="compare-modal-title">Side-by-Side Architecture Comparison</h3>
-              <button
-                type="button"
-                className="btn-close-panel"
-                onClick={() => setShowCompareModal(false)}
-                aria-label="Close Comparison"
-              >
-                <CloseIcon size={14} />
-              </button>
-            </div>
-            <div className="compare-modal-body">
-              <div className="compare-selector-row">
-                <label htmlFor="compare-model-input">Compare with Model:</label>
-                <div className="compare-input-wrap">
-                  <input
-                    id="compare-model-input"
-                    ref={compareInputRef}
-                    type="text"
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={hasVisibleCompareSuggestions}
-                    aria-controls="compare-model-suggestions"
-                    aria-activedescendant={
-                      compareHighlightIdx >= 0
-                        ? `compare-model-suggestion-${compareHighlightIdx}`
-                        : undefined
-                    }
-                    value={compareModel}
-                    onChange={e => {
-                      setCompareModel(e.target.value)
-                      setCompareSpec(null)
-                      setCompareError(null)
-                      setCompareLoading(false)
-                      setCompareSuggestions([])
-                      setCompareSearchError(null)
-                      setCompareHighlightIdx(-1)
-                      setShowCompareSuggestions(true)
-                    }}
-                    onFocus={() => {
-                      if (!placingCompareFocus.current) setShowCompareSuggestions(true)
-                    }}
-                    onBlur={() => setShowCompareSuggestions(false)}
-                    onKeyDown={e => {
-                      if (e.key === 'ArrowDown' && compareSuggestions.length > 0) {
-                        e.preventDefault()
-                        setCompareHighlightIdx(index =>
-                          Math.min(index + 1, compareSuggestions.length - 1)
-                        )
-                      } else if (e.key === 'ArrowUp' && compareSuggestions.length > 0) {
-                        e.preventDefault()
-                        setCompareHighlightIdx(index => Math.max(index - 1, -1))
-                      } else if (e.key === 'Enter') {
-                        e.preventDefault()
-                        const selected = compareSuggestions[compareHighlightIdx]
-                        if (selected) {
-                          selectCompareSuggestion(selected.id)
-                        } else {
-                          const cleaned = cleanCompareModelId(compareModel)
-                          if (cleaned) {
-                            setCompareModel(cleaned)
-                            setShowCompareSuggestions(false)
-                          }
-                        }
-                      } else if (e.key === 'Escape' && hasVisibleCompareSuggestions) {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        setShowCompareSuggestions(false)
-                        setCompareHighlightIdx(-1)
-                      }
-                    }}
-                    placeholder="Search Hugging Face or enter org/model"
-                  />
-                  {hasVisibleCompareSuggestions && (
-                    <ul
-                      id="compare-model-suggestions"
-                      className="compare-suggestions"
-                      role="listbox"
-                      aria-label="Hugging Face model suggestions"
-                    >
-                      {compareSuggestions.map((suggestion, index) => (
-                        <li key={suggestion.id}>
-                          <button
-                            id={`compare-model-suggestion-${index}`}
-                            type="button"
-                            role="option"
-                            tabIndex={-1}
-                            aria-selected={index === compareHighlightIdx}
-                            className={index === compareHighlightIdx ? 'is-highlighted' : ''}
-                            onMouseDown={e => e.preventDefault()}
-                            onClick={() => selectCompareSuggestion(suggestion.id)}
-                          >
-                            <strong>{suggestion.id}</strong>
-                            <small>
-                              {suggestion.author || ''}
-                              {suggestion.pipeline_tag ? ` · ${suggestion.pipeline_tag}` : ''}
-                            </small>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {compareSearchLoading && (
-                    <span className="compare-search-status" role="status">Searching Hugging Face…</span>
-                  )}
-                  {compareSearchError && (
-                    <span className="compare-search-error" role="alert">{compareSearchError}</span>
-                  )}
-                </div>
-              </div>
-
-              {compareLoading ? (
-                <div style={{ textAlign: 'center', padding: '30px' }}>
-                  <div className="spinner" />
-                  <p>Loading {cleanCompareModelId(compareModel) || compareModel} architecture…</p>
-                </div>
-              ) : compareError ? (
-                <p className="compare-error" role="alert">{compareError}</p>
-              ) : compareSpec ? (
-                compareIncompatible ? (
-                  <p className="compare-incompatibility-message" role="alert">
-                    {(spec.modality === 'structural') !== (compareSpec.modality === 'structural')
-                      ? 'Cannot compare a structural SafeTensors graph with a standard Transformer/Vision spec directly.'
-                      : 'You cannot compare an LLM with a Pure Vision model. Compare compatible architectures such as LLM vs LLM, LLM vs VLM, or Vision vs Vision instead.'}
-                  </p>
-                ) : (
-                <>
-                <table className="compare-table">
-                  <thead>
-                    <tr>
-                      <th>Specification Metric</th>
-                      <th className="col-model-a">{model}</th>
-                      <th className="col-model-b">{cleanCompareModelId(compareModel) || compareModel}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="compare-modality-row">
-                      <th>Modality</th>
-                      <td className="col-model-a">{formatModalityLabel(spec.modality)}</td>
-                      <td className="col-model-b">
-                        {formatModalityLabel(compareSpec.modality)}
-                        {spec.modality !== compareSpec.modality && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    {(spec.domainClassification || compareSpec.domainClassification) && (
-                      <tr>
-                        <th>Domain Family</th>
-                        <td className="col-model-a">
-                          {spec.domainClassification?.domainLabel || '—'}
-                        </td>
-                        <td className="col-model-b">
-                          {compareSpec.domainClassification?.domainLabel || '—'}
-                          {spec.domainClassification?.domainFamily !== compareSpec.domainClassification?.domainFamily && (
-                            <span className="compare-diff-badge">Diff</span>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                    {(() => {
-                      const paramValA = spec.verified_params ?? spec.total_params
-                      const paramValB = compareSpec.verified_params ?? compareSpec.total_params
-                      const bothPureVision = spec.modality === 'vision' && compareSpec.modality === 'vision'
-                      const fmtCompareParams = (s: ArchSpec) => {
-                        const v = s.verified_params ?? s.total_params
-                        if (s.verified_params != null) {
-                          return s.param_source === 'partial'
-                            ? `~${fmtParams(s.total_params)} (${fmtParams(s.verified_params)} partial)`
-                            : `${fmtParams(s.verified_params)} (verified)`
-                        }
-                        return `~${fmtParams(v)} (est.)`
-                      }
-                      return (
-                        <>
-                          <tr>
-                            <th>Total Parameters</th>
-                            <td className="col-model-a">{fmtCompareParams(spec)}</td>
-                            <td className="col-model-b">
-                              {fmtCompareParams(compareSpec)}
-                              {paramValA !== paramValB && (
-                                <span className="compare-diff-badge">Diff</span>
-                              )}
-                            </td>
-                          </tr>
-                          {compareHasVisionOrVlm && (
-                            <>
-                              <tr>
-                                <th>Vision Hidden</th>
-                                <td className="col-model-a">{spec.vision ? fmtNum(spec.vision.hidden_size) : '—'}</td>
-                                <td className="col-model-b">
-                                  {compareSpec.vision ? fmtNum(compareSpec.vision.hidden_size) : '—'}
-                                  {spec.vision?.hidden_size !== compareSpec.vision?.hidden_size && (
-                                    <span className="compare-diff-badge">Diff</span>
-                                  )}
-                                </td>
-                              </tr>
-                              <tr>
-                                <th>Patch Size</th>
-                                <td className="col-model-a">
-                                  {formatPatchSize(spec.vision)}
-                                </td>
-                                <td className="col-model-b">
-                                  {formatPatchSize(compareSpec.vision)}
-                                  {formatPatchSize(spec.vision) !== formatPatchSize(compareSpec.vision) && (
-                                    <span className="compare-diff-badge">Diff</span>
-                                  )}
-                                </td>
-                              </tr>
-                              <tr>
-                                <th>Vision Layers</th>
-                                <td className="col-model-a">{spec.vision ? fmtNum(spec.vision.num_layers) : '—'}</td>
-                                <td className="col-model-b">
-                                  {compareSpec.vision ? fmtNum(compareSpec.vision.num_layers) : '—'}
-                                  {spec.vision?.num_layers !== compareSpec.vision?.num_layers && (
-                                    <span className="compare-diff-badge">Diff</span>
-                                  )}
-                                </td>
-                              </tr>
-                              {!bothPureVision && (
-                                <tr>
-                                  <th>Projector / Merge</th>
-                                  <td className="col-model-a">
-                                    {spec.projector && spec.projector.kind !== 'none'
-                                      ? `${spec.projector.kind} (${spec.projector.spatial_merge_size}×${spec.projector.spatial_merge_size})`
-                                      : '—'}
-                                  </td>
-                                  <td className="col-model-b">
-                                    {compareSpec.projector && compareSpec.projector.kind !== 'none'
-                                      ? `${compareSpec.projector.kind} (${compareSpec.projector.spatial_merge_size}×${compareSpec.projector.spatial_merge_size})`
-                                      : '—'}
-                                    {(spec.projector?.kind !== compareSpec.projector?.kind ||
-                                      spec.projector?.spatial_merge_size !== compareSpec.projector?.spatial_merge_size) && (
-                                      <span className="compare-diff-badge">Diff</span>
-                                    )}
-                                  </td>
-                                </tr>
-                              )}
-                            </>
-                          )}
-                          {!bothPureVision && (
-                            <>
-                              <tr>
-                                <th>Layers</th>
-                                <td className="col-model-a">
-                                  {spec.encoder_decoder
-                                    ? `${fmtNum(spec.encoder_decoder.encoder_layers)} enc + ${fmtNum(spec.encoder_decoder.decoder_layers)} dec`
-                                    : fmtNum(spec.num_layers)}
-                                </td>
-                                <td className="col-model-b">
-                                  {compareSpec.encoder_decoder
-                                    ? `${fmtNum(compareSpec.encoder_decoder.encoder_layers)} enc + ${fmtNum(compareSpec.encoder_decoder.decoder_layers)} dec`
-                                    : fmtNum(compareSpec.num_layers)}
-                                  {((spec.encoder_decoder
-                                    ? `${spec.encoder_decoder.encoder_layers}+${spec.encoder_decoder.decoder_layers}`
-                                    : String(spec.num_layers)) !==
-                                    (compareSpec.encoder_decoder
-                                      ? `${compareSpec.encoder_decoder.encoder_layers}+${compareSpec.encoder_decoder.decoder_layers}`
-                                      : String(compareSpec.num_layers))) && (
-                                    <span className="compare-diff-badge">Diff</span>
-                                  )}
-                                </td>
-                              </tr>
-                              <tr>
-                                <th>Hidden Dimension</th>
-                                <td className="col-model-a">{fmtNum(spec.hidden_size)}</td>
-                                <td className="col-model-b">
-                                  {fmtNum(compareSpec.hidden_size)}
-                                  {spec.hidden_size !== compareSpec.hidden_size && (
-                                    <span className="compare-diff-badge">Diff</span>
-                                  )}
-                                </td>
-                              </tr>
-                            </>
-                          )}
-                        </>
-                      )
-                    })()}
-                    <tr>
-                      <th>Attention Kind</th>
-                      <td className="col-model-a">{spec.attention?.kind || '—'}</td>
-                      <td className="col-model-b">
-                        {compareSpec.attention?.kind || '—'}
-                        {spec.attention?.kind !== compareSpec.attention?.kind && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>Attention Heads</th>
-                      <td className="col-model-a">{fmtNum(spec.attention?.num_heads)}</td>
-                      <td className="col-model-b">
-                        {fmtNum(compareSpec.attention?.num_heads)}
-                        {spec.attention?.num_heads !== compareSpec.attention?.num_heads && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>KV Heads / Groups</th>
-                      <td className="col-model-a">{fmtNum(spec.attention?.num_kv_heads)}</td>
-                      <td className="col-model-b">
-                        {fmtNum(compareSpec.attention?.num_kv_heads)}
-                        {spec.attention?.num_kv_heads !== compareSpec.attention?.num_kv_heads && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>Intermediate Dimension</th>
-                      <td className="col-model-a">{fmtNum(spec.intermediate_size)}</td>
-                      <td className="col-model-b">
-                        {fmtNum(compareSpec.intermediate_size)}
-                        {spec.intermediate_size !== compareSpec.intermediate_size && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>Normalization</th>
-                      <td className="col-model-a">{spec.norm_type || '—'}</td>
-                      <td className="col-model-b">
-                        {compareSpec.norm_type || '—'}
-                        {spec.norm_type !== compareSpec.norm_type && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th>Positional Embedding</th>
-                      <td className="col-model-a">{spec.positional || '—'}</td>
-                      <td className="col-model-b">
-                        {compareSpec.positional || '—'}
-                        {spec.positional !== compareSpec.positional && (
-                          <span className="compare-diff-badge">Diff</span>
-                        )}
-                      </td>
-                    </tr>
-                    {!((spec.modality === 'vision' || spec.modality === 'encoder_only') &&
-                      (compareSpec.modality === 'vision' || compareSpec.modality === 'encoder_only')) && (
-                      <>
-                        <tr>
-                          <th>KV Cache / Token</th>
-                          <td className="col-model-a">{formatBytes(spec.kv_cache_per_token_bytes)}</td>
-                          <td className="col-model-b">
-                            {formatBytes(compareSpec.kv_cache_per_token_bytes)}
-                            {spec.kv_cache_per_token_bytes !== compareSpec.kv_cache_per_token_bytes && (
-                              <span className="compare-diff-badge">Diff</span>
-                            )}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th>Context Window</th>
-                          <td className="col-model-a">
-                            {spec.context_length ? `${fmtNum(spec.context_length)} tokens` : '—'}
-                          </td>
-                          <td className="col-model-b">
-                            {compareSpec.context_length ? `${fmtNum(compareSpec.context_length)} tokens` : '—'}
-                            {spec.context_length !== compareSpec.context_length && (
-                              <span className="compare-diff-badge">Diff</span>
-                            )}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th>Vocab Size</th>
-                          <td className="col-model-a">{fmtNum(spec.vocab_size)}</td>
-                          <td className="col-model-b">
-                            {fmtNum(compareSpec.vocab_size)}
-                            {spec.vocab_size !== compareSpec.vocab_size && (
-                              <span className="compare-diff-badge">Diff</span>
-                            )}
-                          </td>
-                        </tr>
-                      </>
-                    )}
-                  </tbody>
-                </table>
-                <CompareInsightsPanel
-                  modelAId={model}
-                  modelBId={cleanCompareModelId(compareModel) || compareModel}
-                  specA={spec}
-                  specB={compareSpec}
-                  tensorsA={tensors}
-                  tensorsB={compareTensors}
-                  adapterOverlay={spec.adapterOverlay}
-                />
-                </>
-                )
-              ) : (
-                <p className="compare-help-text">
-                  Search Hugging Face, choose a suggestion, or enter a valid org/model ID or model URL.
-                </p>
-              )}
-            </div>
-          </div>
-        </dialog>
-      )}
+      <CompareModal model={model} spec={spec} tensors={tensors} compare={compare} />
 
       <TokenizerDecodeModal
         open={showTokenizerModal}
