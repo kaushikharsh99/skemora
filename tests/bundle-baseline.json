@@ -1,10 +1,10 @@
 {
-  "totalRaw": 3141735,
-  "totalGzip": 907342,
+  "totalRaw": 3257113,
+  "totalGzip": 932482,
   "entries": {
     "FilmStage.js": {
       "raw": 19663,
-      "gzip": 8082,
+      "gzip": 8085,
       "ext": "js"
     },
     "InferenceWalkthrough.css": {
@@ -14,18 +14,18 @@
     },
     "InferenceWalkthrough.js": {
       "raw": 60103,
-      "gzip": 17543,
-      "ext": "js"
-    },
-    "Scene3DCanvas.js": {
-      "raw": 157887,
-      "gzip": 54801,
+      "gzip": 17545,
       "ext": "js"
     },
     "Scene3DCanvas.css": {
-      "raw": 14061,
-      "gzip": 2974,
+      "raw": 16621,
+      "gzip": 3351,
       "ext": "css"
+    },
+    "Scene3DCanvas.js": {
+      "raw": 175999,
+      "gzip": 60922,
+      "ext": "js"
     },
     "chattts.js": {
       "raw": 1970,
@@ -38,8 +38,8 @@
       "ext": "js"
     },
     "engine-core.js": {
-      "raw": 337310,
-      "gzip": 98624,
+      "raw": 337317,
+      "gzip": 98622,
       "ext": "js"
     },
     "flux-1-dev.js": {
@@ -53,13 +53,13 @@
       "ext": "js"
     },
     "index.js": {
-      "raw": 237852,
-      "gzip": 73217,
+      "raw": 259583,
+      "gzip": 79937,
       "ext": "js"
     },
     "index.css": {
-      "raw": 185089,
-      "gzip": 30385,
+      "raw": 192473,
+      "gzip": 31584,
       "ext": "css"
     },
     "modular-blocks.js": {
@@ -68,8 +68,8 @@
       "ext": "js"
     },
     "modular-core.js": {
-      "raw": 281456,
-      "gzip": 93093,
+      "raw": 291360,
+      "gzip": 96865,
       "ext": "js"
     },
     "qwen2-5-1-5b.js": {
@@ -98,93 +98,93 @@
       "ext": "js"
     },
     "subfamilies.js": {
-      "raw": 16608,
-      "gzip": 6014,
+      "raw": 42850,
+      "gzip": 12056,
       "ext": "js"
     },
-    "subfamilies-AysKOFlq.js": {
-      "raw": 36392,
-      "gzip": 11546,
+    "subfamilies-51YXqtCz.js": {
+      "raw": 37312,
+      "gzip": 11969,
       "ext": "js"
     },
-    "subfamilies-BI3zhpXC.js": {
-      "raw": 34752,
-      "gzip": 11632,
+    "subfamilies-8gvAM4iX.js": {
+      "raw": 38890,
+      "gzip": 11743,
       "ext": "js"
     },
-    "subfamilies-BIGzzZKw.js": {
-      "raw": 21888,
-      "gzip": 7323,
+    "subfamilies-BJMtt6rW.js": {
+      "raw": 18237,
+      "gzip": 6118,
       "ext": "js"
     },
-    "subfamilies-Bb29IS-K.js": {
-      "raw": 27461,
-      "gzip": 9207,
+    "subfamilies-BJWb-dvD.js": {
+      "raw": 24491,
+      "gzip": 8023,
       "ext": "js"
     },
-    "subfamilies-BmQiV6ws.js": {
-      "raw": 34519,
-      "gzip": 10032,
+    "subfamilies-BdtpXkLN.js": {
+      "raw": 40257,
+      "gzip": 12592,
       "ext": "js"
     },
-    "subfamilies-C4Sqr_RU.js": {
-      "raw": 68849,
-      "gzip": 20061,
+    "subfamilies-Bq0Zd6DO.js": {
+      "raw": 44303,
+      "gzip": 14084,
       "ext": "js"
     },
-    "subfamilies-CRWOP5ul.js": {
-      "raw": 83346,
-      "gzip": 21938,
+    "subfamilies-C9znKCxV.js": {
+      "raw": 21424,
+      "gzip": 7008,
       "ext": "js"
     },
-    "subfamilies-CWcD82fH.js": {
-      "raw": 20134,
-      "gzip": 6851,
+    "subfamilies-CoQ1u5cY.js": {
+      "raw": 17810,
+      "gzip": 6143,
       "ext": "js"
     },
-    "subfamilies-CkMM-0xP.js": {
-      "raw": 17042,
-      "gzip": 5984,
+    "subfamilies-D4sdpjWz.js": {
+      "raw": 23256,
+      "gzip": 7761,
       "ext": "js"
     },
-    "subfamilies-DIoDSm1_.js": {
-      "raw": 93466,
-      "gzip": 25969,
+    "subfamilies-DDG-A4cS.js": {
+      "raw": 89061,
+      "gzip": 22375,
       "ext": "js"
     },
-    "subfamilies-DieRKBZe.js": {
-      "raw": 21936,
-      "gzip": 7624,
+    "subfamilies-DL0z0pqV.js": {
+      "raw": 57753,
+      "gzip": 15625,
       "ext": "js"
     },
-    "subfamilies-DnmGWdQv.js": {
-      "raw": 53604,
-      "gzip": 15322,
+    "subfamilies-DdMsIdSq.js": {
+      "raw": 100864,
+      "gzip": 26741,
       "ext": "js"
     },
-    "subfamilies-DtNJq0Ba.js": {
-      "raw": 24359,
-      "gzip": 8160,
+    "subfamilies-DjiNlp75.js": {
+      "raw": 23332,
+      "gzip": 7510,
       "ext": "js"
     },
-    "subfamilies-H-SNaf9b.js": {
-      "raw": 41187,
-      "gzip": 13721,
+    "subfamilies-JIPK-VjO.js": {
+      "raw": 25997,
+      "gzip": 8332,
       "ext": "js"
     },
-    "subfamilies-MVUvydQT.js": {
-      "raw": 39595,
-      "gzip": 11719,
+    "subfamilies-Jy_WxMeq.js": {
+      "raw": 29633,
+      "gzip": 9530,
       "ext": "js"
     },
-    "subfamilies-k9VkBmi2.js": {
-      "raw": 22523,
-      "gzip": 7740,
+    "subfamilies-M3McJmkH.js": {
+      "raw": 37478,
+      "gzip": 10441,
       "ext": "js"
     },
-    "subfamilies-yecZV0dS.js": {
-      "raw": 37355,
-      "gzip": 12217,
+    "subfamilies-c9br1QUY.js": {
+      "raw": 74227,
+      "gzip": 20750,
       "ext": "js"
     },
     "vendor-motion.js": {
@@ -198,8 +198,8 @@
       "ext": "js"
     },
     "vendor-three.js": {
-      "raw": 628747,
-      "gzip": 158821,
+      "raw": 632268,
+      "gzip": 160028,
       "ext": "js"
     }
   }
