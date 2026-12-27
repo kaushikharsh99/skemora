@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Generic Message Passing Neural Network (MPNN)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.graph_property",
       "head.node_classification"
@@ -41,7 +41,8 @@ export const SUBFAMILIES = [
           "node_encoder",
           "edge_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mpnn_pass",
@@ -67,7 +68,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "mpnn_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "mpnn_upd",
@@ -91,7 +93,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "mpnn_pass"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mpnn_read",
@@ -115,7 +118,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mpnn_upd"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -124,7 +128,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Spectral & Normalized Graph Convolution (GCN / ChebNet)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification",
       "head.link_prediction"
@@ -161,7 +165,8 @@ export const SUBFAMILIES = [
           "lin",
           "weight"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gcn_conv",
@@ -187,7 +192,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "gcn_adj"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gcn_skip",
@@ -211,7 +217,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "gcn_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gcn_head",
@@ -234,7 +241,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gcn_skip"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -243,7 +251,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Edge-Masked Graph Attention Network (GAT / GATv2)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification",
       "head.graph_property"
@@ -280,7 +288,8 @@ export const SUBFAMILIES = [
           "lin_dst",
           "lin_edge"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gat_attn",
@@ -306,7 +315,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "gat_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gat_norm",
@@ -330,7 +340,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "gat_attn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gat_head",
@@ -353,7 +364,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gat_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -362,7 +374,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Inductive Neighborhood Sampler & Aggregator (GraphSAGE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification",
       "head.embedding_pooling"
@@ -396,7 +408,8 @@ export const SUBFAMILIES = [
           "sample",
           "lin_l"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sage_agg",
@@ -422,7 +435,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "sage_samp"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "sage_proj",
@@ -445,7 +459,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "sage_agg"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sage_head",
@@ -468,7 +483,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sage_proj"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -477,7 +493,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "WL-Expressive Sum-MLP GNN (GIN / GINE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.graph_property",
       "head.node_classification"
@@ -514,7 +530,8 @@ export const SUBFAMILIES = [
           "atom_encoder",
           "bond_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gin_mlp",
@@ -539,7 +556,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "gin_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gin_virt",
@@ -563,7 +581,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "gin_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gin_jk",
@@ -587,7 +606,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gin_virt"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -596,7 +616,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Structural Graph Transformer (Graphormer / GraphGPS / TokenGT)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "science.graph_transformer"
     ],
@@ -654,7 +674,8 @@ export const SUBFAMILIES = [
           "rwse",
           "node_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gnn_mp",
@@ -679,7 +700,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "gnn_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gnn_attn",
@@ -705,7 +727,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "gnn_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gnn_out",
@@ -729,7 +752,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "gnn_mp",
           "gnn_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -738,7 +762,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Heterogeneous Meta-Path & Relational GNN (HGT / HAN / R-GCN)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification",
       "head.link_prediction"
@@ -784,7 +808,8 @@ export const SUBFAMILIES = [
           "lin_dict",
           "node_lin"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "het_mp",
@@ -811,7 +836,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "het_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "het_norm",
@@ -835,7 +861,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "het_mp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "het_head",
@@ -858,7 +885,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "het_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -867,7 +895,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Continuous-Time Dynamic Graph Memory (TGN / TGAT / DyRep)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.next_event_prediction"
     ],
@@ -913,7 +941,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "time_encoder"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tdg_mem",
@@ -937,7 +966,8 @@ export const SUBFAMILIES = [
         "column": "left",
         "edgesFrom": [
           "tdg_time"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tdg_attn",
@@ -963,7 +993,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "tdg_mem"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "tdg_head",
@@ -986,7 +1017,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tdg_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -995,7 +1027,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "SE(3)/E(3)-Equivariant Geometric GNN (EGNN / TFN / MACE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.molecular_coordinates",
       "head.graph_property"
@@ -1040,7 +1072,8 @@ export const SUBFAMILIES = [
           "embedding",
           "rbf"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "eg_mp",
@@ -1066,7 +1099,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "eg_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "eg_sci",
@@ -1090,7 +1124,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "eg_mp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "eg_head",
@@ -1113,7 +1148,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "eg_sci"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1122,7 +1158,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Relational Knowledge Graph Scoring (TransE / RotatE / ComplEx)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.metric_learning"
     ],
@@ -1167,7 +1203,8 @@ export const SUBFAMILIES = [
           "entity_embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "kg_rel",
@@ -1187,7 +1224,8 @@ export const SUBFAMILIES = [
           "relation_embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "kg_comb",
@@ -1211,7 +1249,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "kg_ent",
           "kg_rel"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "kg_score",
@@ -1233,7 +1272,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "kg_comb"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1242,7 +1282,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Variational & Link-Reconstruction Graph AE (GAE / VGAE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vae"
     ],
@@ -1286,7 +1326,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "conv1"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gae_enc",
@@ -1310,7 +1351,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "gae_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gae_lat",
@@ -1332,7 +1374,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gae_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gae_dec",
@@ -1354,7 +1397,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gae_lat"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1363,7 +1407,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Discrete Graph Diffusion & AR Generation (DiGress / GraphRNN)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.discrete_diffusion",
       "generative.autoregressive"
@@ -1409,7 +1453,8 @@ export const SUBFAMILIES = [
           "mlp_in_y"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ggen_time",
@@ -1429,7 +1474,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ggen_gt",
@@ -1454,7 +1500,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ggen_in",
           "ggen_time"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "ggen_out",
@@ -1477,7 +1524,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ggen_gt"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1486,7 +1534,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "Differentiable Hierarchical Graph Coarsening (DiffPool / TopKPool)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.graph_property"
     ],
@@ -1528,7 +1576,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "gnn_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "pool_coarsen",
@@ -1551,7 +1600,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "pool_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pool_next",
@@ -1574,7 +1624,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "pool_coarsen"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "pool_head",
@@ -1597,7 +1648,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pool_next"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1606,7 +1658,7 @@ export const SUBFAMILIES = [
     "domainFamily": "graph",
     "title": "High-Order Hypergraph Incidence Network (HGNN / HyperGCN)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification"
     ],
@@ -1647,7 +1699,8 @@ export const SUBFAMILIES = [
           "H",
           "W"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "hg_v2e",
@@ -1670,7 +1723,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "hg_inc"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "hg_e2v",
@@ -1693,7 +1747,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "hg_v2e"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "hg_head",
@@ -1715,10 +1770,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "hg_e2v"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

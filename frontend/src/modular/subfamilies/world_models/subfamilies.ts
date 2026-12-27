@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Joint-Embedding Predictive World Model (I-JEPA / V-JEPA / V-JEPA 2)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model"
     ],
@@ -63,7 +63,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_tgt_ema",
@@ -84,7 +85,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_pred",
@@ -109,7 +111,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "wm_ctx",
           "wm_tgt_ema"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_head",
@@ -131,7 +134,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "wm_pred"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -140,7 +144,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Recurrent State-Space Imagination Model (DreamerV3 / PlaNet / TD-MPC2)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model",
       "generative.vae"
@@ -200,7 +204,8 @@ export const SUBFAMILIES = [
           "encoder",
           "rssm.obs_mlp"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ld_rssm",
@@ -225,7 +230,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 15,
         "edgesFrom": [
           "ld_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ld_rew",
@@ -249,7 +255,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "ld_rssm"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ld_ac",
@@ -272,7 +279,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ld_rew"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -281,7 +289,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Discrete Latent Action Interactive World Model (Genie 1–4)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model",
       "generative.discrete_diffusion",
@@ -325,7 +333,8 @@ export const SUBFAMILIES = [
           "tokenizer.quantize"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "genie_lam",
@@ -349,7 +358,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "genie_vq"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "genie_dyn",
@@ -372,7 +382,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "genie_lam"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "genie_dec",
@@ -394,7 +405,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "genie_dyn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -403,7 +415,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Action-Conditioned Frame Diffusion Simulator (DIAMOND / GameNGen)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.latent_world_model"
@@ -446,7 +458,8 @@ export const SUBFAMILIES = [
           "unet.conv_in"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dmnd_time",
@@ -467,7 +480,8 @@ export const SUBFAMILIES = [
           "action_embed"
         ],
         "previewKind": "causal",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dmnd_unet",
@@ -492,7 +506,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dmnd_in",
           "dmnd_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dmnd_out",
@@ -514,7 +529,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dmnd_unet"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -526,7 +542,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Interleaved Observation-Action World Token Model (IRIS / TWM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.vq_latent"
@@ -577,7 +593,8 @@ export const SUBFAMILIES = [
           "tokenizer.encoder",
           "tokenizer.quantizer"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "etm_pack",
@@ -599,7 +616,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "etm_vq"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "etm_tr",
@@ -623,7 +641,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 10,
         "edgesFrom": [
           "etm_pack"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "etm_ac",
@@ -645,7 +664,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "etm_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -654,7 +674,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Value-Equivalent Latent Dynamics & MCTS Planner (MuZero / EfficientZero)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model"
     ],
@@ -705,7 +725,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "representation_network"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "muz_dyn",
@@ -729,7 +750,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "muz_rep"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "muz_mcts",
@@ -752,7 +774,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "muz_dyn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "muz_out",
@@ -775,7 +798,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "muz_mcts"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -784,7 +808,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Real-Time Neural Game/Physics Frame Emulator (GameNGen / Neural Engine)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -827,7 +851,8 @@ export const SUBFAMILIES = [
           "input_buffer"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sim_enc",
@@ -850,7 +875,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "sim_buf"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sim_unet",
@@ -875,7 +901,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "sim_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sim_vae",
@@ -897,10 +924,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sim_unet"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

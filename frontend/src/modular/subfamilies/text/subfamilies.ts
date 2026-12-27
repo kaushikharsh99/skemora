@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Causal Dense LLM Decoder",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -101,7 +101,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Causal Parallel-Block LLM",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -124,7 +124,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sparse Mixture-of-Experts LLM",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -203,7 +203,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Multi-Head Latent Attention (MLA) MoE LLM",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -235,7 +235,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Bidirectional Encoder (Post-LN / Classic)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "trainingObjectives": [
       "objective.masked_token_prediction"
@@ -267,7 +267,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Bidirectional RoPE Encoder",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "trainingObjectives": [
       "objective.masked_token_prediction"
@@ -299,7 +299,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sequence-to-Sequence Encoder-Decoder",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -338,7 +338,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sparse Indexer & Hyper-Connection LLM",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -360,7 +360,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Hybrid Linear Attention + Causal GQA",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -392,7 +392,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Selective State-Space Sequence Model (Mamba / Mamba-2 / Hyena)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -447,7 +447,8 @@ export const SUBFAMILIES = [
           "embeddings",
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ssm_scan",
@@ -476,7 +477,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "ssm_embed"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ssm_head",
@@ -498,7 +500,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ssm_scan"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -507,7 +510,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Scheduled Hybrid SSM + Attention + MoE (Jamba / Nemotron-H / Falcon-H1)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -569,7 +572,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "hyb_mamba",
@@ -597,7 +601,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "hyb_embed"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "hyb_attn",
@@ -625,7 +630,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "hyb_embed"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "hyb_head",
@@ -650,7 +656,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "hyb_mamba",
           "hyb_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -659,7 +666,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Linear RNN & Matrix Memory LM (RWKV-7 / xLSTM / RecurrentGemma)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -711,7 +718,8 @@ export const SUBFAMILIES = [
           "embeddings",
           "time_mix"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rnn_cell",
@@ -737,7 +745,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "rnn_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rnn_ffn",
@@ -762,7 +771,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "rnn_cell"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rnn_head",
@@ -784,7 +794,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "rnn_ffn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -793,7 +804,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Short-Convolution + GQA Hybrid LM (LFM2 / LFM2-MoE / LFM3)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -840,7 +851,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "lfm_conv",
@@ -865,7 +877,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "lfm_emb"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "lfm_attn",
@@ -890,7 +903,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "lfm_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "lfm_head",
@@ -911,7 +925,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "lfm_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -920,7 +935,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sub-Quadratic Long-Context Encoder (Longformer / BigBird / Nystrom)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_token_prediction"
     ],
@@ -978,7 +993,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "eff_attn",
@@ -1004,7 +1020,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "eff_emb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "eff_head",
@@ -1026,7 +1043,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "eff_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1035,7 +1053,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Specialized Conv/Bottleneck/Char BERT Encoders (ConvBERT / MobileBERT / CANINE)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_token_prediction"
     ],
@@ -1091,7 +1109,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cmix_conv",
@@ -1116,7 +1135,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "cmix_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cmix_attn",
@@ -1141,7 +1161,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "cmix_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "cmix_head",
@@ -1165,7 +1186,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "cmix_conv",
           "cmix_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1174,7 +1196,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sparse MoE Encoder-Decoder (Switch Transformers / NLLB-MoE)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1225,7 +1247,8 @@ export const SUBFAMILIES = [
           "shared",
           "encoder\\.embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "edmoe_enc",
@@ -1250,7 +1273,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "edmoe_in"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "edmoe_dec",
@@ -1275,7 +1299,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "edmoe_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "edmoe_head",
@@ -1296,7 +1321,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "edmoe_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1305,7 +1331,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "LLM-Adapted Encoder-Decoder (T5Gemma / T5Gemma-2)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1350,7 +1376,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "t5g_enc",
@@ -1374,7 +1401,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "t5g_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "t5g_dec",
@@ -1399,7 +1427,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "t5g_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "t5g_head",
@@ -1420,7 +1449,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "t5g_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1429,7 +1459,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Masked Discrete Diffusion Language Model (Diffusion-Gemma / LLaDA / Dream / MDLM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.discrete_diffusion"
     ],
@@ -1485,7 +1515,8 @@ export const SUBFAMILIES = [
           "embed_tokens",
           "time_embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dlm_time",
@@ -1506,7 +1537,8 @@ export const SUBFAMILIES = [
         "previewKind": "embed",
         "edgesFrom": [
           "dlm_mask"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dlm_bidir",
@@ -1533,7 +1565,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "dlm_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dlm_unmask",
@@ -1595,7 +1628,8 @@ export const SUBFAMILIES = [
               "Denoise Step"
             ]
           }
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1604,7 +1638,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "1.58-Bit Ternary Weight {-1, 0, +1} LLM (BitNet b1.58)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1652,7 +1686,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "bit_lin",
@@ -1722,7 +1757,8 @@ export const SUBFAMILIES = [
               "ReLU^2 MLP"
             ]
           }
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "bit_mlp",
@@ -1747,7 +1783,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "bit_lin"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "bit_head",
@@ -1769,7 +1806,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "bit_mlp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1778,7 +1816,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Differential Noise-Canceling Transformer (DiffLlama / DiffTransformer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1825,7 +1863,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dlma_diff",
@@ -1894,7 +1933,8 @@ export const SUBFAMILIES = [
               "SwiGLU"
             ]
           }
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dlma_mlp",
@@ -1919,7 +1959,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "dlma_diff"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dlma_head",
@@ -1940,7 +1981,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "dlma_mlp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1949,7 +1991,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Dual Mixture-of-Attention + Mixture-of-Experts (JetMoE)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1993,7 +2035,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "jet_moa",
@@ -2018,7 +2061,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "jet_in"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "jet_moe",
@@ -2043,7 +2087,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "jet_moa"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "jet_head",
@@ -2064,7 +2109,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "jet_moe"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2073,7 +2119,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Test-Time Recurrent Looped-Depth Transformer (Dory / Inkling-Loop / Huginn)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2128,7 +2174,8 @@ export const SUBFAMILIES = [
           "embed_tokens",
           "input_layers"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "loop_pre",
@@ -2153,7 +2200,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "loop_embed"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "loop_core",
@@ -2179,7 +2227,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "loop_pre"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "loop_coda",
@@ -2201,7 +2250,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "loop_core"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2210,7 +2260,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Nested Slow/Fast Cycle Hierarchical Reasoning Net (HRM-Text)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2255,7 +2305,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "hrm_fast",
@@ -2281,7 +2332,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "hrm_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "hrm_slow",
@@ -2307,7 +2359,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "hrm_fast"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "hrm_out",
@@ -2330,7 +2383,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "hrm_slow"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2339,7 +2393,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Sliding-Window MoE Token Classifier (OpenAI Privacy Filter)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.token_classification"
     ],
@@ -2379,7 +2433,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "emc_attn",
@@ -2402,7 +2457,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "emc_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "emc_moe",
@@ -2427,7 +2483,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "emc_attn"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "emc_head",
@@ -2449,7 +2506,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "emc_moe"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2458,7 +2516,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Attention-Free FFT & Spatial Gating Mixer (FNet / gMLP)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "text.mlp_token_mixer",
       "text.fourier_token_mixer"
@@ -2504,7 +2562,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "fmix_blk",
@@ -2531,7 +2590,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "fmix_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "fmix_ffn",
@@ -2556,7 +2616,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "fmix_blk"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "fmix_head",
@@ -2578,7 +2639,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "fmix_ffn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2587,7 +2649,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Two-Stream Segment-Recurrent Permutation LM (XLNet)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2628,7 +2690,8 @@ export const SUBFAMILIES = [
           "word_embedding",
           "mems"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "xln_rel",
@@ -2654,7 +2717,8 @@ export const SUBFAMILIES = [
         "previewKind": "prefix_bidirectional",
         "edgesFrom": [
           "xln_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "xln_head",
@@ -2675,7 +2739,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "xln_rel"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2684,7 +2749,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Dual-Encoder MIPS Retrieval + Cross-Attn Generator (RAG / DPR / RETRO)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment",
       "objective.causal_next_token"
@@ -2737,7 +2802,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "question_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rag_ret",
@@ -2758,7 +2824,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "rag_q"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rag_gen",
@@ -2782,7 +2849,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "rag_ret"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rag_marg",
@@ -2803,7 +2871,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "rag_gen"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2812,7 +2881,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "2D Table Row/Column-Rank BERT Encoder (TaPas)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_token_prediction"
     ],
@@ -2866,7 +2935,8 @@ export const SUBFAMILIES = [
           "column_embeddings",
           "rank_embeddings"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tap_bert",
@@ -2890,7 +2960,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tap_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tap_head",
@@ -2913,7 +2984,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "tap_bert"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2922,7 +2994,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Tokenizer-Free Dynamic Byte-Patch Transformer (BLT / ByT5 / MEGABYTE)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2972,7 +3044,8 @@ export const SUBFAMILIES = [
           "entropy",
           "byte_embed"
         ],
-        "previewKind": "sliding_window"
+        "previewKind": "sliding_window",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "blt_lenc",
@@ -2995,7 +3068,8 @@ export const SUBFAMILIES = [
         "previewKind": "windowed_vision",
         "edgesFrom": [
           "blt_patch"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "blt_glob",
@@ -3019,7 +3093,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "blt_lenc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "blt_ldec",
@@ -3043,7 +3118,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "blt_glob"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       }
     ]
   },
@@ -3052,7 +3128,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Non-Causal Bidirectional Prefix + Causal Generation LM (UL2 / ChatGLM-6B)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3100,7 +3176,8 @@ export const SUBFAMILIES = [
           "word_embeddings",
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "plm_dec",
@@ -3125,7 +3202,8 @@ export const SUBFAMILIES = [
         "previewKind": "prefix_bidirectional",
         "edgesFrom": [
           "plm_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "plm_head",
@@ -3147,7 +3225,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "plm_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3156,7 +3235,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Test-Time Training Inner-Learner Sequence Layer (TTT-Linear / TTT-MLP)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3206,7 +3285,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ttt_step",
@@ -3274,7 +3354,8 @@ export const SUBFAMILIES = [
               "SwiGLU"
             ]
           }
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ttt_mlp",
@@ -3299,7 +3380,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "ttt_step"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ttt_head",
@@ -3320,7 +3402,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ttt_mlp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3329,7 +3412,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Classical Elman Recurrent Neural Network (RNN)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3369,7 +3452,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vrnn_cell",
@@ -3394,7 +3478,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "vrnn_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vrnn_pool",
@@ -3416,7 +3501,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "vrnn_cell"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vrnn_head",
@@ -3439,7 +3525,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "vrnn_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3448,7 +3535,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Long Short-Term Memory Gated Network (LSTM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3488,7 +3575,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "lstm_cell",
@@ -3513,7 +3601,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "lstm_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "lstm_pool",
@@ -3535,7 +3624,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "lstm_cell"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "lstm_head",
@@ -3557,7 +3647,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "lstm_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3566,7 +3657,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Gated Recurrent Unit Stack (GRU)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3605,7 +3696,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gru_cell",
@@ -3630,7 +3722,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "gru_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gru_pool",
@@ -3652,7 +3745,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "gru_cell"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gru_head",
@@ -3674,7 +3768,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "gru_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3683,7 +3778,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Bidirectional Sequence Encoder (BiLSTM / BiGRU + CRF)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.token_classification",
       "head.sequence_classification"
@@ -3727,7 +3822,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "birnn_fwd",
@@ -3752,7 +3848,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "birnn_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "birnn_bwd",
@@ -3776,7 +3873,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "birnn_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "birnn_cat",
@@ -3802,7 +3900,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "birnn_fwd",
           "birnn_bwd"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3811,7 +3910,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Dilated Causal Sequence ConvNet (ByteNet / WaveNet Seq / Gated ConvS2S)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3854,7 +3953,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cseq_dil",
@@ -3879,7 +3979,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "cseq_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cseq_glu",
@@ -3901,7 +4002,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "cseq_dil"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "cseq_head",
@@ -3922,7 +4024,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "cseq_glu"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3931,7 +4034,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Differentiable External Memory Controller (NTM / DNC / Memory Net)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "ntm",
       "dnc",
@@ -3972,7 +4075,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mem_ctrl",
@@ -3993,7 +4097,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "mem_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mem_bank",
@@ -4019,7 +4124,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "mem_ctrl"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mem_out",
@@ -4040,7 +4146,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mem_bank"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -4049,7 +4156,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Implicit Long-Conv + Attention Hybrid (Hyena-Transformer / H3 / Monarch Mixer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -4095,7 +4202,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed_tokens"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "hca_fft",
@@ -4123,7 +4231,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "hca_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "hca_attn",
@@ -4149,7 +4258,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "hca_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "hca_head",
@@ -4172,7 +4282,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "hca_fft",
           "hca_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -4181,7 +4292,7 @@ export const SUBFAMILIES = [
     "domainFamily": "text",
     "title": "Continuous-Time ODE/Liquid Time-Constant Sequence Net (ODE-RNN / LTC)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "ode_rnn",
       "ltc_seq",
@@ -4221,7 +4332,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ct_ode",
@@ -4247,7 +4359,8 @@ export const SUBFAMILIES = [
         "previewKind": "sliding_window",
         "edgesFrom": [
           "ct_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ct_interp",
@@ -4269,7 +4382,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "ct_ode"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ct_head",
@@ -4291,10 +4405,9 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ct_interp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

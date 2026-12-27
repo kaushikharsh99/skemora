@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Symmetric Dual-Tower ANN Retrieval (YouTube DNN / Two-Tower)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment"
     ],
@@ -56,7 +56,8 @@ export const SUBFAMILIES = [
           "query_model"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rec_item",
@@ -77,7 +78,8 @@ export const SUBFAMILIES = [
           "candidate_model"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rec_ann",
@@ -101,7 +103,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "rec_user",
           "rec_item"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rec_score",
@@ -123,7 +126,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "rec_ann"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -132,7 +136,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Explicit Bounded-Degree Feature Cross Ranker (DCN / DCN-V2)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.cross_encoder_score"
     ],
@@ -175,7 +179,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dcn_cross",
@@ -200,7 +205,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "dcn_emb"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dcn_deep",
@@ -225,7 +231,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "dcn_emb"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dcn_head",
@@ -248,7 +255,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dcn_cross",
           "dcn_deep"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -257,7 +265,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Sequential Interaction Transformer (SASRec / BERT4Rec / S3-Rec)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -305,7 +313,8 @@ export const SUBFAMILIES = [
           "item_emb",
           "pos_emb"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sas_attn",
@@ -330,7 +339,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "sas_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sas_norm",
@@ -353,7 +363,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "sas_attn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sas_head",
@@ -375,7 +386,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "sas_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -384,7 +396,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Target-Attentive Cross-Encoder Ranker (DIN / DIEN / Fine Ranker)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.cross_encoder_score"
     ],
@@ -428,7 +440,8 @@ export const SUBFAMILIES = [
           "gru"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "din_cand",
@@ -448,7 +461,8 @@ export const SUBFAMILIES = [
           "target_emb"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "din_act",
@@ -473,7 +487,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "din_hist",
           "din_cand"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "din_head",
@@ -496,7 +511,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "din_act"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -505,7 +521,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Multi-Gate Mixture-of-Experts Multi-Task Ranker (MMoE / PLE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.cross_encoder_score"
     ],
@@ -549,7 +565,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mmoe_cgc",
@@ -575,7 +592,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "mmoe_in"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "mmoe_norm",
@@ -598,7 +616,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "mmoe_cgc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mmoe_towers",
@@ -620,7 +639,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mmoe_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -629,7 +649,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Neural Matrix Factorization & MLP Fusion (NCF / NeuMF)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.cross_encoder_score"
     ],
@@ -671,7 +691,8 @@ export const SUBFAMILIES = [
           "gmf_item_emb"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ncf_mlp",
@@ -694,7 +715,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 3
+        "defaultRepeatCount": 3,
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ncf_neu",
@@ -718,7 +740,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ncf_gmf",
           "ncf_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ncf_head",
@@ -740,7 +763,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ncf_neu"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -749,7 +773,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Session-Based Click Stream GRU Ranker (GRU4Rec)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.link_prediction"
     ],
@@ -787,7 +811,8 @@ export const SUBFAMILIES = [
           "lookuptable",
           "emb"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gru_rnn",
@@ -811,7 +836,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "gru_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gru_proj",
@@ -834,7 +860,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "gru_rnn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gru_head",
@@ -856,7 +883,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "gru_proj"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -865,7 +893,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "Light Bipartite Collaborative Filtering GNN (LightGCN / PinSage / NGCF)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.link_prediction"
     ],
@@ -908,7 +936,8 @@ export const SUBFAMILIES = [
           "user_embedding",
           "item_embedding"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "lgcn_prop",
@@ -932,7 +961,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "lgcn_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "lgcn_agg",
@@ -955,7 +985,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "lgcn_prop"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "lgcn_head",
@@ -977,7 +1008,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "lgcn_agg"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -986,7 +1018,7 @@ export const SUBFAMILIES = [
     "domainFamily": "recommendation",
     "title": "RQ-VAE Semantic ID + Generative Recommender (TIGER)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.vq_latent"
@@ -1034,7 +1066,8 @@ export const SUBFAMILIES = [
           "quantizer"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tig_enc",
@@ -1058,7 +1091,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tig_rq"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tig_seq",
@@ -1081,7 +1115,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tig_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tig_beam",
@@ -1103,10 +1138,9 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tig_seq"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

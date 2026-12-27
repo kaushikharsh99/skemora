@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Token-Concat MLP VLM (LLaVA / PaliGemma / Gemma 3)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -35,7 +35,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Spatial-Merger / Pixel-Unshuffle VLM",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -117,7 +117,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Gated Cross-Attention VLM (Mllama / Flamingo)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -136,7 +136,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Symmetric Dual-Tower Contrastive Encoder (CLIP / SigLIP / CLAP)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_template",
     "compatibilityAliases": [
       "multimodal.cross_modal_retrieval",
       "audio.audio_text_dual_encoder"
@@ -182,7 +182,8 @@ export const SUBFAMILIES = [
           "visual.conv1"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dual_vis_enc",
@@ -208,7 +209,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "dual_vis_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dual_txt_enc",
@@ -231,7 +233,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "column": "right",
         "repeatCountKey": "num_hidden_layers",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dual_sim",
@@ -256,7 +259,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dual_vis_enc",
           "dual_txt_enc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -275,7 +279,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Early-Fusion Chunked-Attention MoE VLM (Llama 4)",
     "priority": "P1",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -312,7 +316,8 @@ export const SUBFAMILIES = [
           "multi_modal_projector"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "l4_tok_embed",
@@ -333,7 +338,8 @@ export const SUBFAMILIES = [
           "language_model"
         ],
         "previewKind": "causal",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "l4_attn",
@@ -359,7 +365,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "l4_vis_stem",
           "l4_tok_embed"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "l4_moe",
@@ -385,7 +392,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 48,
         "edgesFrom": [
           "l4_attn"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "l4_head",
@@ -408,7 +416,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "l4_moe"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -417,7 +426,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Vision-to-Seq2Seq Encoder-Decoder (Florence-2 / Donut / TrOCR)",
     "priority": "P2",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "generativeParadigms": [
       "generative.autoregressive"
@@ -437,7 +446,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Audio-Language Model (Qwen-Audio / Voxtral / Phi-4-MM)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -482,7 +491,8 @@ export const SUBFAMILIES = [
           "audio_tower.conv2"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "alm_aenc",
@@ -507,7 +517,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "alm_front"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "alm_txt",
@@ -531,7 +542,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "alm_aenc"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "alm_llm",
@@ -556,7 +568,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "alm_txt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "alm_head",
@@ -578,7 +591,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "alm_llm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "repoKeywords": [
@@ -593,7 +607,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Thinker-Talker Omni Multimodal System (Qwen-Omni)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.flow_matching"
@@ -630,7 +644,8 @@ export const SUBFAMILIES = [
           "thinker.visual"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "omni_aud",
@@ -650,7 +665,8 @@ export const SUBFAMILIES = [
           "thinker.audio_tower"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "omni_thinker",
@@ -675,7 +691,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "omni_vis",
           "omni_aud"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "omni_talker",
@@ -698,7 +715,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "omni_thinker"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "omni_wav",
@@ -721,7 +739,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "omni_talker"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -730,7 +749,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Unified Discrete Any-to-Any Transformer (Chameleon / Janus / Gemma 4)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.vq_latent"
@@ -772,7 +791,8 @@ export const SUBFAMILIES = [
           "vqmodel.quantize"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "any_tok",
@@ -795,7 +815,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "any_vq_enc"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "any_tr",
@@ -821,7 +842,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "any_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "any_vq_dec",
@@ -844,7 +866,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "any_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "diffusersClasses": [
@@ -867,7 +890,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Dual/Multi-Vision Tower VLM (Unlimited-OCR / DeepSeek-VL2)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -905,7 +928,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 27
+        "defaultRepeatCount": 27,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mv_det",
@@ -927,7 +951,8 @@ export const SUBFAMILIES = [
           "highres_tower"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mv_fuse",
@@ -953,7 +978,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "mv_sem",
           "mv_det"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mv_head",
@@ -975,7 +1001,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "mv_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -984,7 +1011,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "2D Document Layout Transformer (LayoutLMv3 / UDOP / LiLT)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "multimodal.document_layout"
     ],
@@ -1032,7 +1059,8 @@ export const SUBFAMILIES = [
           "embeddings.word_embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "doc_vis",
@@ -1053,7 +1081,8 @@ export const SUBFAMILIES = [
           "patch_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "doc_enc",
@@ -1079,7 +1108,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "doc_tok",
           "doc_vis"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "doc_head",
@@ -1102,7 +1132,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "doc_enc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1111,7 +1142,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Q-Former Query Bridge VLM (BLIP-2 / InstructBLIP)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1149,7 +1180,8 @@ export const SUBFAMILIES = [
           "vision_model.embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "qf_vis_enc",
@@ -1173,7 +1205,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 39,
         "edgesFrom": [
           "qf_vis_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "qf_bridge",
@@ -1199,7 +1232,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "qf_vis_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "qf_llm",
@@ -1222,7 +1256,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "qf_bridge"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1231,7 +1266,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Perceiver / Flamingo Latent Resampler VLM",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1262,7 +1297,8 @@ export const SUBFAMILIES = [
           "vision_model.embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pr_enc",
@@ -1286,7 +1322,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "pr_enc_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pr_latents",
@@ -1312,7 +1349,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "pr_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pr_out",
@@ -1335,7 +1373,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "pr_latents"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "repoKeywords": [
@@ -1348,7 +1387,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Protein-Language Bidirectional Multimodal LLM (Evolla / ProtLLM)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1397,7 +1436,8 @@ export const SUBFAMILIES = [
           "protein_encoder.embed_tokens"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ptxt_prot_enc",
@@ -1421,7 +1461,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 33,
         "edgesFrom": [
           "ptxt_prot_emb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ptxt_bridge",
@@ -1446,7 +1487,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "ptxt_prot_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ptxt_head",
@@ -1469,7 +1511,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ptxt_bridge"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1478,7 +1521,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Visual-Prefix Causal Text Decoder (GIT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1526,7 +1569,8 @@ export const SUBFAMILIES = [
           "visual_projection"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "git_tok",
@@ -1549,7 +1593,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "git_vis_stem"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "git_dec",
@@ -1573,7 +1618,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "git_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "git_head",
@@ -1596,7 +1642,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "git_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1605,7 +1652,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Pre-LLM Co-Attention / Merged Vision-Language Encoder (FLAVA / ViLT / Kosmos-2 / BridgeTower)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment",
       "objective.masked_token_prediction"
@@ -1666,7 +1713,8 @@ export const SUBFAMILIES = [
           "visual_embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "fvl_txt",
@@ -1687,7 +1735,8 @@ export const SUBFAMILIES = [
           "text_embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fvl_fuse",
@@ -1714,7 +1763,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "fvl_vis",
           "fvl_txt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fvl_head",
@@ -1738,7 +1788,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "fvl_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1747,7 +1798,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "ViT-Free Linear-Patch Decoder VLM (Fuyu-8B)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1791,7 +1842,8 @@ export const SUBFAMILIES = [
           "patch_linear"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "fuyu_tok",
@@ -1814,7 +1866,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "fuyu_lin"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "fuyu_dec",
@@ -1839,7 +1892,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 36,
         "edgesFrom": [
           "fuyu_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fuyu_head",
@@ -1861,7 +1915,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "fuyu_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1870,7 +1925,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Visual Document Multi-Vector MaxSim Retriever (ColPali / ColQwen2 / ColModernVBERT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment"
     ],
@@ -1926,7 +1981,8 @@ export const SUBFAMILIES = [
           "multi_modal_projector"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "col_doc_vec",
@@ -1951,7 +2007,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 18,
         "edgesFrom": [
           "col_doc_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "col_q_vec",
@@ -1972,7 +2029,8 @@ export const SUBFAMILIES = [
           "custom_text_proj"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "col_maxsim",
@@ -1996,7 +2054,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "col_doc_vec",
           "col_q_vec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -2008,7 +2067,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Unified Token-Stream Early-Fusion Transformer",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2048,7 +2107,8 @@ export const SUBFAMILIES = [
           "patch_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ef_txt",
@@ -2069,7 +2129,8 @@ export const SUBFAMILIES = [
           "modality_embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ef_tr",
@@ -2095,7 +2156,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ef_vis",
           "ef_txt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ef_head",
@@ -2118,7 +2180,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ef_tr"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2127,7 +2190,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Independent Unimodal Encoders + Late Decision/Logit Fusion",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -2168,7 +2231,8 @@ export const SUBFAMILIES = [
           "vision_model.embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "lf_a_enc",
@@ -2193,7 +2257,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "lf_a_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "lf_b_enc",
@@ -2215,7 +2280,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "lf_gate",
@@ -2239,7 +2305,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "lf_a_enc",
           "lf_b_enc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2248,7 +2315,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Synchronized Audiovisual Encoder (PE-Audio-Video / AV-HuBERT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment",
       "objective.masked_token_prediction"
@@ -2302,7 +2369,8 @@ export const SUBFAMILIES = [
           "visual_frontend"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "av_aud",
@@ -2323,7 +2391,8 @@ export const SUBFAMILIES = [
           "audio_frontend"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "av_joint",
@@ -2350,7 +2419,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "av_vid",
           "av_aud"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "av_head",
@@ -2374,7 +2444,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "av_joint"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2383,7 +2454,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "3D Point Cloud / Scene Language Model (PointLLM / 3D-LLM / Chat-3D)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2432,7 +2503,8 @@ export const SUBFAMILIES = [
           "point_proj"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "s3l_tok",
@@ -2456,7 +2528,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "s3l_geo"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "s3l_llm",
@@ -2481,7 +2554,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "s3l_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "s3l_head",
@@ -2504,7 +2578,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "s3l_llm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2513,7 +2588,7 @@ export const SUBFAMILIES = [
     "domainFamily": "multimodal",
     "title": "Autonomous Camera + LiDAR + Radar BEV Sensor Fusion (BEVFusion / TransFuser)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection",
       "head.semantic_segmentation"
@@ -2561,7 +2636,8 @@ export const SUBFAMILIES = [
           "view_transformer"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sf_lid",
@@ -2582,7 +2658,8 @@ export const SUBFAMILIES = [
           "pts_middle_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sf_fuse",
@@ -2607,7 +2684,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "sf_cam",
           "sf_lid"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sf_head",
@@ -2631,10 +2709,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sf_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

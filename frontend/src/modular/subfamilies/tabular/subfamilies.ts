@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Feature-Token Column Transformer (FT-Transformer / TabTransformer / SAINT)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.anomaly_score"
@@ -54,7 +54,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "feature_tokenizer"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ft_attn",
@@ -78,7 +79,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "ft_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ft_head",
@@ -100,7 +102,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ft_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -109,7 +112,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "In-Context Prior-Fitted Tabular Network (TabPFN / TabPFN-v2 / TabICL)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "science.tabular_icl_pfn"
     ],
@@ -165,7 +168,8 @@ export const SUBFAMILIES = [
           "encoder",
           "y_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tab_col",
@@ -189,7 +193,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "tab_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tab_row",
@@ -214,7 +219,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "tab_col"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tab_head",
@@ -236,7 +242,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tab_row"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -248,7 +255,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Periodic-Embedding Tabular ResNet (TabResNet / MLP-PLR)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -292,7 +299,8 @@ export const SUBFAMILIES = [
           "num_embeddings",
           "plr"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tr_tab",
@@ -315,7 +323,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "tr_plr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tr_res",
@@ -339,7 +348,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tr_tab"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tr_head",
@@ -361,7 +371,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tr_res"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -370,7 +381,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Sequential Sparsemax Feature Selector (TabNet)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.anomaly_score"
@@ -412,7 +423,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "initial_splitter"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tn_mask",
@@ -437,7 +449,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tn_in"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "tn_step",
@@ -460,7 +473,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tn_mask"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tn_head",
@@ -482,7 +496,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tn_step"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -491,7 +506,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Higher-Order Factorization Machine + Deep MLP (DeepFM / xDeepFM / AutoInt)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.cross_encoder_score"
     ],
@@ -537,7 +552,8 @@ export const SUBFAMILIES = [
           "embedding",
           "first_order"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dfm_fm",
@@ -563,7 +579,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "dfm_emb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dfm_dnn",
@@ -587,7 +604,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "dfm_emb"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dfm_out",
@@ -610,7 +628,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dfm_fm",
           "dfm_dnn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -619,7 +638,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Neural Oblivious Decision Ensembles (NODE)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -660,7 +679,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "input_norm"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "node_trees",
@@ -687,7 +707,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "node_in"
-        ]
+        ],
+        "dimExpr": "n_estimators trees, depth<=6"
       },
       {
         "id": "node_dense",
@@ -710,7 +731,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "node_trees"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "node_out",
@@ -732,7 +754,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "node_dense"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -741,7 +764,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Self-Supervised Masked / Contrastive Tabular Pretrainer (VIME / SCARF)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction",
       "objective.contrastive_alignment"
@@ -785,7 +808,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "mask_gen"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tssl_enc",
@@ -808,7 +832,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tssl_corrupt"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tssl_proj",
@@ -831,7 +856,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "tssl_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tssl_dual",
@@ -854,7 +880,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tssl_proj"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -863,7 +890,7 @@ export const SUBFAMILIES = [
     "domainFamily": "tabular",
     "title": "Mixed-Type Tabular Data Generator (CTGAN / TVAE / TabDDPM)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.gan",
       "generative.vae",
@@ -913,7 +940,8 @@ export const SUBFAMILIES = [
           "transformer",
           "cond_generator"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tsyn_time",
@@ -933,7 +961,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tsyn_gen",
@@ -960,7 +989,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "tsyn_vgm",
           "tsyn_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tsyn_inv",
@@ -982,10 +1012,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tsyn_gen"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

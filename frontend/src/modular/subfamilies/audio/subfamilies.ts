@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Audio Encoder-Decoder ASR (Whisper / Moonshine / Seamless)",
     "priority": "P2",
-    "status": "supported",
+    "status": "verified_template",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -65,7 +65,8 @@ export const SUBFAMILIES = [
           "embed_positions"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "aud_enc",
@@ -90,6 +91,25 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "aud_front"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "aud_enc_stft",
+            "label": "Log-Mel & Conv1d Subsample",
+            "badge": "CONV",
+            "formula": "H_0 = GELU(Conv1d_s2(Mel))",
+            "shapeExpr": "[B, T/2, D_enc]",
+            "summary": "Compresses 100 Hz mel frames to 50 Hz acoustic tokens."
+          },
+          {
+            "id": "aud_enc_attn",
+            "label": "Bidirectional Acoustic Self-Attn",
+            "badge": "ATTN",
+            "formula": "Z = MHA(LN(H)) + H",
+            "shapeExpr": "[B, T/2, D_enc]",
+            "summary": "Models full 30s phonetic context across all acoustic frames."
+          }
         ]
       },
       {
@@ -116,7 +136,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "aud_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "aud_head",
@@ -138,7 +159,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "aud_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -150,7 +172,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Waveform SSL Acoustic Encoder (Wav2Vec2 / WavLM / HuBERT)",
     "priority": "P2",
-    "status": "supported",
+    "status": "verified_template",
     "trainingObjectives": [
       "objective.masked_token_prediction",
       "objective.contrastive_alignment"
@@ -210,7 +232,8 @@ export const SUBFAMILIES = [
           "pos_conv_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "w2v_tr",
@@ -234,7 +257,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "w2v_fe"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "w2v_quant",
@@ -257,7 +281,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "w2v_fe"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "w2v_head",
@@ -281,7 +306,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "w2v_tr",
           "w2v_quant"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -290,7 +316,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "FastConformer / Conformer ASR (CTC / RNN-T / TDT)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.asr_transducer",
       "head.asr_ctc"
@@ -338,7 +364,8 @@ export const SUBFAMILIES = [
           "subsampling"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "conf_conv",
@@ -364,7 +391,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 17,
         "edgesFrom": [
           "conf_sub"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "conf_blk",
@@ -390,7 +418,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 17,
         "edgesFrom": [
           "conf_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "conf_joint",
@@ -414,7 +443,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "conf_blk"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -423,7 +453,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "FastConformer Attention Encoder-Decoder (Canary)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -452,7 +482,8 @@ export const SUBFAMILIES = [
           "encoder.pre_encode"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ca_enc",
@@ -477,7 +508,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "ca_sub"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ca_dec",
@@ -503,7 +535,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "ca_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ca_head",
@@ -526,7 +559,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ca_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -535,7 +569,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Spectrogram 2D Patch Encoder (AST / BEATs / HTSAT)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -569,7 +603,8 @@ export const SUBFAMILIES = [
           "embeddings.patch_embeddings"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ast_enc",
@@ -593,7 +628,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "ast_patch"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ast_quant",
@@ -617,7 +653,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "ast_patch"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ast_head",
@@ -640,7 +677,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ast_enc",
           "ast_quant"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -649,7 +687,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Neural Audio Codec (Mimi / EnCodec / DAC / LiquidCodec)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vq_latent"
     ],
@@ -693,7 +731,8 @@ export const SUBFAMILIES = [
           "encoder.layers"
         ],
         "previewKind": "causal",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cod_trans",
@@ -716,7 +755,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "cod_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "cod_quant",
@@ -739,7 +779,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "cod_trans"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "cod_dec",
@@ -761,7 +802,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "cod_quant"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -770,7 +812,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Autoregressive Codec TTS & Music LM (Qwen3-TTS / MusicGen / OmniVoice)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "audio.neural_codec_language_model"
     ],
@@ -844,7 +886,8 @@ export const SUBFAMILIES = [
           "conditioner"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ctts_xattn",
@@ -869,7 +912,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "ctts_cond"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ctts_ar",
@@ -895,7 +939,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ctts_cond",
           "ctts_xattn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ctts_voc",
@@ -919,7 +964,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ctts_ar"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -934,7 +980,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Backbone + Depth Dual-AR Speech Model (CSM / Dia / Moshi)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -969,7 +1015,8 @@ export const SUBFAMILIES = [
           "backbone.embed_tokens",
           "audio_embeddings"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "csar_back",
@@ -994,7 +1041,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "csar_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "csar_depth",
@@ -1018,7 +1066,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "csar_back"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "csar_wav",
@@ -1041,7 +1090,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "csar_depth"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -1058,7 +1108,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Flow-Matching / Diffusion TTS (F5-TTS / CosyVoice / VibeVoice)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching",
       "generative.diffusion_score"
@@ -1106,7 +1156,8 @@ export const SUBFAMILIES = [
           "input_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ftts_time",
@@ -1126,7 +1177,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ftts_flow",
@@ -1152,7 +1204,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ftts_cond",
           "ftts_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ftts_voc",
@@ -1174,7 +1227,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ftts_flow"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -1186,7 +1240,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Neural Vocoder & Harmonic-Plus-iSTFT Synthesis (Kokoro / HiFi-GAN / BigVGAN)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.vocoder"
     ],
@@ -1230,7 +1284,8 @@ export const SUBFAMILIES = [
           "conv_pre"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "voc_conv",
@@ -1254,7 +1309,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "voc_plbert"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "voc_up",
@@ -1279,7 +1335,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "voc_conv"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "voc_out",
@@ -1302,7 +1359,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "voc_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1311,7 +1369,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Latent Audio & Music Diffusion DiT (Stable Audio / ACE-Step / AudioLDM)",
     "priority": "P4",
-    "status": "supported",
+    "status": "verified_template",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.flow_matching"
@@ -1387,7 +1445,8 @@ export const SUBFAMILIES = [
           "text_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "adit_time",
@@ -1408,7 +1467,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "adit_lat",
@@ -1432,7 +1492,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "adit_cond",
           "adit_time"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "adit_dit",
@@ -1457,7 +1518,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "adit_lat"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "adit_out",
@@ -1479,7 +1541,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "adit_dit"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -1493,7 +1556,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Unified Pre/Post-Net Speech-Text Seq2Seq (SpeechT5)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1543,7 +1606,8 @@ export const SUBFAMILIES = [
           "text_encoder_prenet"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "st5_enc",
@@ -1567,7 +1631,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "st5_pre"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "st5_dec",
@@ -1591,7 +1656,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "st5_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "st5_post",
@@ -1614,7 +1680,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "st5_dec"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1623,7 +1690,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Non-AR Duration-Adaptor FastSpeech Conformer TTS",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.tts_acoustic",
       "head.vocoder"
@@ -1669,7 +1736,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fs2_var",
@@ -1694,7 +1762,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "fs2_enc"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "fs2_dec",
@@ -1717,7 +1786,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "fs2_var"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fs2_voc",
@@ -1740,7 +1810,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "fs2_dec"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1749,7 +1820,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Audio-to-MIDI Piano Arrangement Transformer (Pop2Piano / MT3)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1792,7 +1863,8 @@ export const SUBFAMILIES = [
           "mel_proj"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "midi_enc",
@@ -1816,7 +1888,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "midi_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "midi_dec",
@@ -1840,7 +1913,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "midi_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "midi_head",
@@ -1862,7 +1936,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "midi_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1871,7 +1946,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Speaker-Attributed Timestamp Diarization LLM (MOSS-Transcribe / Nemotron-Diarize)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1919,7 +1994,8 @@ export const SUBFAMILIES = [
           "audio_encoder.conv2"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dlim_enc",
@@ -1944,7 +2020,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "dlim_front"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dlim_llm",
@@ -1969,7 +2046,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 28,
         "edgesFrom": [
           "dlim_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dlim_head",
@@ -1991,7 +2069,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dlim_llm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2000,7 +2079,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "SincNet / ECAPA-TDNN Speaker Verification & VAD (PyAnnote / SpeechBrain / WeSpeaker)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "audio.speaker_verification"
     ],
@@ -2065,7 +2144,8 @@ export const SUBFAMILIES = [
           "conv1d"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 3
+        "defaultRepeatCount": 3,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "spk_tdnn",
@@ -2092,7 +2172,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "spk_sinc"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "spk_asp",
@@ -2116,7 +2197,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "spk_tdnn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "spk_head",
@@ -2139,7 +2221,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "spk_asp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2148,7 +2231,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Pretrained Audio Neural Tagging & SED (PANNs / CNN14 / CED)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.anomaly_score"
@@ -2195,7 +2278,8 @@ export const SUBFAMILIES = [
           "spectrogram_extractor",
           "logmel_extractor"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "aed_cnn",
@@ -2221,7 +2305,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "aed_spec"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "aed_pool",
@@ -2244,7 +2329,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "aed_cnn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "aed_head",
@@ -2266,7 +2352,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "aed_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2275,7 +2362,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Direct End-to-End Speech-to-Speech Translation (SeamlessExpressive / S2ST)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2321,7 +2408,8 @@ export const SUBFAMILIES = [
           "speech_encoder.feature_projection"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "s2s_enc",
@@ -2345,7 +2433,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "s2s_front"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "s2s_t2u",
@@ -2370,7 +2459,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "s2s_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "s2s_voc",
@@ -2392,7 +2482,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "s2s_t2u"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -2401,7 +2492,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Concurrent Full-Duplex Dialogue Stream (Moshi Dual-Stream)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2443,7 +2534,8 @@ export const SUBFAMILIES = [
           "transformer.embed",
           "depformer"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "msh_temp",
@@ -2467,7 +2559,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "msh_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "msh_depth",
@@ -2491,7 +2584,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "msh_temp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "msh_dec",
@@ -2513,7 +2607,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "msh_depth"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -2522,7 +2617,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Disentangled Content + Timbre Zero-Shot Voice Conversion (RVC / Seed-VC / So-VITS)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching",
       "generative.gan"
@@ -2572,7 +2667,8 @@ export const SUBFAMILIES = [
           "f0_predictor"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vc_timb",
@@ -2593,7 +2689,8 @@ export const SUBFAMILIES = [
           "spk_emb"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vc_flow",
@@ -2619,7 +2716,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "vc_cont",
           "vc_timb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vc_syn",
@@ -2642,7 +2740,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vc_flow"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -2651,7 +2750,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Speech Emotion & Global Style Token Prosody Encoder (SER / GST)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -2698,7 +2797,8 @@ export const SUBFAMILIES = [
           "feature_extractor"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sep_ref",
@@ -2723,7 +2823,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "sep_spec"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sep_gst",
@@ -2749,7 +2850,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "sep_ref"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sep_cls",
@@ -2772,7 +2874,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sep_gst"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2781,7 +2884,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Hybrid Time-Freq Audio Source Separation & Denoising (HTDemucs / BS-RoFormer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction"
     ],
@@ -2830,7 +2933,8 @@ export const SUBFAMILIES = [
           "tencoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sep_f",
@@ -2851,7 +2955,8 @@ export const SUBFAMILIES = [
           "band_split"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sep_xtr",
@@ -2877,7 +2982,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "sep_t",
           "sep_f"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sep_mask",
@@ -2901,7 +3007,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sep_xtr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -2913,7 +3020,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Acoustic-to-Text Automated Audio Captioner (EnCLAP / Pengi)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -2958,7 +3065,8 @@ export const SUBFAMILIES = [
           "audio_encoder.patch_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "acap_enc",
@@ -2982,7 +3090,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "acap_front"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "acap_dec",
@@ -3008,7 +3117,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "acap_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "acap_head",
@@ -3030,7 +3140,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "acap_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3039,7 +3150,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Relative-Pitch MIDI Symbolic Music Transformer (Music Transformer / MuseNet)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -3086,7 +3197,8 @@ export const SUBFAMILIES = [
           "embedding",
           "tok_emb"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "smt_rel",
@@ -3111,7 +3223,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "smt_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "smt_mem",
@@ -3134,7 +3247,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "smt_rel"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "smt_head",
@@ -3157,7 +3271,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "smt_mem"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3166,7 +3281,7 @@ export const SUBFAMILIES = [
     "domainFamily": "audio",
     "title": "Span-Masked Non-AR Speech Editing & Infilling (Voicebox / Audiobox)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching"
     ],
@@ -3214,7 +3329,8 @@ export const SUBFAMILIES = [
           "phoneme_emb"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ainp_time",
@@ -3234,7 +3350,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ainp_flow",
@@ -3259,7 +3376,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ainp_in",
           "ainp_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ainp_voc",
@@ -3281,10 +3399,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ainp_flow"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Time-Series Patch Encoder Forecaster (Chronos-2 / Moirai)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "compatibilityAliases": [
       "text.timeseries_encoder"
@@ -41,7 +41,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "input_patch_embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ts_encoder",
@@ -66,6 +67,25 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ts_input"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "ts_tok",
+            "label": "Quantized Value / Patch Tokens",
+            "badge": "PATCH",
+            "formula": "x_tok = BinOrPatch(y_{1:T})",
+            "shapeExpr": "[B, T_patch, D_enc]",
+            "summary": "Normalizes continuous series into discrete bins or patches."
+          },
+          {
+            "id": "ts_ctx",
+            "label": "Temporal Self-Attention Stack",
+            "badge": "ATTN",
+            "formula": "H = Transformer_L(x_tok)",
+            "shapeExpr": "[B, T_patch, D_enc]",
+            "summary": "Captures seasonality, trends, and cross-lag dependencies."
+          }
         ]
       },
       {
@@ -86,7 +106,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ts_encoder"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -95,7 +116,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Foundation Patched Seq2Seq / Decoder Forecaster (TimesFM / Lag-Llama / TTM)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "text.timeseries_seq2seq_decoder"
     ],
@@ -162,7 +183,8 @@ export const SUBFAMILIES = [
           "input_patch_embedding",
           "revin"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ts2s_dec",
@@ -187,7 +209,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 20,
         "edgesFrom": [
           "ts2s_patch"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ts2s_mix",
@@ -210,7 +233,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "ts2s_dec"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ts2s_head",
@@ -233,7 +257,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ts2s_mix"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -242,7 +267,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Channel-Independent Patch Transformer (PatchTST)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point",
       "head.forecast_distribution"
@@ -290,7 +315,8 @@ export const SUBFAMILIES = [
           "revin"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ptst_conv",
@@ -313,7 +339,8 @@ export const SUBFAMILIES = [
         "column": "right",
         "edgesFrom": [
           "ptst_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ptst_enc",
@@ -337,7 +364,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "ptst_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ptst_head",
@@ -359,7 +387,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ptst_enc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -368,7 +397,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Lagged Probabilistic Time-Series Transformer (HF TimeSeriesTransformer)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "time_series.probabilistic_forecaster"
     ],
@@ -418,7 +447,8 @@ export const SUBFAMILIES = [
           "embedder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vtst_enc",
@@ -443,7 +473,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "vtst_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vtst_dec",
@@ -469,7 +500,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "vtst_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vtst_dist",
@@ -491,7 +523,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "vtst_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -500,7 +533,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "ProbSparse Top-u Distilling Transformer (Informer)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point",
       "head.forecast_distribution"
@@ -544,7 +577,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "enc_embedding"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "inf_prob",
@@ -569,7 +603,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "inf_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "inf_distil",
@@ -593,7 +628,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "inf_prob"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "inf_out",
@@ -615,7 +651,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "inf_distil"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -624,7 +661,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Series Decomposition & FFT Auto-Correlation (Autoformer)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point",
       "head.forecast_distribution"
@@ -668,7 +705,8 @@ export const SUBFAMILIES = [
           "decomp",
           "moving_avg"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "af_fft",
@@ -692,7 +730,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "af_decomp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "af_dec",
@@ -715,7 +754,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "af_fft"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "af_sum",
@@ -737,7 +777,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "af_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -746,7 +787,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "All-MLP & Linear Decomposition Forecaster (PatchTSMixer / N-BEATS / DLinear)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -802,7 +843,8 @@ export const SUBFAMILIES = [
           "encoder.patch_embedding",
           "revin"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tsm_time",
@@ -826,7 +868,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tsm_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tsm_chan",
@@ -850,7 +893,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tsm_time"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tsm_head",
@@ -872,7 +916,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tsm_chan"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -881,7 +926,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Variate-Token Inverted Transformer (iTransformer)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -921,7 +966,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "enc_embedding"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "it_attn",
@@ -945,7 +991,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "it_inv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "it_ffn",
@@ -969,7 +1016,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "it_attn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "it_proj",
@@ -991,7 +1039,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "it_ffn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1000,7 +1049,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Dilated Causal Temporal ConvNet (TCN / WaveNet Forecaster / TimesNet)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -1045,7 +1094,8 @@ export const SUBFAMILIES = [
           "conv_in",
           "enc_embedding"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tcn_blk",
@@ -1070,7 +1120,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "tcn_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tcn_skip",
@@ -1093,7 +1144,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "tcn_blk"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tcn_head",
@@ -1116,7 +1168,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tcn_skip"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1125,7 +1178,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Autoregressive Probabilistic RNN (DeepAR / LSTM Forecaster)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1171,7 +1224,8 @@ export const SUBFAMILIES = [
           "embedding",
           "scaler"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dar_rnn",
@@ -1196,7 +1250,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "dar_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dar_proj",
@@ -1219,7 +1274,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "dar_rnn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dar_head",
@@ -1241,7 +1297,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dar_proj"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1250,7 +1307,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Structured & Selective SSM Forecaster (S4 / SpaceTime / Time-Mamba)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -1295,7 +1352,8 @@ export const SUBFAMILIES = [
           "embedding",
           "revin"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tss_ssm",
@@ -1320,7 +1378,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "tss_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tss_conv",
@@ -1343,7 +1402,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "tss_ssm"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tss_head",
@@ -1366,7 +1426,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tss_conv"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1375,7 +1436,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Masked Self-Attention & Diffusion Imputer (SAITS / CSDI)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -1423,7 +1484,8 @@ export const SUBFAMILIES = [
           "mask_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "imp_time",
@@ -1443,7 +1505,8 @@ export const SUBFAMILIES = [
           "diffusion_embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "imp_dmsa",
@@ -1468,7 +1531,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "imp_in",
           "imp_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "imp_out",
@@ -1490,7 +1554,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "imp_dmsa"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1499,7 +1564,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Association-Discrepancy & Reconstruction Anomaly Net (AnomalyTransformer / TranAD)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction"
     ],
@@ -1546,7 +1611,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedding"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "anom_series",
@@ -1570,7 +1636,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "anom_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "anom_prior",
@@ -1595,7 +1662,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "anom_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "anom_head",
@@ -1618,7 +1686,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "anom_series",
           "anom_prior"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1627,7 +1696,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Irregular-Time Neural Hawkes Point Process (THP / Neural Hawkes)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.next_event_prediction"
     ],
@@ -1674,7 +1743,8 @@ export const SUBFAMILIES = [
           "event_emb",
           "temporal_enc"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "tpp_attn",
@@ -1698,7 +1768,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "tpp_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tpp_decay",
@@ -1722,7 +1793,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "tpp_attn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tpp_int",
@@ -1745,7 +1817,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tpp_decay"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1754,7 +1827,7 @@ export const SUBFAMILIES = [
     "domainFamily": "time_series",
     "title": "Spatio-Temporal Graph Forecaster (STGCN / GraphWaveNet / DCRNN)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -1804,7 +1877,8 @@ export const SUBFAMILIES = [
           "nodevec1",
           "nodevec2"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "stgnn_temp",
@@ -1828,7 +1902,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "stgnn_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "stgnn_graph",
@@ -1851,7 +1926,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "stgnn_temp"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "stgnn_head",
@@ -1874,10 +1950,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "stgnn_graph"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

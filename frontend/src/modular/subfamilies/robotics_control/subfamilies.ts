@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Tokenized Vision-Language-Action Backbone (OpenVLA / RT-2 / Octo / SmolVLA)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -76,7 +76,8 @@ export const SUBFAMILIES = [
           "projector"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rob_obs",
@@ -97,7 +98,8 @@ export const SUBFAMILIES = [
           "proprio_proj"
         ],
         "previewKind": "causal",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rob_backbone",
@@ -122,7 +124,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "rob_vis",
           "rob_obs"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rob_action",
@@ -145,7 +148,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "rob_backbone"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -154,7 +158,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "VLM + Continuous Flow-Matching Action Expert (Pi0 / Pi0.5)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching"
     ],
@@ -211,7 +215,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "causal",
         "column": "left",
-        "defaultRepeatCount": 18
+        "defaultRepeatCount": 18,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pi_state",
@@ -233,7 +238,8 @@ export const SUBFAMILIES = [
           "time_mlp"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pi_exp",
@@ -258,7 +264,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "pi_vlm",
           "pi_state"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pi_out",
@@ -280,7 +287,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "pi_exp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -289,7 +297,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Action Chunking CVAE Transformer (ACT / Mobile ALOHA)",
     "priority": "P5",
-    "status": "supported",
+    "status": "verified_template",
     "generativeParadigms": [
       "generative.vae"
     ],
@@ -341,7 +349,8 @@ export const SUBFAMILIES = [
           "latent_out_proj"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "act_obs",
@@ -362,7 +371,8 @@ export const SUBFAMILIES = [
           "input_proj"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "act_ed",
@@ -388,6 +398,25 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "act_cvae",
           "act_obs"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "act_enc",
+            "label": "State + Camera Token Fusion",
+            "badge": "X-ATTN",
+            "formula": "Z = Attn([q_pos, vis_tok, z_cvae])",
+            "shapeExpr": "[B, N_obs, D_enc]",
+            "summary": "Fuses proprioception, visual patches, and CVAE style latent."
+          },
+          {
+            "id": "act_dec",
+            "label": "Action Chunk Query Decode",
+            "badge": "CHUNK",
+            "formula": "A_{1:H} = Dec(Queries_H, Z)",
+            "shapeExpr": "[B, H_chunk, D_act]",
+            "summary": "Predicts smooth multi-step joint trajectories in parallel."
+          }
         ]
       },
       {
@@ -410,7 +439,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "act_ed"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -419,7 +449,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Conditional 1D U-Net / DiT Diffusion Policy (Diffusion Policy)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -471,7 +501,8 @@ export const SUBFAMILIES = [
           "obs_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dp_time",
@@ -491,7 +522,8 @@ export const SUBFAMILIES = [
           "diffusion_step_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dp_unet",
@@ -517,7 +549,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dp_obs",
           "dp_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dp_out",
@@ -539,7 +572,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dp_unet"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -548,7 +582,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Return-Conditioned Trajectory Transformer & Offline RL (Decision Transformer / IQL)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -606,7 +640,8 @@ export const SUBFAMILIES = [
           "embed_action",
           "embed_timestep"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dt_gpt",
@@ -630,7 +665,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "dt_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dt_prompt",
@@ -653,7 +689,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "dt_gpt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dt_head",
@@ -675,7 +712,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dt_prompt"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -684,7 +722,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Dual-Rate Hierarchical Planner + Low-Level Controller (SayCan / System1-2 VLA)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.action_sequence"
     ],
@@ -729,7 +767,8 @@ export const SUBFAMILIES = [
           "vision_encoder",
           "lang_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "hier_s2",
@@ -754,7 +793,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "hier_obs"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "hier_s1",
@@ -779,7 +819,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "hier_s2"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "hier_out",
@@ -801,7 +842,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "hier_s1"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -810,7 +852,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Learned Dynamics Rollout & CEM/MPPI MPC Planner (PETS / Learned MPC)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.action_sequence",
       "head.reward_value"
@@ -854,7 +896,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "encoder"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mpc_ens",
@@ -879,7 +922,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "mpc_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mpc_opt",
@@ -903,7 +947,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "mpc_ens"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mpc_exec",
@@ -925,7 +970,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "mpc_opt"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -934,7 +980,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Visuomotor Supervised Imitation Policy (Behavior Cloning / GMM-BC)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.imitation_learning"
     ],
@@ -981,7 +1027,8 @@ export const SUBFAMILIES = [
           "backbone",
           "normalizer"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "bc_net",
@@ -1005,7 +1052,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "bc_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "bc_mode",
@@ -1027,7 +1075,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "bc_net"
-        ]
+        ],
+        "dimExpr": "N_experts experts (top-K_active), D_enc"
       },
       {
         "id": "bc_gmm",
@@ -1049,7 +1098,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "bc_mode"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1058,7 +1108,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "TokenLearner EfficientNet + Causal Robotics Transformer (RT-1)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -1106,7 +1156,8 @@ export const SUBFAMILIES = [
           "image_tokenizer",
           "film"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rt1_pool",
@@ -1129,7 +1180,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "rt1_tl"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rt1_tr",
@@ -1152,7 +1204,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "rt1_pool"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rt1_act",
@@ -1174,7 +1227,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "rt1_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1183,7 +1237,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Visuotactile GelSight + Force/Proprioception Policy (Tactile VLA)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "multimodal.tactile_language_action"
     ],
@@ -1233,7 +1287,8 @@ export const SUBFAMILIES = [
           "vision_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tac_gel",
@@ -1254,7 +1309,8 @@ export const SUBFAMILIES = [
           "gelsight_net"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tac_fuse",
@@ -1279,7 +1335,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "tac_vis",
           "tac_gel"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tac_out",
@@ -1301,7 +1358,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "tac_fuse"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1310,7 +1368,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Goal-Conditioned Topological & Diffusion Waypoint Nav (ViNT / NoMaD / OmniVLA)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -1361,7 +1419,8 @@ export const SUBFAMILIES = [
           "obs_encoder",
           "goal_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "nav_tr",
@@ -1385,7 +1444,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "nav_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "nav_diff",
@@ -1408,7 +1468,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "nav_tr"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "nav_out",
@@ -1431,7 +1492,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "nav_diff"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1440,7 +1502,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "Differentiable Image-Feature Jacobian Controller (IBVS-Net / Deep Visual Servo)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.action_sequence"
     ],
@@ -1482,7 +1544,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "siamese_enc"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vs_corr",
@@ -1505,7 +1568,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vs_si"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vs_err",
@@ -1528,7 +1592,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "vs_corr"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vs_vel",
@@ -1550,7 +1615,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "vs_err"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1559,7 +1625,7 @@ export const SUBFAMILIES = [
     "domainFamily": "robotics_control",
     "title": "CTDE Graph-Attention / Monotonic Mixing Multi-Agent RL (QMIX / MAPPO)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reinforcement_learning"
     ],
@@ -1609,7 +1675,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "causal",
         "column": "left",
-        "defaultRepeatCount": 2
+        "defaultRepeatCount": 2,
+        "dimExpr": "width D_enc"
       },
       {
         "id": "marl_comm",
@@ -1634,7 +1701,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "marl_loc"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "marl_mix",
@@ -1659,7 +1727,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "marl_comm"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "marl_out",
@@ -1681,10 +1750,9 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "marl_mix"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

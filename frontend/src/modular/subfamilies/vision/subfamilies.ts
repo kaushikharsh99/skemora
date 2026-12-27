@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Isotropic Patch Vision Transformer (ViT)",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "trainingObjectives": [
       "objective.contrastive_alignment",
@@ -35,7 +35,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "SigLIP NaFlex & Attention-Pool Vision Encoder",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "trainingObjectives": [
       "objective.contrastive_alignment"
@@ -55,7 +55,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Hierarchical Spatial Pyramid Vision Transformer",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "taskHeads": [
       "head.sequence_classification",
@@ -78,7 +78,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Windowed + Periodic Global Vision Transformer",
     "priority": "P1",
-    "status": "supported",
+    "status": "verified_native",
     "usesNativeTransformerRenderer": true,
     "taskHeads": [
       "head.embedding_pooling"
@@ -106,7 +106,8 @@ export const SUBFAMILIES = [
           "patch_embed",
           "pos_embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "wvit_blocks",
@@ -131,7 +132,8 @@ export const SUBFAMILIES = [
         "previewKind": "windowed_vision",
         "edgesFrom": [
           "wvit_patch"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wvit_neck",
@@ -152,7 +154,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "wvit_blocks"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -161,7 +164,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Modern Depthwise ConvNet (ConvNeXt / InternImage)",
     "priority": "P1",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment"
     ],
@@ -209,7 +212,8 @@ export const SUBFAMILIES = [
           "downsample_layers\\.0"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mcnn_dw",
@@ -234,7 +238,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 18,
         "edgesFrom": [
           "mcnn_stem"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mcnn_ds",
@@ -257,7 +262,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "mcnn_dw"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mcnn_head",
@@ -279,7 +285,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mcnn_ds"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -288,7 +295,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Multi-Stage Residual ConvNet (ResNet / RegNet / BiT)",
     "priority": "P1",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -336,7 +343,8 @@ export const SUBFAMILIES = [
           "conv1"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rcnn_b1",
@@ -360,7 +368,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "rcnn_stem"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rcnn_b2",
@@ -385,7 +394,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "rcnn_b1"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rcnn_head",
@@ -407,7 +417,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "rcnn_b2"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -416,7 +427,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Depthwise Separable / Mobile Hybrid CNN (MobileNet / EfficientNet)",
     "priority": "P1",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -465,7 +476,8 @@ export const SUBFAMILIES = [
           "conv_stem"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mb_ir",
@@ -492,7 +504,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "mb_stem"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mb_fuse",
@@ -513,7 +526,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mb_ir"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mb_head",
@@ -535,7 +549,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mb_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -544,7 +559,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Latent U-Net Diffusion (SD 1.5 / SDXL / Kandinsky)",
     "priority": "P2",
-    "status": "supported",
+    "status": "verified_template",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -624,7 +639,8 @@ export const SUBFAMILIES = [
           "text_encoder_2",
           "conditioner"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dunet_time",
@@ -645,7 +661,8 @@ export const SUBFAMILIES = [
           "add_embedding",
           "time_proj"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dunet_down",
@@ -673,7 +690,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dunet_cond",
           "dunet_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dunet_mid",
@@ -695,6 +713,25 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "dunet_down"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "dunet_mid_res",
+            "label": "Bottleneck ResNet Blocks",
+            "badge": "CONV",
+            "formula": "h = Conv3x3(GN(SiLU(h))) + t_emb",
+            "shapeExpr": "[B, C_max, H/32, W/32]",
+            "summary": "Injects timestep conditioning at lowest spatial resolution."
+          },
+          {
+            "id": "dunet_mid_xattn",
+            "label": "Cross-Attention Text Fusion",
+            "badge": "X-ATTN",
+            "formula": "h = CrossAttn(h, c_txt)",
+            "shapeExpr": "[B, H*W/1024, C_max]",
+            "summary": "Aligns global image layout with CLIP text embeddings."
+          }
         ]
       },
       {
@@ -723,7 +760,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dunet_mid",
           "dunet_down"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sd_vae_dec",
@@ -749,7 +787,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "dunet_up"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -758,7 +797,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "MMDiT Rectified Flow Transformer (FLUX / SD3 / QwenImage)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching"
     ],
@@ -858,7 +897,8 @@ export const SUBFAMILIES = [
           "context_embedder",
           "text_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mmdit_time",
@@ -878,7 +918,8 @@ export const SUBFAMILIES = [
           "time_text_embed",
           "timestep_embedder"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mmdit_latent",
@@ -903,7 +944,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "mmdit_text",
           "mmdit_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mmdit_joint",
@@ -931,6 +973,25 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mmdit_latent"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "mmdit_adaln",
+            "label": "AdaLN-Zero Modulation",
+            "badge": "ADALN",
+            "formula": "gamma, beta, alpha = MLP(t_emb)",
+            "shapeExpr": "[B, {6 * D_enc}]",
+            "summary": "Modulates image and text streams per flow-matching step."
+          },
+          {
+            "id": "mmdit_dual_attn",
+            "label": "Joint Dual-Stream Attention",
+            "badge": "MM-ATTN",
+            "formula": "Attn([Q_img; Q_txt], [K_img; K_txt])",
+            "shapeExpr": "[B, N_img + L_txt, D_enc]",
+            "summary": "Couples latent image patches with prompt embeddings bidirectionally."
+          }
         ]
       },
       {
@@ -958,7 +1019,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mmdit_joint"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
@@ -970,7 +1032,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Class/Text AdaLN-Zero DiT (DiT / PixArt / HunyuanDiT / Lumina)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.flow_matching"
@@ -1038,7 +1100,8 @@ export const SUBFAMILIES = [
           "adaln_single",
           "t_embedder"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cdit_caption",
@@ -1059,7 +1122,8 @@ export const SUBFAMILIES = [
           "caption_projection",
           "y_embedder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cdit_blocks",
@@ -1089,7 +1153,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "cdit_time",
           "cdit_caption"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "cdit_vae",
@@ -1115,7 +1180,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "cdit_blocks"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1124,7 +1190,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Linear-Attention DiT & Deep Compression AE (Sana)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching"
     ],
@@ -1180,7 +1246,8 @@ export const SUBFAMILIES = [
           "caption_projection",
           "time_embed"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sana_dcae_enc",
@@ -1200,7 +1267,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "patch_embed"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sana_lin",
@@ -1229,7 +1297,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "sana_text_time",
           "sana_dcae_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sana_dec",
@@ -1254,7 +1323,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "sana_lin"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1263,7 +1333,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Zero-Conv Spatial Control & Adapter Branch (ControlNet / T2I)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.flow_matching"
@@ -1321,7 +1391,8 @@ export const SUBFAMILIES = [
           "controlnet_cond_embedding",
           "adapter"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ctrl_time",
@@ -1340,7 +1411,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "time_embedding"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ctrl_branch",
@@ -1368,7 +1440,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ctrl_hint",
           "ctrl_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ctrl_inject",
@@ -1393,7 +1466,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ctrl_branch"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1402,7 +1476,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Continuous KL-VAE / Tiny-VAE Spatial Autoencoder",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vae"
     ],
@@ -1465,7 +1539,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "encoder\\.conv_in"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vae_enc",
@@ -1491,7 +1566,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vae_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vae_lat",
@@ -1540,7 +1616,8 @@ export const SUBFAMILIES = [
         "previewKind": "ffn",
         "edgesFrom": [
           "vae_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vae_dec",
@@ -1565,7 +1642,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "vae_lat"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -1574,7 +1652,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Promptable Two-Way Mask Transformer (SAM 1–3)",
     "priority": "P3",
-    "status": "supported",
+    "status": "verified_template",
     "taskHeads": [
       "head.instance_segmentation"
     ],
@@ -1635,7 +1713,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "column": "left",
         "repeatCountKey": "num_hidden_layers",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sam_prompt",
@@ -1655,7 +1734,8 @@ export const SUBFAMILIES = [
           "prompt_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sam_twoway",
@@ -1679,7 +1759,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "sam_img",
           "sam_prompt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sam_head",
@@ -1702,7 +1783,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "sam_twoway"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1711,7 +1793,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Set-Prediction Object Detector (DETR / RT-DETR / D-FINE)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection"
     ],
@@ -1781,7 +1863,8 @@ export const SUBFAMILIES = [
           "backbone"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "detr_enc",
@@ -1805,7 +1888,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "detr_bb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "detr_dec",
@@ -1829,7 +1913,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "detr_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "detr_head",
@@ -1852,7 +1937,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "detr_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -1865,7 +1951,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Open-Vocabulary Grounding Detector (GroundingDINO / OWLv2)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "vision.open_vocabulary_detection"
     ],
@@ -1925,7 +2011,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ovd_txt",
@@ -1946,7 +2033,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ovd_fuse",
@@ -1970,7 +2058,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "ovd_vis",
           "ovd_txt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ovd_head",
@@ -1992,7 +2081,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "ovd_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2001,7 +2091,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Universal Pixel-Decoder Masked Attention (Mask2Former / SegFormer)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.instance_segmentation"
@@ -2057,7 +2147,8 @@ export const SUBFAMILIES = [
           "backbone"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "m2f_px",
@@ -2080,7 +2171,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "m2f_bb"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "m2f_dec",
@@ -2103,7 +2195,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 9,
         "edgesFrom": [
           "m2f_px"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "m2f_head",
@@ -2125,7 +2218,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "m2f_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
@@ -2137,7 +2231,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Encoder-Only Mask Transformer (EoMT / DINOv3-EoMT)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.instance_segmentation"
@@ -2181,7 +2275,8 @@ export const SUBFAMILIES = [
           "query_tokens"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "eomt_vit",
@@ -2205,7 +2300,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "eomt_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "eomt_anneal",
@@ -2228,7 +2324,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "eomt_vit"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "eomt_head",
@@ -2250,7 +2347,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "eomt_anneal"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2259,7 +2357,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Dense Prediction Transformer (DPT / DepthAnything / DepthPro)",
     "priority": "P3",
-    "status": "supported",
+    "status": "verified_template",
     "taskHeads": [
       "head.depth_normal"
     ],
@@ -2315,7 +2413,8 @@ export const SUBFAMILIES = [
           "embeddings"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dpt_vit",
@@ -2339,7 +2438,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "dpt_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dpt_neck",
@@ -2363,7 +2463,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "dpt_vit"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dpt_head",
@@ -2384,7 +2485,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "dpt_neck"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "diffusersClasses": [
@@ -2400,7 +2502,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Masked Image Modeling Encoder-Decoder (MAE / BEiT / DINOv3)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction"
     ],
@@ -2450,7 +2552,8 @@ export const SUBFAMILIES = [
           "mask_token"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mae_enc",
@@ -2474,7 +2577,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "mae_mask"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mae_dec",
@@ -2498,7 +2602,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "mae_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mae_head",
@@ -2520,7 +2625,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mae_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2529,7 +2635,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Multi-Teacher Distilled Foundation Vision (RADIO / AIMv2 / TipsV2)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.self_distillation",
       "objective.contrastive_alignment"
@@ -2582,7 +2688,8 @@ export const SUBFAMILIES = [
           "summary"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rad_vit",
@@ -2606,7 +2713,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "rad_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rad_adapt",
@@ -2627,7 +2735,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "rad_vit"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rad_head",
@@ -2648,7 +2757,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "rad_adapt"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2657,7 +2767,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Modular Document OCR & Layout Suite (PP-OCRv5 / DocLayout)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.ocr_document",
       "head.object_detection"
@@ -2716,7 +2826,8 @@ export const SUBFAMILIES = [
           "backbone"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pocr_neck",
@@ -2740,7 +2851,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "pocr_bb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pocr_head",
@@ -2761,7 +2873,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "pocr_neck"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2770,7 +2883,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Human Pose & Keypoint Transformer (ViTPose / Sapiens2 / HRNet)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.keypoint_pose"
     ],
@@ -2820,7 +2933,8 @@ export const SUBFAMILIES = [
           "embeddings"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pose_bb",
@@ -2844,7 +2958,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "pose_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pose_up",
@@ -2867,7 +2982,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "pose_bb"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pose_head",
@@ -2889,7 +3005,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "pose_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -2898,7 +3015,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Local Feature Detector & Attentional Matcher (SuperPoint / LightGlue)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "vision.image_matching"
     ],
@@ -2949,7 +3066,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "match_b",
@@ -2969,7 +3087,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "match_gnn",
@@ -2995,7 +3114,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "match_a",
           "match_b"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "match_assign",
@@ -3016,7 +3136,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "match_gnn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3025,7 +3146,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Transposed-Attn Restoration & Matting U-Net (Restormer / NAFNet)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction"
     ],
@@ -3074,7 +3195,8 @@ export const SUBFAMILIES = [
           "patch_embed"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rest_down",
@@ -3097,7 +3219,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "rest_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rest_up",
@@ -3121,7 +3244,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "rest_down"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rest_head",
@@ -3142,7 +3266,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "rest_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3151,7 +3276,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Window-Attention PixelShuffle Super-Resolution (Swin2SR / EDSR)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction"
     ],
@@ -3199,7 +3324,8 @@ export const SUBFAMILIES = [
           "conv_first"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sr_rstb",
@@ -3224,7 +3350,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "sr_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sr_up",
@@ -3246,7 +3373,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "sr_rstb"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sr_head",
@@ -3267,7 +3395,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "sr_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3276,7 +3405,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Discrete Visual Codebook Tokenizer (VQGAN / Chameleon / Emu3)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vq_latent"
     ],
@@ -3332,7 +3461,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "encoder\\.conv_in"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vq_in",
@@ -3355,7 +3485,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vq_stem"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vq_cb",
@@ -3378,7 +3509,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vq_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vq_dec",
@@ -3401,7 +3533,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vq_cb"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -3410,7 +3543,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "In-Context Visual Prompt Segmentation (SegGPT)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction"
     ],
@@ -3454,7 +3587,8 @@ export const SUBFAMILIES = [
           "embeddings"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sg_vit",
@@ -3477,7 +3611,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "sg_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sg_dec",
@@ -3499,7 +3634,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "sg_vit"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sg_head",
@@ -3520,7 +3656,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "sg_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -3529,7 +3666,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Prior Cascade & unCLIP Diffusion (Kandinsky 2/3 / Wuerstchen)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -3589,7 +3726,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "unclip_time",
@@ -3608,7 +3746,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "unclip_dec",
@@ -3632,7 +3771,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "unclip_txt",
           "unclip_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "unclip_vae",
@@ -3656,7 +3796,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "unclip_dec"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -3665,7 +3806,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Masked Discrete VQ Token Image Generator (aMUSEd / MaskGIT / UniDiffuser)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.discrete_diffusion",
       "generative.vq_latent"
@@ -3718,7 +3859,8 @@ export const SUBFAMILIES = [
           "embed"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "maskgen_time",
@@ -3739,7 +3881,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "maskgen_in"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "maskgen_uvit",
@@ -3764,7 +3907,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 22,
         "edgesFrom": [
           "maskgen_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "maskgen_head",
@@ -3788,7 +3932,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "maskgen_uvit"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -3797,7 +3942,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Few-Step Consistency & Trajectory Distilled Diffusion (LCM / Turbo / MeanFlow)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.consistency",
       "generative.adversarial_distillation"
@@ -3855,7 +4000,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cons_time",
@@ -3874,7 +4020,8 @@ export const SUBFAMILIES = [
           "time_embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "cons_stu",
@@ -3899,7 +4046,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "cons_txt",
           "cons_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cons_out",
@@ -3922,7 +4070,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "cons_stu"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -3931,7 +4080,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Cascaded Latent Upsampler & Img2Img Refiner (SDXL Refiner / LTX-Upsampler)",
     "priority": "P4",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.flow_matching"
@@ -3987,7 +4136,8 @@ export const SUBFAMILIES = [
           "add_embedding"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ref_time",
@@ -4008,7 +4158,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ref_in"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ref_net",
@@ -4032,7 +4183,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "ref_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ref_out",
@@ -4055,7 +4207,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "ref_net"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -4064,7 +4217,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Latent Cross-Attention Perceiver (Perceiver / Perceiver IO)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.optical_flow"
@@ -4112,7 +4265,8 @@ export const SUBFAMILIES = [
           "input_preprocessor"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "perc_lat",
@@ -4135,7 +4289,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "perc_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "perc_proc",
@@ -4159,7 +4314,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "perc_lat"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "perc_out",
@@ -4181,7 +4337,8 @@ export const SUBFAMILIES = [
         "previewKind": "cross_attention",
         "edgesFrom": [
           "perc_proc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -4190,7 +4347,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "All-MLP Token+Channel Mixer Vision (MLP-Mixer / ResMLP / gMLP-Vision)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -4232,7 +4389,8 @@ export const SUBFAMILIES = [
           "stem"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mmix_tok",
@@ -4256,7 +4414,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "mmix_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mmix_ch",
@@ -4279,7 +4438,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "mmix_tok"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mmix_head",
@@ -4301,7 +4461,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "mmix_ch"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -4310,7 +4471,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Learned Hyperprior Rate-Distortion Compression (Balle / Cheng2020 / ELIC)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vae"
     ],
@@ -4362,7 +4523,8 @@ export const SUBFAMILIES = [
           "g_a"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "nic_hyp",
@@ -4387,7 +4549,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "nic_ga"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "nic_gs",
@@ -4410,7 +4573,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "nic_hyp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ]
   },
@@ -4419,7 +4583,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "Neuromorphic Asynchronous Event Camera Net (RVT / Event Transformer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection"
     ],
@@ -4462,7 +4626,8 @@ export const SUBFAMILIES = [
           "voxel_embed"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "evc_sp",
@@ -4485,7 +4650,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "evc_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "evc_rvt",
@@ -4508,7 +4674,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "evc_sp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "evc_head",
@@ -4529,7 +4696,8 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "evc_rvt"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -4538,7 +4706,7 @@ export const SUBFAMILIES = [
     "domainFamily": "vision",
     "title": "4D All-Pairs Correlation + Iterative Tracker (RAFT / CoTracker / TAPIR)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "cotracker",
       "tapir"
@@ -4584,7 +4752,8 @@ export const SUBFAMILIES = [
           "cnet"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 6
+        "defaultRepeatCount": 6,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "flw_corr",
@@ -4606,7 +4775,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "flw_fnet"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "flw_iter",
@@ -4629,7 +4799,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "flw_corr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "flw_up",
@@ -4650,10 +4821,9 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "flw_iter"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

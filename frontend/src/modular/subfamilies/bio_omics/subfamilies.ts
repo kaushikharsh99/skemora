@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Evolutionary Protein Sequence & Multi-Track LM (ESM-2 / ESM-C / ESM3 / ProGen2)",
     "priority": "P5",
-    "status": "supported",
+    "status": "verified_template",
     "compatibilityAliases": [
       "science.protein_language_model"
     ],
@@ -79,7 +79,8 @@ export const SUBFAMILIES = [
           "esm.embeddings",
           "embeddings"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "bio_trunk",
@@ -104,6 +105,25 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 33,
         "edgesFrom": [
           "bio_embed"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "bio_rotary",
+            "label": "Residue Self-Attention (RoPE)",
+            "badge": "ATTN",
+            "formula": "Z = MHA_RoPE(AminoSeq)",
+            "shapeExpr": "[B, L_res, D_enc]",
+            "summary": "Models long-range co-evolutionary contacts across amino acid chains."
+          },
+          {
+            "id": "bio_ffn",
+            "label": "Residue Feed-Forward MLP",
+            "badge": "FFN",
+            "formula": "H = FFN(LN(Z)) + Z",
+            "shapeExpr": "[B, L_res, D_ffn]",
+            "summary": "Refines per-residue structural embeddings."
+          }
         ]
       },
       {
@@ -127,7 +147,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "bio_trunk"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "bio_head",
@@ -149,7 +170,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "bio_contact"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -158,7 +180,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Pairformer & SE(3) All-Atom Protein Folding (AlphaFold2/3 / ESMFold2 / Boltz-1)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.molecular_coordinates"
     ],
@@ -215,7 +237,8 @@ export const SUBFAMILIES = [
           "input_embedder",
           "relpos"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "fold_pair",
@@ -241,7 +264,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 48,
         "edgesFrom": [
           "fold_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "fold_ipa",
@@ -266,7 +290,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "fold_pair"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "fold_head",
@@ -290,7 +315,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "fold_ipa"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -299,7 +325,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "SE(3) Backbone Diffusion & Generative Protein Design (RFdiffusion / Proteina)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "bio_omics.protein_design_generation"
     ],
@@ -353,7 +379,8 @@ export const SUBFAMILIES = [
           "motif_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pdes_time",
@@ -373,7 +400,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pdes_den",
@@ -399,7 +427,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "pdes_in",
           "pdes_time"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pdes_out",
@@ -421,7 +450,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pdes_den"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -430,7 +460,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Structure-to-Sequence Inverse Folding (ProteinMPNN / ESM-IF)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -471,7 +501,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "features"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "invf_mp",
@@ -495,7 +526,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "invf_geom"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "invf_ar",
@@ -518,7 +550,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "invf_mp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "invf_dec",
@@ -540,7 +573,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "invf_ar"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -549,7 +583,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Long-Context & RC-Equivariant DNA Foundation LM (Evo 2 / HyenaDNA / DNABERT-2 / Caduceus)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -611,7 +645,8 @@ export const SUBFAMILIES = [
           "backbone.embeddings",
           "word_embeddings"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dna_hyena",
@@ -637,7 +672,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 32,
         "edgesFrom": [
           "dna_tok"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dna_attn",
@@ -660,7 +696,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "dna_hyena"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "dna_head",
@@ -683,7 +720,8 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "dna_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -692,7 +730,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Non-Sequential Cellular Gene Expression Transformer (scGPT / Geneformer / scFoundation)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction"
     ],
@@ -740,7 +778,8 @@ export const SUBFAMILIES = [
           "gene_encoder",
           "value_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sc_attn",
@@ -764,7 +803,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "sc_tok"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sc_cell",
@@ -787,7 +827,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sc_attn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sc_head",
@@ -810,7 +851,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sc_cell"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -819,7 +861,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "SE(3)-Equivariant Interatomic Potential & Irrep GNN (MACE / EquiformerV2 / NequIP)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.molecular_coordinates",
       "head.graph_property"
@@ -870,7 +912,8 @@ export const SUBFAMILIES = [
           "radial_embedding",
           "spherical_harmonics"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mol_tp",
@@ -895,7 +938,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "mol_rad"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mol_norm",
@@ -918,7 +962,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "mol_tp"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "mol_ef",
@@ -941,7 +986,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mol_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -950,7 +996,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Valence-Valid 3D/Graph Molecular Generator (EDM / GeoDiff / JT-VAE)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.vae"
@@ -997,7 +1043,8 @@ export const SUBFAMILIES = [
           "embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mgen_time",
@@ -1017,7 +1064,8 @@ export const SUBFAMILIES = [
           "time_embed"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mgen_den",
@@ -1043,7 +1091,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "mgen_in",
           "mgen_time"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "mgen_out",
@@ -1065,7 +1114,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mgen_den"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1074,7 +1124,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Secondary Structure & Base-Pair RNA LM (RNA-FM / RNA-BERT)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_token_prediction"
     ],
@@ -1114,7 +1164,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rna_tr",
@@ -1139,7 +1190,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "rna_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rna_sym",
@@ -1163,7 +1215,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "rna_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rna_pair",
@@ -1186,7 +1239,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "rna_sym"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1195,7 +1249,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Spatial Tissue Transcriptomics GNN-Transformer (STAGATE / CellCharter)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.node_classification"
     ],
@@ -1238,7 +1292,8 @@ export const SUBFAMILIES = [
           "vision_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "so_in",
@@ -1258,7 +1313,8 @@ export const SUBFAMILIES = [
           "expr_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "so_gat",
@@ -1284,7 +1340,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "so_vis",
           "so_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "so_out",
@@ -1307,7 +1364,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "so_gat"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1316,7 +1374,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Paired Assay Cross-Modal Multi-Omics Transformer (MOFA / Multi-Omics)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.survival_hazard"
@@ -1359,7 +1417,8 @@ export const SUBFAMILIES = [
           "rna_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mo_atac",
@@ -1381,7 +1440,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 2
+        "defaultRepeatCount": 2,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mo_fuse",
@@ -1405,7 +1465,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "mo_rna",
           "mo_atac"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mo_head",
@@ -1428,7 +1489,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mo_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   },
@@ -1437,7 +1499,7 @@ export const SUBFAMILIES = [
     "domainFamily": "bio_omics",
     "title": "Directed TF-Target Gene Regulatory GNN (GRN-GNN / DeepSEM)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.link_prediction",
       "head.node_classification"
@@ -1479,7 +1541,8 @@ export const SUBFAMILIES = [
           "gene_embed",
           "prior_graph"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "grn_mp",
@@ -1504,7 +1567,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "grn_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "grn_vae",
@@ -1527,7 +1591,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "grn_mp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "grn_out",
@@ -1550,10 +1615,9 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "grn_vae"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ]
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]
