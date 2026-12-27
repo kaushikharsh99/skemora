@@ -367,16 +367,32 @@ export default function DiagramView({ model }: { model: string }) {
   const fittedKeyRef = useRef<string | null>(null)
   const prevFocusRef = useRef<string | null>(null)
 
-  // Spacing lives in the URL; re-reading must also work on back/forward to the same model.
-  const applySpacingFromUrl = () => {
+  // The URL holds the shared view state. A parameter that is missing means the default, so that going back to a
+  // URL without it undoes what a later URL set.
+  const applyViewFromUrl = () => {
     try {
       const params = new URLSearchParams(window.location.search)
+      const is3d = params.get('view') === '3d'
+      setSpatial(is3d)
       const spacing = params.get('spacing')
-      if (params.get('view') === '3d' && (spacing === 'compact' || spacing === 'expanded')) {
-        setDepth(spacing)
-      } else if (params.get('view') === '3d') {
-        setDepth('standard')
-      }
+      setDepth(is3d && (spacing === 'compact' || spacing === 'expanded') ? spacing : 'standard')
+
+      const p = parseInt(params.get('preset') || '', 10)
+      setPreset(p === 2 || p === 3 ? p : 1)
+      const l = parseInt(params.get('layer') || '', 10)
+      setSelectedLayer(l >= 0 ? l : 0)
+      const vl = parseInt(params.get('vlayer') || '', 10)
+      setSelectedVisionLayer(vl >= 0 ? vl : 0)
+      const stg = params.get('stage')
+      setActiveStage(stg === 'vision' || stg === 'projector' || stg === 'text' ? stg : 'all')
+      setSelectedNodeId(params.get('node') || null)
+      setFocusedNodeId(params.get('focus') || null)
+      setExpandedIds(new Set((params.get('expanded') ?? '').split(',').filter(Boolean)))
+      setCollapsedIds(new Set((params.get('collapsed') ?? '').split(',').filter(Boolean)))
+
+      const cmp = params.get('compare')
+      if (cmp) setCompareModel(cmp)
+      setShowCompareModal(Boolean(cmp))
     } catch {
       // Ignore URL parsing errors
     }
@@ -384,43 +400,23 @@ export default function DiagramView({ model }: { model: string }) {
 
   // Restore state from URL query parameters on initial mount
   useEffect(() => {
-    applySpacingFromUrl()
-    try {
-      const params = new URLSearchParams(window.location.search)
-      const p = parseInt(params.get('preset') || '', 10)
-      if (p === 1 || p === 2 || p === 3) setPreset(p as DetailPreset)
-      const l = parseInt(params.get('layer') || '', 10)
-      if (!isNaN(l) && l >= 0) setSelectedLayer(l)
-      const vl = parseInt(params.get('vlayer') || '', 10)
-      if (!isNaN(vl) && vl >= 0) setSelectedVisionLayer(vl)
-      const stg = params.get('stage')
-      if (stg === 'all' || stg === 'vision' || stg === 'projector' || stg === 'text') {
-        setActiveStage(stg)
-      }
-      const n = params.get('node')
-      if (n) setSelectedNodeId(n)
-      const f = params.get('focus')
-      if (f) {
-        setFocusedNodeId(f)
-        prevFocusRef.current = f
-      }
-      const exp = params.get('expanded')
-      if (exp) setExpandedIds(new Set(exp.split(',').filter(Boolean)))
-      const collapsed = params.get('collapsed')
-      if (collapsed) setCollapsedIds(new Set(collapsed.split(',').filter(Boolean)))
-      const cmp = params.get('compare')
-      if (cmp) {
-        setCompareModel(cmp)
-        setShowCompareModal(true)
-      }
-    } catch {
-      // Ignore URL parsing errors
-    }
+    applyViewFromUrl()
+    prevFocusRef.current = new URLSearchParams(window.location.search).get('focus') || null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Back/forward to a URL with different spacing must apply even when the model (and this mount) did not change.
+  // The query as of the last render, to tell back/forward apart from a jump to an anchor on this page.
+  const lastSearchRef = useRef(window.location.search)
   useEffect(() => {
-    const onPop = () => applySpacingFromUrl()
+    lastSearchRef.current = window.location.search
+  })
+
+  // Back/forward between two URLs of the same model does not remount this component, so read the URL again.
+  // An anchor such as "Skip to main content" fires popstate too, and must not reset what the user has chosen since.
+  useEffect(() => {
+    const onPop = () => {
+      if (window.location.search !== lastSearchRef.current) applyViewFromUrl()
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -449,6 +445,8 @@ export default function DiagramView({ model }: { model: string }) {
     }
   }, [])
 
+  // The dialog is only on the page once the model is shown, and a URL with compare= asks for it before that.
+  const diagramReady = !loading && spec !== null
   useEffect(() => {
     if (showCompareModal) {
       // Place focus without opening suggestions or starting an extra search.
@@ -465,7 +463,7 @@ export default function DiagramView({ model }: { model: string }) {
     compareTriggerRef.current = null
     setShowCompareSuggestions(false)
     if (trigger.isConnected) trigger.focus({ preventScroll: true })
-  }, [showCompareModal])
+  }, [showCompareModal, diagramReady])
 
   // Search Hugging Face only while the comparison input is active.
   useEffect(() => {

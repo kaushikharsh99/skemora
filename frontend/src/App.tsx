@@ -51,7 +51,12 @@ function parseRouteFromLocation(): { model: string | null; view: AppView } {
   const v = params.get('view')
   if (v === 'gallery') return { model: null, view: 'gallery' }
   if (v === 'theme') return { model: null, view: 'theme' }
-  const path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '')
+  return parseRouteFromPath(window.location.pathname) ?? { model: null, view: 'home' }
+}
+
+/** The page a pathname names on its own (`/gallery`, `/theme` or `/org/repo`), or null for any other path. */
+function parseRouteFromPath(pathname: string): { model: string | null; view: AppView } | null {
+  const path = pathname.replace(/^\/+/, '').replace(/\/+$/, '')
   if (path === 'gallery') return { model: null, view: 'gallery' }
   if (path === 'theme') return { model: null, view: 'theme' }
   if (path && NESTED_MODEL_PATH_RE.test(path)) {
@@ -60,7 +65,23 @@ function parseRouteFromLocation(): { model: string | null; view: AppView } {
       return { model: path, view: 'home' }
     }
   }
-  return { model: null, view: 'home' }
+  return null
+}
+
+/** Everything DiagramView reads from the URL. It describes one model, so it must not outlive it. */
+const MODEL_VIEW_PARAMS = [
+  'model', 'view', 'spacing', 'preset', 'compare', 'layer', 'vlayer', 'stage', 'node', 'focus', 'expanded', 'collapsed',
+]
+
+function clearModelViewParams(url: URL) {
+  for (const name of MODEL_VIEW_PARAMS) url.searchParams.delete(name)
+}
+
+/** The query decides the page from here on, so a path that names a page of its own goes back to `/`. */
+function currentUrlWithoutPagePath(): URL {
+  const url = new URL(window.location.href)
+  if (parseRouteFromPath(url.pathname)) url.pathname = '/'
+  return url
 }
 
 export default function App() {
@@ -130,19 +151,23 @@ export default function App() {
   }, [cmdOpen, cmdQuery])
 
   useEffect(() => {
-    const onPop = () => setRoute(parseRouteFromLocation())
+    const onPop = () => {
+      const next = parseRouteFromLocation()
+      // Keep the same object for the same page. React would otherwise render between this listener and the one in
+      // DiagramView, which compares the URL with the one it last rendered.
+      setRoute(prev => (prev.model === next.model && prev.view === next.view ? prev : next))
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   const selectModel = (id: string | null, opts?: { view?: '2d' | '3d'; preset?: 1 | 2 | 3; compare?: string }) => {
     setRoute({ model: id, view: 'home' })
-    const url = new URL(window.location.href)
-    if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
+    const url = currentUrlWithoutPagePath()
+    // Another model starts from its defaults: never restore the previous model's layer, selection or spacing.
+    if (id !== model) clearModelViewParams(url)
     if (id) {
       url.searchParams.set('model', id)
-      // A different model starts at Standard spacing: never restore the previous model's spacing from the URL.
-      if (id !== model) url.searchParams.delete('spacing')
       if (opts?.view) url.searchParams.set('view', opts.view)
       else url.searchParams.delete('view')
       if (opts?.preset) url.searchParams.set('preset', String(opts.preset))
@@ -150,18 +175,7 @@ export default function App() {
       if (opts?.compare) url.searchParams.set('compare', opts.compare)
       else url.searchParams.delete('compare')
     } else {
-      url.searchParams.delete('model')
-      url.searchParams.delete('view')
-      url.searchParams.delete('spacing')
-      url.searchParams.delete('preset')
-      url.searchParams.delete('compare')
-      url.searchParams.delete('layer')
-      url.searchParams.delete('vlayer')
-      url.searchParams.delete('stage')
-      url.searchParams.delete('node')
-      url.searchParams.delete('focus')
-      url.searchParams.delete('expanded')
-      url.searchParams.delete('collapsed')
+      clearModelViewParams(url)
     }
     window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
     if (!id) window.scrollTo({ top: 0, behavior: 'auto' })
@@ -185,12 +199,10 @@ export default function App() {
 
   const openView = (nextView: 'gallery' | 'theme') => {
     setRoute({ model: null, view: nextView })
-    const url = new URL(window.location.href)
-    if (url.pathname === '/gallery' || url.pathname === '/theme') url.pathname = '/'
-    url.searchParams.delete('model')
-    url.searchParams.delete('preset')
+    const url = currentUrlWithoutPagePath()
+    clearModelViewParams(url)
     url.searchParams.set('view', nextView)
-    window.history.pushState(null, '', `${url.pathname}${url.search}`)
+    window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }
 

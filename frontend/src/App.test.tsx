@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { act, StrictMode } from 'react'
 import App, { cleanModelId, EXAMPLES } from './App'
@@ -157,31 +157,36 @@ describe('homepage, curated Vision/VLM presets, and URL cleaner', () => {
   })
 })
 
+/** jsdom has no ResizeObserver, DOMMatrixReadOnly or modal dialogs. */
+function stubMissingBrowserApis() {
+  ;(globalThis as any).ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as any
+  if (typeof (globalThis as any).DOMMatrixReadOnly === 'undefined') {
+    ;(globalThis as any).DOMMatrixReadOnly = class {} as any
+  }
+  if (typeof HTMLDialogElement !== 'undefined') {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.setAttribute('open', '')
+      }
+    }
+    if (!HTMLDialogElement.prototype.close) {
+      HTMLDialogElement.prototype.close = function () {
+        this.removeAttribute('open')
+        this.dispatchEvent(new Event('close'))
+      }
+    }
+  }
+}
+
 describe('unified interactive diagram viewer test', () => {
   beforeEach(() => {
     ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
     clearApiCache()
-    ;(globalThis as any).ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as any
-    if (typeof (globalThis as any).DOMMatrixReadOnly === 'undefined') {
-      ;(globalThis as any).DOMMatrixReadOnly = class {} as any
-    }
-    if (typeof HTMLDialogElement !== 'undefined') {
-      if (!HTMLDialogElement.prototype.showModal) {
-        HTMLDialogElement.prototype.showModal = function () {
-          this.setAttribute('open', '')
-        }
-      }
-      if (!HTMLDialogElement.prototype.close) {
-        HTMLDialogElement.prototype.close = function () {
-          this.removeAttribute('open')
-          this.dispatchEvent(new Event('close'))
-        }
-      }
-    }
+    stubMissingBrowserApis()
   })
 
   it('renders unified interactive diagram with detail presets and persists model state', async () => {
@@ -1020,6 +1025,109 @@ describe('unified interactive diagram viewer test', () => {
     globalThis.fetch = origFetch
     delete (window as any).location
     ;(window as any).location = originalLocation
+  })
+})
+
+describe('view state in the URL', () => {
+  const origFetch = globalThis.fetch
+  let container: HTMLElement
+  let root: ReturnType<typeof createRoot>
+
+  beforeEach(() => {
+    ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
+    clearApiCache()
+    stubMissingBrowserApis()
+    globalThis.fetch = (async (url: any) =>
+      String(url).includes('config.json')
+        ? {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              architectures: ['Qwen3ForCausalLM'],
+              model_type: 'qwen3',
+              hidden_size: 1024,
+              num_hidden_layers: 24,
+              num_attention_heads: 16,
+              num_key_value_heads: 8,
+              intermediate_size: 2816,
+              vocab_size: 151936,
+              max_position_embeddings: 32768,
+              hidden_act: 'silu',
+            }),
+          }
+        : { ok: false, status: 404 }) as any
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    globalThis.fetch = origFetch
+    window.history.replaceState(null, '', '/')
+  })
+
+  const open = async (url: string) => {
+    window.history.replaceState(null, '', url)
+    await act(async () => root.render(<App />))
+  }
+  const currentUrl = () => window.location.pathname + window.location.search + window.location.hash
+  const click = (selector: string) => act(async () => container.querySelector<HTMLElement>(selector)!.click())
+  const goTo = async (url: string) => {
+    // jsdom moves through its history asynchronously, so set the address and send the event a browser would send.
+    window.history.replaceState(null, '', url)
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+  }
+  const shown = () => ({
+    view: container.querySelector('[aria-label="Diagram view"] button[aria-pressed="true"]')?.textContent,
+    preset: container.querySelector('.slider-pill-btn.is-active')?.textContent?.match(/Overview|Modules|Deep/)?.[0],
+  })
+
+  it('leaves nothing of an /org/repo page behind when another page is opened', async () => {
+    await open('/Qwen/Qwen3-0.6B?layer=5&focus=attn&spacing=compact&expanded=a,b&utm_source=x#top')
+    await click('.nav-gallery-pill')
+    expect(currentUrl()).toBe('/?utm_source=x&view=gallery#top')
+  })
+
+  it('leaves nothing of an /org/repo page behind when the home page is opened', async () => {
+    await open('/Qwen/Qwen3-0.6B?layer=5&focus=attn#top')
+    await click('header.nav .brand')
+    expect(currentUrl()).toBe('/#top')
+  })
+
+  it('opens another model without the previous model\'s layer and selection', async () => {
+    await open('/Qwen/Qwen3-0.6B?layer=5&node=layer_5_attention&stage=text&view=3d&spacing=compact')
+    await click('.cmdk-trigger')
+    await click('.cmdk-list li:last-child .cmdk-item')
+    const params = new URLSearchParams(window.location.search)
+    expect(window.location.pathname).toBe('/')
+    expect(Array.from(params.keys())).toEqual(['model'])
+    expect(params.get('model')).not.toBe('Qwen/Qwen3-0.6B')
+  })
+
+  it('follows back and forward between two views of the same model', async () => {
+    const overview = '/?model=Qwen/Qwen3-0.6B&view=2d&preset=1'
+    const deep = '/?model=Qwen/Qwen3-0.6B&view=3d&preset=3&layer=2'
+    await open(overview)
+    await waitForResult(() => container.querySelector('.slider-pill-btn'))
+    expect(shown()).toEqual({ view: '2D', preset: 'Overview' })
+
+    await goTo(deep)
+    expect(shown()).toEqual({ view: '3D', preset: 'Deep' })
+    await goTo(overview)
+    expect(shown()).toEqual({ view: '2D', preset: 'Overview' })
+  })
+
+  it('keeps the chosen view when an anchor on the page fires popstate', async () => {
+    await open('/?model=Qwen/Qwen3-0.6B')
+    await waitForResult(() => container.querySelector('.slider-pill-btn'))
+    await click('.slider-pill-btn:nth-child(3)')
+    expect(shown().preset).toBe('Deep')
+    await goTo('/?model=Qwen/Qwen3-0.6B#main-content')
+    expect(shown().preset).toBe('Deep')
   })
 })
 
