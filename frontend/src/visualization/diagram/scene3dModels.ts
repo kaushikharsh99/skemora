@@ -111,6 +111,8 @@ uniform vec3 uFocusCell;
 uniform float uDetail;
 uniform float uGhost;
 uniform float uOpacity;
+uniform float uClipEnabled;
+uniform vec4 uClipPlane;
 uniform vec3 uRuleColor;
 uniform vec3 uMaskA;
 uniform vec3 uMaskB;
@@ -139,6 +141,8 @@ float bandMask(vec4 band, vec2 uv, vec2 cells, vec2 fw) {
 }
 
 void main() {
+  float clipDist = dot(vec4(vWorld, 1.0), uClipPlane);
+  if (uClipEnabled > 0.5 && clipDist < 0.0) discard;
   vec3 an = abs(vNormal);
   // The dominant normal component identifies the original face even on a fillet.
   bool front = an.z >= max(an.x, an.y);
@@ -252,6 +256,14 @@ void main() {
   if (uGhost > 0.5) col = mix(col, uBg, 0.62);
   col = mix(col, uBg, clamp(uDim, 0.0, 0.85));
 
+  if (uClipEnabled > 0.5) {
+    if (!gl_FrontFacing) {
+      col = mix(uDark * 0.6, uRuleColor, 0.34);
+    } else if (clipDist < 0.65) {
+      col = mix(col, uRuleColor, smoothstep(0.65, 0.0, clipDist) * 0.88);
+    }
+  }
+
   fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), uOpacity);
 }
 `
@@ -283,6 +295,8 @@ export function createTensorMaterial(reg: ResourceRegistry, blk: AtlasBlock, det
       uDetail: { value: detail },
       uGhost: { value: blk.ghost ? 1 : 0 },
       uOpacity: { value: 1 },
+      uClipEnabled: { value: 0 },
+      uClipPlane: { value: new THREE.Vector4(0, -1, 0, 10000) },
       uRuleColor: { value: new THREE.Color('#b45309') },
       uMaskA: { value: new THREE.Color('#efece5') },
       uMaskB: { value: new THREE.Color('#d2d0bd') },

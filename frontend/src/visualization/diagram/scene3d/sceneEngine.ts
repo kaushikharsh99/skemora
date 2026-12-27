@@ -50,9 +50,11 @@ export function mountSceneEngine(opts: MountSceneEngineOptions): { engine: Engin
   renderer.setClearColor(document.documentElement.dataset.theme === 'dark' ? '#0c0d10' : STUDIO_BG, 1)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.NoToneMapping
+  renderer.localClippingEnabled = true
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.width = '100%'
   renderer.domElement.style.height = '100%'
+  renderer.domElement.style.touchAction = 'none'
   renderer.domElement.style.cursor = 'grab'
   container.appendChild(renderer.domElement)
 
@@ -76,6 +78,7 @@ export function mountSceneEngine(opts: MountSceneEngineOptions): { engine: Engin
   controls.zoomToCursor = true
   controls.minDistance = 4
   controls.maxDistance = 3200
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
 
   const eng: Engine = {
     renderer,

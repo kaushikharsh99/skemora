@@ -12,6 +12,7 @@ import {
 } from '../scene3dModels'
 import { blockBox, CAM_DIR, frameGoal } from './cameraRig'
 import { ensureDims, ensureHalo } from './sceneBuilder'
+import { computeClipPlane, computeExplodeOffset, computeHeatPalette, type HeatBlockColor } from './sceneTools'
 import { stepTourClock, type Content, type Engine, type LiveSceneState, type Thread, type TourClockState } from './types'
 
 export interface FrameState {
@@ -25,9 +26,18 @@ export interface FrameState {
   dir: THREE.Vector3
   tmpBox: THREE.Box3
   winBox: THREE.Box3
+  boundsCenter: THREE.Vector3
+  clipPlane: THREE.Plane
+  clipPlanesArr: THREE.Plane[]
+  emptyPlanes: THREE.Plane[]
+  heatCacheKey: string
+  heatColors: Map<string, HeatBlockColor>
+  targetColor: THREE.Color
+  targetDark: THREE.Color
 }
 
 export function createFrameState(nowMs: number): FrameState {
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10000)
   return {
     tourClock: { lastStageKey: '', stageT0Ms: nowMs, pausedFrac: 0.35, wasPlaying: false },
     lastCascadeIdx: -1,
@@ -39,6 +49,14 @@ export function createFrameState(nowMs: number): FrameState {
     dir: new THREE.Vector3(),
     tmpBox: new THREE.Box3(),
     winBox: new THREE.Box3(),
+    boundsCenter: new THREE.Vector3(),
+    clipPlane,
+    clipPlanesArr: [clipPlane],
+    emptyPlanes: [],
+    heatCacheKey: '',
+    heatColors: new Map(),
+    targetColor: new THREE.Color(),
+    targetDark: new THREE.Color(),
   }
 }
 
@@ -167,13 +185,34 @@ export function updateSceneFrame(
   }
 
   const k = 1 - Math.exp(-dt * 7)
+  const clipSpec = computeClipPlane(L.tools.sliceAxis, L.tools.sliceFrac, c.atlas.bounds)
+  const clipping = clipSpec !== null
+  if (clipSpec) {
+    fs.clipPlane.normal.set(clipSpec.nx, clipSpec.ny, clipSpec.nz)
+    fs.clipPlane.constant = clipSpec.d
+  }
+  c.atlas.bounds.getCenter(fs.boundsCenter)
+  const heatKey = `${L.spec.name}:${L.tools.heatLens}:${L.themeDark ? 'd' : 'l'}:${c.atlas.blocks.length}`
+  if (heatKey !== fs.heatCacheKey) {
+    fs.heatCacheKey = heatKey
+    fs.heatColors = computeHeatPalette(c.atlas.blocks, L.spec, L.tools.heatLens, L.themeDark).colors
+  }
+
   for (const rt of c.blocks.values()) {
     const id = rt.blk.id
+    const off = computeExplodeOffset(rt.blk, fs.boundsCenter, L.tools.explode)
+    const mx = rt.basePos.x + off.dx
+    const my = rt.basePos.y + off.dy
+    const mz = rt.basePos.z + off.dz
+    rt.mesh.position.set(mx, my, mz)
+    if (rt.halo) rt.halo.position.set(mx, my, mz)
+    if (rt.dims) rt.dims.position.set(off.dx, off.dy, off.dz)
+    const isKbFocused = L.kbFocusBlockId === id
     const inIsoScope = Boolean(iso.active && rt.blk.headPrefix === iso.scopePrefix && rt.blk.headIndex != null)
     const matchesIso = !inIsoScope || doesBlockMatchIsolation(rt.blk, iso)
     const isIsolatedHeadSlice = Boolean(inIsoScope && iso.selectedHead != null && rt.blk.headIndex === iso.selectedHead)
     const hlT =
-      dst.has(id)
+      dst.has(id) || isKbFocused
         ? 1
         : src.has(id)
           ? 0.55
@@ -187,7 +226,7 @@ export function updateSceneFrame(
       : flow
         ? focus.has(id)
         : streamMatchesFilter(rt.blk, L.stageFilter)
-    const dimT = spotlight && !inFocus ? (inIsoScope ? 0.72 : rt.blk.condensed ? 0.5 : isTour ? 0.62 : 0.48) : 0
+    const dimT = spotlight && !inFocus && !isKbFocused ? (inIsoScope ? 0.72 : rt.blk.condensed ? 0.5 : isTour ? 0.62 : 0.48) : 0
     rt.hl += (hlT - rt.hl) * k
     rt.dim += (dimT - rt.dim) * k
     if (rt.mat) {
@@ -196,6 +235,19 @@ export function updateSceneFrame(
       if (rt.mat.transparent !== fade) {
         rt.mat.transparent = fade
         rt.mat.depthWrite = !fade
+      }
+      const wantSide = clipping ? THREE.DoubleSide : THREE.FrontSide
+      if (rt.mat.side !== wantSide) rt.mat.side = wantSide
+      u.uClipEnabled.value = clipping ? 1 : 0
+      if (clipSpec) {
+        ;(u.uClipPlane.value as THREE.Vector4).set(clipSpec.nx, clipSpec.ny, clipSpec.nz, clipSpec.d)
+      }
+      const hc = fs.heatColors.get(id)
+      if (hc) {
+        fs.targetColor.set(hc.base)
+        fs.targetDark.set(hc.dark)
+        ;(u.uColor.value as THREE.Color).lerp(fs.targetColor, k)
+        ;(u.uDark.value as THREE.Color).lerp(fs.targetDark, k)
       }
       u.uOpacity.value = 1 - rt.dim * 0.95
       u.uHighlight.value = rt.hl
@@ -206,23 +258,31 @@ export function updateSceneFrame(
       ;(u.uBandB.value as THREE.Vector4).set(0, 0, 0, 0)
       ;(u.uFocusCell.value as THREE.Vector3).set(0, 0, 0)
     }
-    for (const bm of rt.basic) bm.opacity = 1 - rt.dim * 0.8
+    const wantPlanes = clipping ? fs.clipPlanesArr : fs.emptyPlanes
+    for (const bm of rt.basic) {
+      bm.opacity = 1 - rt.dim * 0.8
+      if (bm.clippingPlanes !== wantPlanes) bm.clippingPlanes = wantPlanes
+    }
     if (rt.labelMat) rt.labelMat.opacity = 1 - rt.dim * 0.85
     if (rt.halo) {
       const hm = rt.halo.material as THREE.MeshBasicMaterial
-      const targetHalo = dst.has(id) ? (isTour && !L.isPlaying ? 0.24 : 0.2 + 0.08 * Math.sin(now / 260)) : 0
-      hm.opacity = dst.has(id) ? targetHalo : Math.max(0, hm.opacity - dt)
+      const activeHalo = dst.has(id) || isKbFocused
+      const targetHalo = activeHalo ? (isTour && !L.isPlaying ? 0.24 : 0.2 + 0.08 * Math.sin(now / 260)) : 0
+      hm.opacity = activeHalo ? targetHalo : Math.max(0, hm.opacity - dt)
       rt.halo.visible = hm.opacity > 0.01
-    } else if (dst.has(id)) {
+    } else if (dst.has(id) || isKbFocused) {
       ensureHalo(c, rt)
     }
     const showDims =
-      (L.preset >= 2 && (dimsBudget.has(id) || eng.hover?.id === id)) ||
+      (L.preset >= 2 && (dimsBudget.has(id) || eng.hover?.id === id || isKbFocused)) ||
       (!isTour && L.preset >= 3 && (iso.active ? inIsoScope && matchesIso : focus.has(id) && rt.blk.z > -0.5))
-    if (showDims) ensureDims(c, rt)
+    if (showDims) {
+      const d = ensureDims(c, rt)
+      if (d) d.position.set(off.dx, off.dy, off.dz)
+    }
     if (rt.dims) rt.dims.visible = showDims
     if (rt.label) {
-      rt.label.position.y = rt.labelBaseY + (showDims && rt.blk.dimX ? 1.6 : 0)
+      rt.label.position.set(mx, rt.labelBaseY + off.dy + (showDims && rt.blk.dimX ? 1.6 : 0), mz + rt.blk.dz / 2 + 0.05)
     }
   }
 
@@ -450,8 +510,9 @@ export function updateSceneFrame(
     const dist = camera.position.distanceTo(sec.label.position)
     const headerPx = (1.9 * pxPerWorld) / Math.max(1, camera.position.distanceTo(controls.target))
     const zoomedOut = Math.min(1, Math.max(0, (12 - headerPx) / 3))
-    const op = zoomedOut * (spotlight ? 0.55 : 1)
-    sec.lineMat.opacity = 0.1 + 0.7 * zoomedOut
+    const sectionClipped = Boolean(clipSpec && fs.clipPlane.distanceToPoint(sec.label.position) < -0.5)
+    const op = zoomedOut * (spotlight ? 0.55 : 1) * (sectionClipped ? 0.22 : 1)
+    sec.lineMat.opacity = (0.1 + 0.7 * zoomedOut) * (sectionClipped ? 0.22 : 1)
     for (const mm of sec.mats) mm.opacity = op
     tmpA.copy(sec.label.position).project(camera)
     const inFront = tmpA.z > -1 && tmpA.z < 1
@@ -467,6 +528,10 @@ export function updateSceneFrame(
   }
   for (const rt of c.blocks.values()) {
     if (!rt.label) continue
+    if (clipSpec && fs.clipPlane.distanceToPoint(rt.mesh.position) < -0.5) {
+      rt.label.visible = false
+      continue
+    }
     const dist = camera.position.distanceTo(rt.label.position)
     const px = ((rt.blk.label?.size ?? 1) * pxPerWorld) / Math.max(1, dist)
     rt.label.visible = px > 6.5

@@ -18,6 +18,7 @@ import type {
   ResourceRegistry,
 } from '../scene3dModels'
 import type { StageNarration } from '../scene3dNarration'
+import type { SceneToolState } from './sceneTools'
 
 export type { FlowStage, FlowToken, VisionPatchGrid }
 
@@ -122,6 +123,7 @@ export interface BlockRuntime {
   basic: THREE.MeshBasicMaterial[]
   label: THREE.Mesh | null
   labelBaseY: number
+  basePos: THREE.Vector3
   labelMat: THREE.MeshBasicMaterial | null
   halo: THREE.Mesh | null
   dims: THREE.Group | null
@@ -192,4 +194,7 @@ export interface LiveSceneState {
   activeHeadScope: AtlasHeadScope | null
   isolation: HeadIsolationState
   paused: boolean
+  tools: SceneToolState
+  kbFocusBlockId: string | null
+  themeDark: boolean
 }

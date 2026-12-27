@@ -39,6 +39,11 @@ import {
 import { buildContent } from './scene3d/sceneBuilder'
 import { mountSceneEngine } from './scene3d/sceneEngine'
 import { Scene3DOverlays } from './scene3d/Scene3DOverlays'
+import {
+  DEFAULT_TOOL_STATE,
+  computeHeatPalette,
+  type SceneToolState,
+} from './scene3d/sceneTools'
 import '../../styles/scene3d.css'
 
 registerAtlasBuilder(buildModelAtlas)
@@ -91,12 +96,17 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   const [kvGroupFilter, setKvGroupFilter] = useState<number | null>(null)
   const [pinnedScopePrefix, setPinnedScopePrefix] = useState<string | null>(null)
   const [headWindow, setHeadWindow] = useState<{ start: number; prefix: string | null }>({ start: 0, prefix: null })
+  const [tools, setTools] = useState<SceneToolState>(DEFAULT_TOOL_STATE)
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [kbFocusBlockId, setKbFocusBlockId] = useState<string | null>(null)
+  const [ariaAnnouncement, setAriaAnnouncement] = useState('')
 
   useEffect(() => {
     setSelectedHead(null)
     setKvGroupFilter(null)
     setPinnedScopePrefix(null)
     setHeadWindow({ start: 0, prefix: null })
+    setKbFocusBlockId(null)
   }, [spec, selectedLayer, selectedVisionLayer])
 
   useEffect(() => {
@@ -206,13 +216,21 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
 
   const applyHeadSelectionRef = useRef(applyHeadSelection)
   applyHeadSelectionRef.current = applyHeadSelection
+  const heatPalette = useMemo(
+    () => computeHeatPalette(atlas.blocks, spec, tools.heatLens, theme === 'dark'),
+    [atlas.blocks, spec, tools.heatLens, theme],
+  )
+  const focusableBlocks = useMemo(() => atlas.blocks.filter(b => !b.ghost), [atlas.blocks])
+
   const live = useRef<LiveSceneState>({
     spec, preset, activeStage, stageIdx, isPlaying, playbackSpeed, followCamera,
     selectedNodeId, flowTimeline, tokens, mode, stageFilter, activeHeadScope, isolation, paused,
+    tools, kbFocusBlockId, themeDark: theme === 'dark',
   })
   live.current = {
     spec, preset, activeStage, stageIdx, isPlaying, playbackSpeed, followCamera,
     selectedNodeId, flowTimeline, tokens, mode, stageFilter, activeHeadScope, isolation, paused,
+    tools, kbFocusBlockId, themeDark: theme === 'dark',
   }
   const modeRef = useRef(mode)
   modeRef.current = mode
@@ -366,6 +384,72 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     [narrateStageOverride, activeStage, spec, tokens, visionGrid, selectedLayer, selectedVisionLayer, atlas],
   )
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const tag = (e.target as HTMLElement | null)?.tagName
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+    const eng = engineRef.current
+    if (!eng) return
+
+    const orbitBy = (dTheta: number, dPhi: number, zoomFactor = 1) => {
+      e.preventDefault()
+      const off = new THREE.Vector3().copy(eng.camera.position).sub(eng.controls.target)
+      const sph = new THREE.Spherical().setFromVector3(off)
+      sph.theta += dTheta
+      sph.phi = Math.max(0.12, Math.min(Math.PI - 0.12, sph.phi + dPhi))
+      sph.radius = Math.max(eng.controls.minDistance, Math.min(eng.controls.maxDistance, sph.radius * zoomFactor))
+      off.setFromSpherical(sph)
+      eng.camera.position.copy(eng.controls.target).add(off)
+      eng.controls.update()
+      eng.goal = null
+      eng.userOverrideUntil = performance.now() + 6000
+    }
+
+    if (e.key === 'ArrowLeft') orbitBy(-Math.PI / 12, 0)
+    else if (e.key === 'ArrowRight') orbitBy(Math.PI / 12, 0)
+    else if (e.key === 'ArrowUp') orbitBy(0, -Math.PI / 18)
+    else if (e.key === 'ArrowDown') orbitBy(0, Math.PI / 18)
+    else if (e.key === '+' || e.key === '=') orbitBy(0, 0, 0.84)
+    else if (e.key === '-' || e.key === '_') orbitBy(0, 0, 1.19)
+    else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
+      e.preventDefault()
+      setKbFocusBlockId(null)
+      eng.userOverrideUntil = 0
+      eng.goal = frameGoal(eng, atlas.bounds, 1.04)
+      setAriaAnnouncement('Camera reset to fit full model.')
+    } else if (e.key === '[' || e.key === ']') {
+      if (focusableBlocks.length === 0) return
+      e.preventDefault()
+      const curIdx = kbFocusBlockId ? focusableBlocks.findIndex(b => b.id === kbFocusBlockId) : -1
+      const delta = e.key === ']' ? 1 : -1
+      const nextIdx = (curIdx + delta + focusableBlocks.length) % focusableBlocks.length
+      const next = focusableBlocks[nextIdx]
+      setKbFocusBlockId(next.id)
+      const box = blockBox(next, new THREE.Box3())
+      eng.userOverrideUntil = 0
+      eng.goal = frameGoal(eng, box, 1.25, CAM_DIR)
+      const metric = heatPalette.colors.get(next.id)?.valueLabel
+      setAriaAnnouncement(
+        `${nextIdx + 1} of ${focusableBlocks.length}: ${next.name}, ${next.role}, shape ${next.shape}${metric ? `, ${metric}` : ''}.`,
+      )
+    } else if (e.key === 'Enter' && kbFocusBlockId) {
+      const blk = atlas.blockById.get(kbFocusBlockId)
+      if (!blk) return
+      e.preventDefault()
+      const ranked = blk.stages
+        .map(sid => ({ sid, idx: flowTimeline.findIndex(s => s.id === sid) }))
+        .filter(r => r.idx >= 0)
+        .sort((a, b) => a.idx - b.idx)
+      const st = ranked[0] ? flowTimeline[ranked[0].idx] : null
+      const target = st?.targetNodeIds?.[0]
+      if (target) onSelectNode(target)
+      setAriaAnnouncement(`Selected ${blk.name} (${blk.shape}).`)
+    } else if (e.key === 'Escape' && kbFocusBlockId) {
+      setKbFocusBlockId(null)
+      onSelectNode(null)
+      setAriaAnnouncement('Cleared 3D block focus.')
+    }
+  }
+
   if (webglUnavailable) {
     return (
       <div className="scene3d-fallback" role="status">
@@ -376,7 +460,16 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   }
 
   return (
-    <div className="scene3d-root">
+    <div
+      className="scene3d-root"
+      tabIndex={0}
+      role="region"
+      aria-label="Interactive 3D tensor atlas. Arrow keys orbit, plus and minus zoom, brackets step blocks, Enter inspects, R resets camera."
+      onKeyDown={handleKeyDown}
+    >
+      <div className="ui-visually-hidden" aria-live="polite" aria-atomic="true">
+        {ariaAnnouncement}
+      </div>
       <div ref={containerRef} className="scene3d-webgl-mount" />
       <div ref={captionElRef} className="scene3d-caption" aria-hidden="true" style={{ opacity: 0 }}>
         {activeStage && (
@@ -413,6 +506,11 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
         onStartTour={onStartTour}
         contextLost={contextLost}
         hover={hover}
+        tools={tools}
+        toolsOpen={toolsOpen}
+        onToggleToolsOpen={() => setToolsOpen(v => !v)}
+        onChangeTools={setTools}
+        heatLegend={heatPalette.legend}
       />
     </div>
   )
