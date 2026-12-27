@@ -1,0 +1,267 @@
+{
+  "source": "huggingface_live",
+  "repoId": "facebook/encodec_24khz",
+  "domainFamily": "audio",
+  "subfamilyId": "audio.neural_codec_rvq",
+  "configFile": "config.json",
+  "rawConfig": {
+    "_name_or_path": "ArthurZ/encodec_24khz",
+    "architectures": [
+      "EncodecModel"
+    ],
+    "audio_channels": 1,
+    "chunk_length_s": null,
+    "codebook_dim": 128,
+    "codebook_size": 1024,
+    "compress": 2,
+    "dilation_growth_rate": 2,
+    "hidden_size": 128,
+    "kernel_size": 7,
+    "last_kernel_size": 7,
+    "model_type": "encodec",
+    "norm_type": "weight_norm",
+    "normalize": false,
+    "num_filters": 32,
+    "num_lstm_layers": 2,
+    "num_residual_layers": 1,
+    "overlap": null,
+    "pad_mode": "reflect",
+    "residual_kernel_size": 3,
+    "sampling_rate": 24000,
+    "target_bandwidths": [
+      1.5,
+      3,
+      6,
+      12,
+      24
+    ],
+    "torch_dtype": "float32",
+    "transformers_version": "4.31.0.dev0",
+    "trim_right_ratio": 1,
+    "upsampling_ratios": [
+      8,
+      5,
+      4,
+      2
+    ],
+    "use_causal_conv": true
+  },
+  "tensorSample": [
+    {
+      "name": "decoder.layers.0.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        512
+      ],
+      "numel": 512
+    },
+    {
+      "name": "decoder.layers.0.conv.weight_g",
+      "dtype": "F32",
+      "shape": [
+        512,
+        1,
+        1
+      ],
+      "numel": 512
+    },
+    {
+      "name": "decoder.layers.0.conv.weight_v",
+      "dtype": "F32",
+      "shape": [
+        512,
+        128,
+        7
+      ],
+      "numel": 458752
+    },
+    {
+      "name": "decoder.layers.1.lstm.bias_hh_l0",
+      "dtype": "F32",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "decoder.layers.1.lstm.bias_hh_l1",
+      "dtype": "F32",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "decoder.layers.1.lstm.bias_ih_l0",
+      "dtype": "F32",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "decoder.layers.1.lstm.bias_ih_l1",
+      "dtype": "F32",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "decoder.layers.1.lstm.weight_hh_l0",
+      "dtype": "F32",
+      "shape": [
+        2048,
+        512
+      ],
+      "numel": 1048576
+    },
+    {
+      "name": "decoder.layers.1.lstm.weight_hh_l1",
+      "dtype": "F32",
+      "shape": [
+        2048,
+        512
+      ],
+      "numel": 1048576
+    },
+    {
+      "name": "decoder.layers.1.lstm.weight_ih_l0",
+      "dtype": "F32",
+      "shape": [
+        2048,
+        512
+      ],
+      "numel": 1048576
+    },
+    {
+      "name": "decoder.layers.1.lstm.weight_ih_l1",
+      "dtype": "F32",
+      "shape": [
+        2048,
+        512
+      ],
+      "numel": 1048576
+    },
+    {
+      "name": "decoder.layers.10.block.1.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        32
+      ],
+      "numel": 32
+    },
+    {
+      "name": "decoder.layers.10.block.1.conv.weight_g",
+      "dtype": "F32",
+      "shape": [
+        32,
+        1,
+        1
+      ],
+      "numel": 32
+    },
+    {
+      "name": "decoder.layers.10.block.1.conv.weight_v",
+      "dtype": "F32",
+      "shape": [
+        32,
+        64,
+        3
+      ],
+      "numel": 6144
+    },
+    {
+      "name": "decoder.layers.10.block.3.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        64
+      ],
+      "numel": 64
+    },
+    {
+      "name": "decoder.layers.10.block.3.conv.weight_g",
+      "dtype": "F32",
+      "shape": [
+        64,
+        1,
+        1
+      ],
+      "numel": 64
+    },
+    {
+      "name": "decoder.layers.10.block.3.conv.weight_v",
+      "dtype": "F32",
+      "shape": [
+        64,
+        32,
+        1
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "decoder.layers.10.shortcut.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        64
+      ],
+      "numel": 64
+    },
+    {
+      "name": "decoder.layers.10.shortcut.conv.weight_g",
+      "dtype": "F32",
+      "shape": [
+        64,
+        1,
+        1
+      ],
+      "numel": 64
+    },
+    {
+      "name": "decoder.layers.10.shortcut.conv.weight_v",
+      "dtype": "F32",
+      "shape": [
+        64,
+        64,
+        1
+      ],
+      "numel": 4096
+    },
+    {
+      "name": "decoder.layers.12.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        32
+      ],
+      "numel": 32
+    },
+    {
+      "name": "decoder.layers.12.conv.weight_g",
+      "dtype": "F32",
+      "shape": [
+        64,
+        1,
+        1
+      ],
+      "numel": 64
+    },
+    {
+      "name": "decoder.layers.12.conv.weight_v",
+      "dtype": "F32",
+      "shape": [
+        64,
+        32,
+        4
+      ],
+      "numel": 8192
+    },
+    {
+      "name": "decoder.layers.13.block.1.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        16
+      ],
+      "numel": 16
+    }
+  ]
+}

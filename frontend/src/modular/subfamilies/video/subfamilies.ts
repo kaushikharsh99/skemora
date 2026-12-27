@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "video",
     "title": "3D-RoPE Spatiotemporal Video Flow DiT (Wan / LTX / CogVideoX / HunyuanVideo)",
     "priority": "P2",
-    "status": "supported",
+    "status": "verified_template",
     "generativeParadigms": [
       "generative.flow_matching"
     ],
@@ -113,7 +113,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vdit_time",
@@ -132,7 +133,8 @@ export const SUBFAMILIES = [
           "time_embedder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vdit_vae_in",
@@ -156,7 +158,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "vdit_cond",
           "vdit_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vdit_blocks",
@@ -182,6 +185,25 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 30,
         "edgesFrom": [
           "vdit_vae_in"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "vdit_rope3d",
+            "label": "3D-RoPE Axis Rotation",
+            "badge": "3D-ROPE",
+            "formula": "Q, K = RoPE_3D(t, h, w)",
+            "shapeExpr": "[B, T*H*W, D_enc]",
+            "summary": "Jointly encodes temporal frame index and 2D spatial patch coordinates."
+          },
+          {
+            "id": "vdit_flow",
+            "label": "Rectified Flow Velocity Update",
+            "badge": "FLOW",
+            "formula": "z_{t-dt} = z_t - dt * v_theta(z_t, t)",
+            "shapeExpr": "[B, C_latent, T, H, W]",
+            "summary": "Advances video latent along straight ODE denoising trajectory."
+          }
         ]
       },
       {
@@ -206,20 +228,22 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vdit_blocks"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
       "wan2.2",
       "cosmos"
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "video.diffusion_unet_temporal",
     "domainFamily": "video",
     "title": "Spatio-Temporal Motion U-Net (SVD / AnimateDiff / I2VGenXL)",
     "priority": "P2",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -286,7 +310,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vunet_time",
@@ -305,7 +330,8 @@ export const SUBFAMILIES = [
           "time_embedding"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vunet_down",
@@ -331,7 +357,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "vunet_cond",
           "vunet_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vunet_up",
@@ -356,7 +383,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "vunet_down"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vunet_vae",
@@ -379,20 +407,22 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vunet_up"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
       "hallo",
       "liveportrait"
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "video.factorized_spatiotemporal_transformer",
     "domainFamily": "video",
     "title": "Divided Space-Time Video Transformer (TimeSformer)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -434,7 +464,8 @@ export const SUBFAMILIES = [
           "embeddings"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "fact_time",
@@ -459,7 +490,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "fact_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fact_space",
@@ -484,7 +516,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "fact_time"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "fact_head",
@@ -506,16 +539,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "fact_space"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.joint_spatiotemporal_transformer",
     "domainFamily": "video",
     "title": "Joint Spatiotemporal Tubelet Transformer (ViViT / VideoPrism / XCLIP)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment",
       "objective.masked_reconstruction"
@@ -572,7 +607,8 @@ export const SUBFAMILIES = [
           "patch_embeddings"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vid_joint",
@@ -597,7 +633,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "vid_input"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vid_pool",
@@ -620,7 +657,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vid_joint"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vid_head",
@@ -642,16 +680,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "vid_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.masked_video_pretraining",
     "domainFamily": "video",
     "title": "Masked Tube Video Pretraining (VideoMAE / VideoMAE-v2 / MaskFeat)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction"
     ],
@@ -695,7 +735,8 @@ export const SUBFAMILIES = [
           "mask_token"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vmae_enc",
@@ -719,7 +760,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "vmae_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vmae_dec",
@@ -743,7 +785,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vmae_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vmae_head",
@@ -764,16 +807,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "vmae_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.cnn_3d",
     "domainFamily": "video",
     "title": "3D & SlowFast ConvNet Video Backbone (I3D / R(2+1)D / SlowFast)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -824,7 +869,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "c3d_fast",
@@ -844,7 +890,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "c3d_fuse",
@@ -867,7 +914,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "c3d_slow",
           "c3d_fast"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "c3d_head",
@@ -889,16 +937,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "c3d_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.hierarchical_window_transformer",
     "domainFamily": "video",
     "title": "3D Window & Multiscale Pooling Transformer (Video Swin / MViTv2)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -945,7 +995,8 @@ export const SUBFAMILIES = [
           "patch_embed"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "patchify"
+        "visualKind": "patchify",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vswin_stages",
@@ -969,7 +1020,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "vswin_stem"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vswin_norm",
@@ -990,7 +1042,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vswin_stages"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vswin_head",
@@ -1012,16 +1065,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "vswin_norm"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.streaming_memory",
     "domainFamily": "video",
     "title": "Streaming Video Memory Attention (SAM 2 Video / Cutie / XMem)",
     "priority": "P3",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.instance_segmentation"
     ],
@@ -1076,7 +1131,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "strm_memattn",
@@ -1099,7 +1155,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "strm_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "strm_dec",
@@ -1120,7 +1177,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "strm_memattn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "strm_bank",
@@ -1141,16 +1199,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "strm_dec"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.temporal_convolution",
     "domainFamily": "video",
     "title": "Temporal Shift & Dynamic Multi-Scale Temporal CNN (TSM / TAM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification"
     ],
@@ -1193,7 +1253,8 @@ export const SUBFAMILIES = [
           "shift"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tsm_2d",
@@ -1216,7 +1277,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "tsm_shift"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tsm_pool",
@@ -1237,7 +1299,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tsm_2d"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tsm_head",
@@ -1258,16 +1321,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "tsm_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "video.object_tracking_memory",
     "domainFamily": "video",
     "title": "End-to-End Query Propagation Multi-Object Tracker (MOTR / TrackFormer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection"
     ],
@@ -1311,7 +1376,8 @@ export const SUBFAMILIES = [
           "encoder"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 6
+        "defaultRepeatCount": 6,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "motr_qim",
@@ -1334,7 +1400,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "motr_det"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "motr_dec",
@@ -1356,7 +1423,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "motr_qim"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "motr_head",
@@ -1378,16 +1446,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "motr_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.temporal_action_localization",
     "domainFamily": "video",
     "title": "Anchor-Free Multi-Scale Temporal Action Pyramid (ActionFormer / TriDet)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection"
     ],
@@ -1430,7 +1500,8 @@ export const SUBFAMILIES = [
           "embd"
         ],
         "previewKind": "bidirectional",
-        "visualKind": "conv_scan"
+        "visualKind": "conv_scan",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "actf_pyr",
@@ -1452,7 +1523,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "actf_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "actf_fpn",
@@ -1474,7 +1546,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "actf_pyr"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "actf_head",
@@ -1496,16 +1569,18 @@ export const SUBFAMILIES = [
         "previewKind": "head",
         "edgesFrom": [
           "actf_fpn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.video_tokenizer_codec",
     "domainFamily": "video",
     "title": "Causal 3D LFQ/VQ Video Tokenizer (MAGVIT-v2 / Cosmos-Tokenizer)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.vq_latent"
     ],
@@ -1552,7 +1627,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "encoder\\.conv_in"
         ],
-        "previewKind": "embed"
+        "previewKind": "embed",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vtok_enc",
@@ -1575,7 +1651,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vtok_stem"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "vtok_lfq",
@@ -1598,7 +1675,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "vtok_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vtok_dec",
@@ -1621,16 +1699,18 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vtok_lfq"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.autoregressive_generation",
     "domainFamily": "video",
     "title": "Next-Frame / Spatiotemporal Token AR Generator (VideoGPT / LVM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.vq_latent"
@@ -1678,7 +1758,8 @@ export const SUBFAMILIES = [
           "vqvae\\.encoder"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vgpt_emb",
@@ -1699,7 +1780,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vgpt_tok"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "vgpt_ar",
@@ -1724,7 +1806,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "vgpt_emb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vgpt_dec",
@@ -1748,10 +1831,10 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vgpt_ar"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

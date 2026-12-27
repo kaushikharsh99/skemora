@@ -179,6 +179,12 @@ export type TopologyStageOpKind =
   | 'projector'
   | 'pool'
   | 'head'
+  | 'spatial'
+  | 'field'
+  | 'tabular'
+  | 'tree'
+  | 'action'
+  | 'world'
 
 export type PreviewMatrixKind =
   | 'causal'
@@ -309,13 +315,23 @@ export interface TopologyStageTemplate {
   isDashedEdge?: boolean
 }
 
+export type SubfamilyStatus =
+  | 'verified_native'
+  | 'verified_template'
+  | 'declarative_preview'
+  | 'supported'
+  | 'partial'
+  | 'planned'
+  | 'optional'
+
 export interface SubfamilyCatalogEntry {
   id: string
   domainFamily: DomainFamilyId
   title: string
   priority: 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6'
-  status: 'supported' | 'partial' | 'planned' | 'optional'
+  status: SubfamilyStatus
   usesNativeTransformerRenderer?: boolean
+  paramFormula?: string
   compatibilityAliases?: string[]
   generativeParadigms?: GenerativeParadigmId[]
   trainingObjectives?: TrainingObjectiveId[]

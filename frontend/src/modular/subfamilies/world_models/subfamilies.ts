@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "world_models",
     "title": "Joint-Embedding Predictive World Model (I-JEPA / V-JEPA / V-JEPA 2)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model"
     ],
@@ -63,7 +63,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_tgt_ema",
@@ -84,7 +85,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 12
+        "defaultRepeatCount": 12,
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_pred",
@@ -109,7 +111,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "wm_ctx",
           "wm_tgt_ema"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wm_head",
@@ -131,16 +134,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "wm_pred"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.latent_dynamics",
     "domainFamily": "world_models",
     "title": "Recurrent State-Space Imagination Model (DreamerV3 / PlaNet / TD-MPC2)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model",
       "generative.vae"
@@ -198,9 +203,10 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "encoder",
-          "rssm.obs_mlp"
+          "rssm\\.obs_mlp"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ld_rssm",
@@ -217,15 +223,16 @@ export const SUBFAMILIES = [
           "KL Dynamic Balancing"
         ],
         "tensorPatterns": [
-          "rssm.gru",
-          "rssm.img_out"
+          "rssm\\.gru",
+          "rssm\\.img_out"
         ],
         "previewKind": "causal",
         "repeatCountKey": "horizon",
         "defaultRepeatCount": 15,
         "edgesFrom": [
           "ld_enc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ld_rew",
@@ -249,7 +256,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "ld_rssm"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ld_ac",
@@ -272,16 +280,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ld_rew"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.pixel_autoregressive",
     "domainFamily": "world_models",
     "title": "Discrete Latent Action Interactive World Model (Genie 1–4)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model",
       "generative.discrete_diffusion",
@@ -321,11 +331,12 @@ export const SUBFAMILIES = [
           "Discrete Token Grid"
         ],
         "tensorPatterns": [
-          "tokenizer.encoder",
-          "tokenizer.quantize"
+          "tokenizer\\.encoder",
+          "tokenizer\\.quantize"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "genie_lam",
@@ -349,7 +360,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "genie_vq"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "genie_dyn",
@@ -372,7 +384,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "genie_lam"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "genie_dec",
@@ -389,21 +402,23 @@ export const SUBFAMILIES = [
           "Interactive World Frame"
         ],
         "tensorPatterns": [
-          "tokenizer.decoder"
+          "tokenizer\\.decoder"
         ],
         "previewKind": "causal",
         "edgesFrom": [
           "genie_dyn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.video_diffusion_dynamics",
     "domainFamily": "world_models",
     "title": "Action-Conditioned Frame Diffusion Simulator (DIAMOND / GameNGen)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score",
       "generative.latent_world_model"
@@ -443,10 +458,11 @@ export const SUBFAMILIES = [
           "Pixel-Space Exactness"
         ],
         "tensorPatterns": [
-          "unet.conv_in"
+          "unet\\.conv_in"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dmnd_time",
@@ -467,13 +483,14 @@ export const SUBFAMILIES = [
           "action_embed"
         ],
         "previewKind": "causal",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dmnd_unet",
         "label": "Action-Conditioned Diffusion UNet (Fast 3-Step Sampling World Engine)",
         "badge": "WORLD DIFFUSION UNET",
-        "opKind": "unet",
+        "opKind": "conv",
         "componentKind": "unet_down",
         "shapeExpr": "[B, C_out, H, W]",
         "formula": "x_hat_0 = EDM_DenoiseUNet(X_in, c_mod) -> 3-Step Sampler [@ 10Hz+]",
@@ -484,15 +501,16 @@ export const SUBFAMILIES = [
           "3-Step Fast Inference"
         ],
         "tensorPatterns": [
-          "unet.down_blocks",
-          "unet.up_blocks"
+          "unet\\.down_blocks",
+          "unet\\.up_blocks"
         ],
         "previewKind": "causal",
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "dmnd_in",
           "dmnd_time"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "dmnd_out",
@@ -509,24 +527,26 @@ export const SUBFAMILIES = [
           "Interactive Simulation"
         ],
         "tensorPatterns": [
-          "unet.conv_out"
+          "unet\\.conv_out"
         ],
         "previewKind": "causal",
         "edgesFrom": [
           "dmnd_unet"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
       "open-oasis"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.environment_token_model",
     "domainFamily": "world_models",
     "title": "Interleaved Observation-Action World Token Model (IRIS / TWM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive",
       "generative.vq_latent"
@@ -574,10 +594,11 @@ export const SUBFAMILIES = [
           "Compact Token Grammar"
         ],
         "tensorPatterns": [
-          "tokenizer.encoder",
-          "tokenizer.quantizer"
+          "tokenizer\\.encoder",
+          "tokenizer\\.quantizer"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "etm_pack",
@@ -594,12 +615,13 @@ export const SUBFAMILIES = [
           "17-Token Frame Block"
         ],
         "tensorPatterns": [
-          "world_model.embedder"
+          "world_model\\.embedder"
         ],
         "previewKind": "causal",
         "edgesFrom": [
           "etm_vq"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "etm_tr",
@@ -616,14 +638,15 @@ export const SUBFAMILIES = [
           "RL Reward / End Predict"
         ],
         "tensorPatterns": [
-          "world_model.blocks"
+          "world_model\\.blocks"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_layers",
         "defaultRepeatCount": 10,
         "edgesFrom": [
           "etm_pack"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "etm_ac",
@@ -645,16 +668,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "etm_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.reward_value_dynamics",
     "domainFamily": "world_models",
     "title": "Value-Equivalent Latent Dynamics & MCTS Planner (MuZero / EfficientZero)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.latent_world_model"
     ],
@@ -705,7 +730,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "representation_network"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "muz_dyn",
@@ -729,7 +755,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "muz_rep"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "muz_mcts",
@@ -752,7 +779,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "muz_dyn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "muz_out",
@@ -775,16 +803,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "muz_mcts"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.simulator_surrogate",
     "domainFamily": "world_models",
     "title": "Real-Time Neural Game/Physics Frame Emulator (GameNGen / Neural Engine)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.diffusion_score"
     ],
@@ -827,7 +857,8 @@ export const SUBFAMILIES = [
           "input_buffer"
         ],
         "previewKind": "causal",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sim_enc",
@@ -844,13 +875,14 @@ export const SUBFAMILIES = [
           "History Stack"
         ],
         "tensorPatterns": [
-          "vae.encoder"
+          "vae\\.encoder"
         ],
         "previewKind": "bidirectional",
         "column": "right",
         "edgesFrom": [
           "sim_buf"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sim_unet",
@@ -875,7 +907,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "sim_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sim_vae",
@@ -892,15 +925,15 @@ export const SUBFAMILIES = [
           "Interactive Loop Ready"
         ],
         "tensorPatterns": [
-          "vae.decoder"
+          "vae\\.decoder"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sim_unet"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

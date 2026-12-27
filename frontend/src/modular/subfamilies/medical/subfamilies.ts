@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "medical",
     "title": "High-Res 2D Medical Imaging Classifier (CheXNet / RadImageNet)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.embedding_pooling"
@@ -52,7 +52,8 @@ export const SUBFAMILIES = [
           "stem",
           "conv1"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "m2d_bb",
@@ -76,7 +77,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "m2d_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "m2d_attn",
@@ -99,7 +101,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "m2d_bb"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "m2d_head",
@@ -121,16 +124,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "m2d_attn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.3d_volume_encoder",
     "domainFamily": "medical",
     "title": "Anisotropic 3D Volumetric CT/MRI Encoder (3D ResNet / Med3D)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.embedding_pooling",
       "head.sequence_classification"
@@ -175,7 +180,8 @@ export const SUBFAMILIES = [
           "conv_in",
           "patch_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "m3d_res",
@@ -202,7 +208,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "m3d_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "m3d_pool",
@@ -225,7 +232,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "m3d_res"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "m3d_head",
@@ -248,16 +256,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "m3d_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.medical_segmentation",
     "domainFamily": "medical",
     "title": "Volumetric Skip U-Net & 3D SwinUNETR Segmentation (nnU-Net / SwinUNETR / UNETR)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation"
     ],
@@ -308,15 +318,16 @@ export const SUBFAMILIES = [
           "Multi-Modal MRI Pack"
         ],
         "tensorPatterns": [
-          "conv_blocks_context.0"
+          "conv_blocks_context\\.0"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "med_enc",
         "label": "Multi-Scale 3D U-Net / SwinUNETR Hierarchical Encoder Pyramid",
         "badge": "3D U-NET / SWIN ENC",
-        "opKind": "unet",
+        "opKind": "conv",
         "componentKind": "unet_down",
         "shapeExpr": "[B, D_bot, d, h, w]",
         "formula": "S_1..S_5, B = 3D_Encoder_Downsample(F_0) [Preserves full skip taps]",
@@ -335,6 +346,25 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "med_in"
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc",
+        "subSteps": [
+          {
+            "id": "med_conv3d",
+            "label": "Volumetric Conv / ViT Blocks",
+            "badge": "CONV3D",
+            "formula": "h = Conv3d(GN(h))",
+            "shapeExpr": "[B, C_base..C_max, D, H, W]",
+            "summary": "Extracts multi-scale 3D anatomical context from CT/MRI volumes."
+          },
+          {
+            "id": "med_skip",
+            "label": "Multi-Scale Skip Bridge",
+            "badge": "SKIP",
+            "formula": "f_skip = Save(h_level)",
+            "shapeExpr": "[B, C_l, D/s, H/s, W/s]",
+            "summary": "Preserves fine organ boundaries for decoder fusion."
+          }
         ]
       },
       {
@@ -359,7 +389,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "med_enc"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "med_head",
@@ -381,16 +412,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "med_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.whole_slide_pathology",
     "domainFamily": "medical",
     "title": "Gigapixel Whole-Slide MIL Transformer (Prov-GigaPath / HIPT / UNI)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.survival_hazard"
@@ -441,7 +474,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "tile_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "wsi_slide",
@@ -465,7 +499,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "wsi_tile"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wsi_mil",
@@ -490,7 +525,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "wsi_slide"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "wsi_head",
@@ -512,16 +548,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "wsi_mil"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.radiology_vision_language",
     "domainFamily": "medical",
     "title": "Biomedical Contrastive & Radiology Report VLM (MedCLIP / BioViL / CheXagent)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.autoregressive"
     ],
@@ -579,7 +617,8 @@ export const SUBFAMILIES = [
           "visual_projection"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "rvl_txt",
@@ -600,7 +639,8 @@ export const SUBFAMILIES = [
           "embed_tokens"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "rvl_fuse",
@@ -625,7 +665,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "rvl_img",
           "rvl_txt"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "rvl_align",
@@ -647,16 +688,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "rvl_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.clinical_sequence_model",
     "domainFamily": "medical",
     "title": "Irregular Longitudinal EHR Transformer (BEHRT / Med-BERT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_token_prediction"
     ],
@@ -706,7 +749,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embeddings"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "ehr_tr",
@@ -723,15 +767,16 @@ export const SUBFAMILIES = [
           "Comorbidity Coupling"
         ],
         "tensorPatterns": [
-          "encoder.layer",
-          "model.layers"
+          "encoder\\.layer",
+          "model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "ehr_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ehr_time",
@@ -754,7 +799,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "ehr_tr"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "ehr_head",
@@ -777,16 +823,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "ehr_time"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.multimodal_patient_model",
     "domainFamily": "medical",
     "title": "Unified Heterogeneous Patient Trajectory Fusion (EHR + Imaging + Labs + Waveform)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.survival_hazard"
@@ -831,7 +879,8 @@ export const SUBFAMILIES = [
           "ehr_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mpat_img",
@@ -851,7 +900,8 @@ export const SUBFAMILIES = [
           "imaging_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mpat_fuse",
@@ -876,7 +926,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "mpat_ehr",
           "mpat_img"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mpat_head",
@@ -898,16 +949,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mpat_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.survival_risk_model",
     "domainFamily": "medical",
     "title": "Censoring-Aware Neural Survival & Hazard Predictor (DeepSurv / DeepHit)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.survival_hazard"
     ],
@@ -951,7 +1004,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "input_norm"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "surv_mlp",
@@ -975,7 +1029,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "surv_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "surv_haz",
@@ -998,7 +1053,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "surv_mlp"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "surv_cif",
@@ -1020,10 +1076,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "surv_haz"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

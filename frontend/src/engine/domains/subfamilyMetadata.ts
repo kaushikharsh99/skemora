@@ -79,7 +79,7 @@ export function extractSubfamilyCommonTraits(
     domainFamily: family,
     domainLabel: famMeta.label,
     priority: entry?.priority ?? 'P2',
-    status: entry?.status ?? 'supported',
+    status: entry?.status ?? 'declarative_preview',
     usesNativeRenderer: Boolean(entry?.usesNativeTransformerRenderer),
     pipelineSummary,
     stageBadges,

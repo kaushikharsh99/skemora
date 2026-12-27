@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "geospatial",
     "title": "Multispectral Earth Observation MAE/ViT (SatMAE / Prithvi / Clay)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction"
     ],
@@ -60,7 +60,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "patch_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "geo_enc",
@@ -85,7 +86,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "geo_bands"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "geo_skip",
@@ -109,7 +111,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "geo_enc"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "geo_head",
@@ -131,16 +134,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "geo_skip"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.sar_encoder",
     "domainFamily": "geospatial",
     "title": "Complex-Valued / Despeckling SAR Radar Encoder (SAR Foundation)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.self_distillation",
       "objective.masked_reconstruction"
@@ -189,7 +194,8 @@ export const SUBFAMILIES = [
           "stem",
           "patch_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sar_conv",
@@ -213,7 +219,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "sar_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sar_tr",
@@ -237,7 +244,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "sar_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sar_head",
@@ -259,16 +267,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sar_tr"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.satellite_temporal_model",
     "domainFamily": "geospatial",
     "title": "Orbital Multi-Date Spatiotemporal Transformer (Earthformer / U-TAE / TSViT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.forecast_point"
@@ -314,9 +324,10 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "in_conv",
-          "temporal_encoder.doy"
+          "temporal_encoder\\.doy"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "steo_spat",
@@ -339,7 +350,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "steo_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "steo_ltae",
@@ -363,7 +375,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "steo_spat"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "steo_dec",
@@ -386,16 +399,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "steo_ltae"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.change_detection",
     "domainFamily": "geospatial",
     "title": "Siamese Bi-Temporal Change Transformer (ChangeFormer / BIT)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation"
     ],
@@ -440,7 +455,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cd_t2",
@@ -462,7 +478,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "cd_diff",
@@ -487,7 +504,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "cd_t1",
           "cd_t2"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "cd_head",
@@ -509,16 +527,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "cd_diff"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.geospatial_foundation_model",
     "domainFamily": "geospatial",
     "title": "Unified Earth Coordinate + Wavelength + Time Foundation (Prithvi-EO-2 / Clay)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction",
       "objective.self_distillation"
@@ -571,7 +591,8 @@ export const SUBFAMILIES = [
           "patch_embed",
           "wavelength_enc"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "gfm_vit",
@@ -595,7 +616,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 24,
         "edgesFrom": [
           "gfm_dyn"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gfm_dec",
@@ -619,7 +641,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "gfm_vit"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "gfm_head",
@@ -641,19 +664,21 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gfm_dec"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
       "terratorch"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.spatio_temporal_graph",
     "domainFamily": "geospatial",
     "title": "Geo-Station Network Spatio-Temporal GNN (PM2.5 Air / Weather Stations)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -697,7 +722,8 @@ export const SUBFAMILIES = [
           "node_enc",
           "edge_enc"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gst_temp",
@@ -720,13 +746,14 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "gst_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "gst_mp",
         "label": "Anisotropic Directional Spatial Message Passing (Wind / River Flow)",
         "badge": "DIRECTED GEO MPNN",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_stations, T, D]",
         "formula": "H_{st} = Sum_{u -> v} EdgeAttrMP(h_u, e_{u->v}) [Upstream -> Downstream]",
@@ -744,7 +771,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "gst_temp"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gst_head",
@@ -766,10 +794,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gst_mp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

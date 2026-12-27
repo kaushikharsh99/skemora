@@ -991,7 +991,7 @@ describe('18 Level-One Domain Family Automatic Pipeline (P0)', () => {
     const idSet = new Set(allSubfamilies.map(s => s.id))
     expect(idSet.size).toBe(268)
     for (const entry of allSubfamilies) {
-      expect(['supported', 'optional']).toContain(entry.status)
+      expect(['verified_native', 'verified_template', 'declarative_preview', 'optional']).toContain(entry.status)
       if (!entry.usesNativeTransformerRenderer) {
         expect(entry.stages?.length ?? 0).toBeGreaterThanOrEqual(2)
         const stageIds = new Set(entry.stages?.map(st => st.id) ?? [])

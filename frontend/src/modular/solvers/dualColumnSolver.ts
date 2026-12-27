@@ -20,6 +20,7 @@ import {
   layoutBlockStack,
   makeLayouted,
   pushMagnifiedInset,
+  solveComposableDagLayout,
   solveFocusLayout,
   vocabStr,
 } from './geometry'
@@ -941,6 +942,9 @@ export function solveDualColumnLayout(input: LayoutSolverInput): DiagramLayout {
   if (state.focusedNodeId) {
     const focusTarget = findNodeById(root, state.focusedNodeId)
     if (focusTarget) return solveFocusLayout(focusTarget, spec, state)
+  }
+  if (spec.subfamilyGraph) {
+    return solveComposableDagLayout(input)
   }
   if (spec.modality === 'vlm' && spec.vision && spec.fusion) {
     return solveVlmDualColumn(root, spec, state)

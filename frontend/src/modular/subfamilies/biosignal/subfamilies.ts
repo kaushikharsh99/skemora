@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "biosignal",
     "title": "12-Lead Cardiac ECG Masked/ResNet Encoder (ECG-FM)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.masked_reconstruction",
       "objective.contrastive_alignment"
@@ -60,7 +60,8 @@ export const SUBFAMILIES = [
           "patch_embed",
           "conv_stem"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ecg_res",
@@ -84,7 +85,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "ecg_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "ecg_tr",
@@ -108,7 +110,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "ecg_res"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "ecg_head",
@@ -131,16 +134,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "ecg_tr"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "biosignal.eeg_encoder",
     "domainFamily": "biosignal",
     "title": "Spatial-Electrode Brain BCI Transformer (EEGNet / EEG-Conformer / BENDR)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.anomaly_score"
@@ -195,13 +200,14 @@ export const SUBFAMILIES = [
           "patch_embed",
           "pos_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "eeg_chan",
         "label": "Inter-Electrode Spatial Volume-Conduction Graph / Mixing Step",
         "badge": "SCALP TOPOGRAPHY",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_chan, T_win, D]",
         "formula": "H_spat = ScalpSpatialMix(Z_0, InterElectrodeGraph)",
@@ -218,7 +224,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "eeg_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "eeg_tr",
@@ -243,7 +250,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "eeg_chan"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "eeg_head",
@@ -265,16 +273,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "eeg_tr"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "biosignal.emg_encoder",
     "domainFamily": "biosignal",
     "title": "Surface Myoelectric Gesture & Torque Conv/TCN (EMGNet)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.action_sequence"
@@ -317,7 +327,8 @@ export const SUBFAMILIES = [
           "stem",
           "conv_in"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "emg_tcn",
@@ -341,7 +352,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "emg_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "emg_rnn",
@@ -365,7 +377,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "emg_tcn"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "emg_head",
@@ -388,16 +401,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "emg_rnn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "biosignal.multichannel_temporal_fusion",
     "domainFamily": "biosignal",
     "title": "Wearable Multi-Sensor Health Foundation (PPG / EDA / Temp / Resp)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.contrastive_alignment",
       "objective.masked_reconstruction"
@@ -446,13 +461,14 @@ export const SUBFAMILIES = [
           "modality_encoders"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mctf_late",
         "label": "Physiological Cross-Sensor Coupling Branch (Heart-Lung-Autonomic)",
         "badge": "AUTONOMIC GRAPH",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_sensors, T, D]",
         "formula": "H_phys = SensorInteractionGraph(Concat_m Z_m)",
@@ -470,7 +486,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "mctf_ind"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "mctf_fuse",
@@ -493,7 +510,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "mctf_late"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mctf_head",
@@ -515,16 +533,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mctf_fuse"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "biosignal.sleep_stage_sequence",
     "domainFamily": "biosignal",
     "title": "Dual-Scale Epoch CNN + Overnight PSG Sequence Net (DeepSleepNet / U-Sleep)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.token_classification"
     ],
@@ -569,7 +589,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 3
+        "defaultRepeatCount": 3,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "slp_freq",
@@ -589,7 +610,8 @@ export const SUBFAMILIES = [
           "freq_cnn"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "slp_seq",
@@ -615,7 +637,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "slp_time",
           "slp_freq"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "slp_head",
@@ -637,16 +660,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "slp_seq"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "biosignal.activity_recognition",
     "domainFamily": "biosignal",
     "title": "6-Axis IMU Accelerometer + Gyroscope HAR Net (Wearable HAR)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.sequence_classification",
       "head.anomaly_score"
@@ -691,7 +716,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "conv1"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "har_conv",
@@ -714,7 +740,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "har_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "har_enc",
@@ -738,7 +765,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "har_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "har_head",
@@ -761,10 +789,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "har_enc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

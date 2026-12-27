@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "spatial_3d",
     "title": "Feed-Forward Multi-View 3D Reconstruction (DUSt3R / MASt3R / VGGT)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.depth_normal"
     ],
@@ -61,7 +61,8 @@ export const SUBFAMILIES = [
           "enc_blocks"
         ],
         "previewKind": "bidirectional",
-        "defaultRepeatCount": 24
+        "defaultRepeatCount": 24,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "mv3d_xview",
@@ -87,7 +88,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "mv3d_enc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "mv3d_geo",
@@ -110,7 +112,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mv3d_xview"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mv3d_head",
@@ -133,20 +136,22 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mv3d_geo"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
     ],
     "libraryNames": [
       "dust3r",
       "mast3r"
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.gaussian_splatting",
     "domainFamily": "spatial_3d",
     "title": "Explicit Anisotropic 3D Gaussian Splatting (3DGS)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.depth_normal"
     ],
@@ -199,7 +204,8 @@ export const SUBFAMILIES = [
           "features_dc",
           "features_rest"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gs_proj",
@@ -222,7 +228,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gs_cloud"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "gs_sort",
@@ -245,7 +252,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "gs_proj"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "gs_rast",
@@ -267,16 +275,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gs_sort"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.neural_radiance_field",
     "domainFamily": "spatial_3d",
     "title": "Volumetric Ray-Marching NeRF (NeRF / mip-NeRF / Instant-NGP)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "nerf",
       "mip_nerf",
@@ -316,7 +326,8 @@ export const SUBFAMILIES = [
           "hash_encoding",
           "xyz_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "nerf_mlp",
@@ -340,7 +351,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "nerf_ray"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "nerf_imp",
@@ -363,7 +375,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "nerf_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "nerf_vol",
@@ -386,16 +399,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "nerf_imp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.3d_shape_generation",
     "domainFamily": "spatial_3d",
     "title": "Structured 3D Asset Diffusion & Reconstruction (TRELLIS / TripoSR / Shap-E)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.flow_matching",
       "generative.diffusion_score"
@@ -472,7 +487,8 @@ export const SUBFAMILIES = [
           "cond_encoder"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "g3d_time",
@@ -492,7 +508,8 @@ export const SUBFAMILIES = [
           "t_embedder"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "g3d_slat",
@@ -518,6 +535,25 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "g3d_cond",
           "g3d_time"
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)",
+        "subSteps": [
+          {
+            "id": "g3d_sparse",
+            "label": "Structured Latent Self-Attn",
+            "badge": "3D-ATTN",
+            "formula": "Z_3d = Attn(SparseLatents, c_img)",
+            "shapeExpr": "[B, N_vox, D_enc]",
+            "summary": "Synthesizes coherent geometry and appearance across occupied 3D voxels."
+          },
+          {
+            "id": "g3d_lift",
+            "label": "Triplane / Mesh Projection",
+            "badge": "DECODE",
+            "formula": "G = Decode3D(Z_3d)",
+            "shapeExpr": "[B, 3, H, W, D_enc]",
+            "summary": "Projects latent geometry into explicit meshes or Gaussian splats."
+          }
         ]
       },
       {
@@ -542,21 +578,23 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "g3d_slat"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       }
     ],
     "libraryNames": [
       "trellis",
       "trellis2",
       "hunyuan3d-2"
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_transformer",
     "domainFamily": "spatial_3d",
     "title": "Serialized Point Cloud Attention (Point Transformer V1–V3 / Point-BERT)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.object_detection"
@@ -603,7 +641,8 @@ export const SUBFAMILIES = [
           "embedding",
           "serialization"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pt3_attn",
@@ -628,7 +667,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 12,
         "edgesFrom": [
           "pt3_ser"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pt3_up",
@@ -651,7 +691,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "pt3_attn"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pt3_head",
@@ -673,16 +714,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pt3_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_mlp",
     "domainFamily": "spatial_3d",
     "title": "Permutation-Invariant Point Set MLP (PointNet / PointNet++)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.sequence_classification"
@@ -724,7 +767,8 @@ export const SUBFAMILIES = [
           "sa1",
           "sa2"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pnet_mlp",
@@ -749,13 +793,14 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "pnet_tn"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pnet_agg",
         "label": "Symmetric Permutation-Invariant Max/Mean Global Aggregation",
         "badge": "SYMMETRIC MAX POOL",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_cent, D_max]",
         "formula": "g = MaxPool_{i=1..N}(F_i) [exact order-invariance across N!]",
@@ -773,7 +818,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "pnet_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "pnet_head",
@@ -797,16 +843,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pnet_agg"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.sparse_voxel_cnn",
     "domainFamily": "spatial_3d",
     "title": "Submanifold Sparse 3D Hash ConvNet (MinkowskiNet / SECOND)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "configKeys": [
       "voxel_size"
     ],
@@ -852,7 +900,8 @@ export const SUBFAMILIES = [
           "vfe",
           "voxel_layer"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "spv_conv",
@@ -878,7 +927,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "spv_hash"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "spv_bev",
@@ -902,7 +952,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "spv_conv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "spv_head",
@@ -924,16 +975,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "spv_bev"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.voxel_transformer",
     "domainFamily": "spatial_3d",
     "title": "Sparse Voxel Window & Pillar Transformer (VoxelNeXt / VoxFormer / DSVT)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.object_detection",
       "head.semantic_segmentation"
@@ -976,7 +1029,8 @@ export const SUBFAMILIES = [
           "vfe",
           "voxel_embed"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "vxt_win",
@@ -1001,7 +1055,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "vxt_in"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vxt_cross",
@@ -1024,7 +1079,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "vxt_win"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "vxt_head",
@@ -1047,16 +1103,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "vxt_cross"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.mesh_graph_network",
     "domainFamily": "spatial_3d",
     "title": "Edge-Convolution Surface Mesh Network (MeshCNN / MeshGraphNets)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.graph_property"
@@ -1097,13 +1155,14 @@ export const SUBFAMILIES = [
           "edge_encoder",
           "node_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "mgn_conv",
         "label": "Anisotropic EdgeConv & Geodesic Manifold Message Passing",
         "badge": "EDGE-CONV / MESH MP",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[|E_mesh|, D]",
         "formula": "h_e' = SymmetricEdgeConv(h_e, [h_{e1}, h_{e2}, h_{e3}, h_{e4}])",
@@ -1122,7 +1181,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "mgn_in"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "mgn_pool",
@@ -1145,7 +1205,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "mgn_conv"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "mgn_head",
@@ -1167,16 +1228,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "mgn_pool"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_voxel_hybrid",
     "domainFamily": "spatial_3d",
     "title": "Dual Point-MLP + Coarse Sparse Voxel Branch (PVCNN / SPVCNN)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation",
       "head.object_detection"
@@ -1216,7 +1279,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "stem"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pv_pt",
@@ -1240,7 +1304,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "pv_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pv_vox",
@@ -1264,7 +1329,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "pv_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pv_fuse",
@@ -1287,16 +1353,18 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "pv_pt",
           "pv_vox"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.implicit_neural_field",
     "domainFamily": "spatial_3d",
     "title": "Implicit Coordinate Occupancy / SIREN Field (ONet / SIREN)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "occupancy_net",
       "siren"
@@ -1331,10 +1399,11 @@ export const SUBFAMILIES = [
           "Spectral Bandwidth Lift"
         ],
         "tensorPatterns": [
-          "net.0",
+          "net\\.0",
           "fourier"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "inf3d_mlp",
@@ -1359,7 +1428,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "inf3d_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "inf3d_occ",
@@ -1382,7 +1452,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "inf3d_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "inf3d_out",
@@ -1404,16 +1475,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "inf3d_occ"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.signed_distance_field",
     "domainFamily": "spatial_3d",
     "title": "Continuous Neural Signed Distance Field (DeepSDF / NeuS)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "deepsdf",
       "neus"
@@ -1450,7 +1523,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "embedder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sdf_mlp",
@@ -1475,7 +1549,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "sdf_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sdf_vol",
@@ -1499,7 +1574,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "sdf_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sdf_out",
@@ -1521,16 +1597,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sdf_vol"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.triplane_hybrid_field",
     "domainFamily": "spatial_3d",
     "title": "Orthogonal Triplane 3D Representation (EG3D / TripoSR-Triplane)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "generativeParadigms": [
       "generative.gan"
     ],
@@ -1570,7 +1648,8 @@ export const SUBFAMILIES = [
           "image_tokenizer",
           "backbone"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "tri_gen",
@@ -1596,7 +1675,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "tri_cond"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "tri_samp",
@@ -1619,7 +1699,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tri_gen"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "tri_dec",
@@ -1636,22 +1717,24 @@ export const SUBFAMILIES = [
           "3D Textured Mesh Out"
         ],
         "tensorPatterns": [
-          "decoder.layers",
+          "decoder\\.layers",
           "renderer"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
           "tri_samp"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.dynamic_4d_scene",
     "domainFamily": "spatial_3d",
     "title": "4D Dynamic Scene HexPlane & Deformed Gaussians (D-NeRF / 4D-GS)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "dnerf",
       "4d_gs",
@@ -1693,7 +1776,8 @@ export const SUBFAMILIES = [
           "features"
         ],
         "previewKind": "bidirectional",
-        "column": "left"
+        "column": "left",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "d4_hex",
@@ -1714,7 +1798,8 @@ export const SUBFAMILIES = [
           "kplanes"
         ],
         "previewKind": "bidirectional",
-        "column": "right"
+        "column": "right",
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "d4_def",
@@ -1738,7 +1823,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "d4_can",
           "d4_hex"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "d4_rast",
@@ -1760,16 +1846,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "d4_def"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.neural_rendering",
     "domainFamily": "spatial_3d",
     "title": "Differentiable Inverse & Neural Shader Pipeline (Nvdiffrast / Neural Shading)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "diff_renderer",
       "nvdiffrast"
@@ -1808,7 +1896,8 @@ export const SUBFAMILIES = [
           "rast",
           "gbuffer"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "nr_env",
@@ -1832,7 +1921,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "nr_gbuf"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "nr_shade",
@@ -1855,7 +1945,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "nr_env"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "nr_tone",
@@ -1877,10 +1968,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "nr_shade"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

@@ -1,0 +1,13 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/rssm_canonical",
+  "domainFamily": "world_models",
+  "subfamilyId": "world_models.latent_dynamics",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "dreamerv3",
+    "hidden_size": 512,
+    "num_layers": 4
+  },
+  "tensorSample": []
+}

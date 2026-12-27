@@ -9,6 +9,7 @@ import {
   type GalleryCollectionId,
   type GalleryModelItem,
 } from '../data/galleryModels'
+import { decodeCompactSubfamilies } from '../modular/subfamilies/index.generated'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -69,6 +70,21 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
     })
   }, [category, collection, query])
 
+  const tierSummary = useMemo(() => {
+    const subs = decodeCompactSubfamilies()
+    let native = 0
+    let template = 0
+    let preview = 0
+    let optional = 0
+    for (const s of subs) {
+      if (s.status === 'verified_native') native++
+      else if (s.status === 'verified_template') template++
+      else if (s.status === 'optional') optional++
+      else preview++
+    }
+    return { native, template, preview, optional }
+  }, [])
+
   const featuredModels = useMemo(() => GALLERY_MODELS.filter(m => m.featured), [])
   const activeCollectionObj = collection
     ? GALLERY_COLLECTIONS.find(c => c.id === collection) ?? null
@@ -119,6 +135,12 @@ export default function GalleryPage({ onSelect, onHome, cleanModelId = defaultCl
               <span className="gallery-stat-item"><strong>{GALLERY_MODELS.length}</strong> checkpoints</span>
               <span className="gallery-stat-item"><strong>18</strong> families</span>
               <span className="gallery-stat-item"><strong>268</strong> subfamilies</span>
+              <span
+                className="gallery-stat-item"
+                title="Honest subfamily support tiers: native parametric renderers, SafeTensors-backed templates, declarative previews, and optional specs"
+              >
+                <strong>{tierSummary.native}</strong> native · <strong>{tierSummary.template}</strong> verified templates · <strong>{tierSummary.preview}</strong> preview · <strong>{tierSummary.optional}</strong> optional
+              </span>
             </div>
           </div>
 

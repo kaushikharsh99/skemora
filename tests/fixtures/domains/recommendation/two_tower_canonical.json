@@ -1,0 +1,33 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/two_tower_canonical",
+  "domainFamily": "recommendation",
+  "subfamilyId": "recommendation.two_tower_retrieval",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "two_tower_rec",
+    "embedding_dim": 128,
+    "num_layers": 3,
+    "vocab_size": 50000
+  },
+  "tensorSample": [
+    {
+      "name": "user_tower.embed.weight",
+      "dtype": "F32",
+      "shape": [
+        50000,
+        128
+      ],
+      "numel": 6400000
+    },
+    {
+      "name": "item_tower.proj.weight",
+      "dtype": "F32",
+      "shape": [
+        128,
+        128
+      ],
+      "numel": 16384
+    }
+  ]
+}

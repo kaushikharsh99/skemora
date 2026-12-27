@@ -1,0 +1,26 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/fno_canonical",
+  "domainFamily": "science_physics",
+  "subfamilyId": "science_physics.fourier_neural_operator",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "fno",
+    "hidden_channels": 64,
+    "n_modes": 16,
+    "num_layers": 4
+  },
+  "tensorSample": [
+    {
+      "name": "spectral_conv.0.weights.weight",
+      "dtype": "F32",
+      "shape": [
+        64,
+        64,
+        16,
+        16
+      ],
+      "numel": 1048576
+    }
+  ]
+}

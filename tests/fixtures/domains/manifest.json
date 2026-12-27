@@ -1,0 +1,151 @@
+{
+  "generated": [
+    {
+      "domain": "audio",
+      "slug": "whisper_large_v3_turbo",
+      "repo": "openai/whisper-large-v3-turbo",
+      "subfamily": "audio.asr_seq2seq",
+      "tensors": 24
+    },
+    {
+      "domain": "audio",
+      "slug": "wav2vec2_base_960h",
+      "repo": "facebook/wav2vec2-base-960h",
+      "subfamily": "audio.waveform_ssl_encoder",
+      "tensors": 24
+    },
+    {
+      "domain": "audio",
+      "slug": "musicgen_small",
+      "repo": "facebook/musicgen-small",
+      "subfamily": "audio.diffusion_latent_and_dit",
+      "tensors": 24
+    },
+    {
+      "domain": "audio",
+      "slug": "encodec_24khz",
+      "repo": "facebook/encodec_24khz",
+      "subfamily": "audio.neural_codec_rvq",
+      "tensors": 24
+    },
+    {
+      "domain": "vision",
+      "slug": "sdxl_base_1_0",
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "subfamily": "vision.diffusion_latent_unet",
+      "tensors": 0
+    },
+    {
+      "domain": "vision",
+      "slug": "convnext_tiny_224",
+      "repo": "facebook/convnext-tiny-224",
+      "subfamily": "vision.conv_pyramid",
+      "tensors": 0
+    },
+    {
+      "domain": "vision",
+      "slug": "sam_vit_base",
+      "repo": "facebook/sam-vit-base",
+      "subfamily": "vision.promptable_segmentation",
+      "tensors": 24
+    },
+    {
+      "domain": "vision",
+      "slug": "depth_anything_v2_small",
+      "repo": "depth-anything/Depth-Anything-V2-Small-hf",
+      "subfamily": "vision.depth_estimation_and_dpt",
+      "tensors": 24
+    },
+    {
+      "domain": "video",
+      "slug": "videomae_base",
+      "repo": "MCG-NJU/videomae-base",
+      "subfamily": "video.masked_video_encoder",
+      "tensors": 24
+    },
+    {
+      "domain": "video",
+      "slug": "ltx_video",
+      "repo": "Lightricks/LTX-Video",
+      "subfamily": "video.diffusion_dit_flow_generation",
+      "tensors": 0
+    },
+    {
+      "domain": "bio_omics",
+      "slug": "esm2_t6_8m",
+      "repo": "facebook/esm2_t6_8M_UR50D",
+      "subfamily": "bio_omics.protein_language_model",
+      "tensors": 24
+    },
+    {
+      "domain": "time_series",
+      "slug": "chronos_t5_tiny",
+      "repo": "amazon/chronos-t5-tiny",
+      "subfamily": "time_series.encoder_forecaster",
+      "tensors": 24
+    },
+    {
+      "domain": "robotics_control",
+      "slug": "act_aloha",
+      "repo": "lerobot/act_aloha_sim_transfer_cube_human",
+      "subfamily": "robotics_control.action_chunking_transformer",
+      "tensors": 24
+    },
+    {
+      "domain": "geospatial",
+      "slug": "prithvi_100m",
+      "repo": "ibm-nasa-geospatial/Prithvi-100M",
+      "subfamily": "geospatial.earth_foundation_vit",
+      "tensors": 0
+    },
+    {
+      "domain": "medical",
+      "slug": "medsam_vit_base",
+      "repo": "wanglab/medsam-vit-base",
+      "subfamily": "medical.medical_segmentation",
+      "tensors": 0
+    },
+    {
+      "domain": "multimodal",
+      "slug": "florence2_base",
+      "repo": "microsoft/Florence-2-base",
+      "subfamily": "multimodal.vision_encoder_decoder",
+      "tensors": 24
+    },
+    {
+      "domain": "multimodal",
+      "slug": "clap_htsat",
+      "repo": "laion/clap-htsat-unfused",
+      "subfamily": "multimodal.dual_contrastive",
+      "tensors": 0
+    },
+    {
+      "domain": "text",
+      "slug": "modernbert_base",
+      "repo": "answerdotai/ModernBERT-base",
+      "subfamily": "text.encoder_only_rope",
+      "tensors": 24
+    },
+    {
+      "domain": "text",
+      "slug": "t5_small",
+      "repo": "google-t5/t5-small",
+      "subfamily": "text.encoder_decoder",
+      "tensors": 24
+    },
+    {
+      "domain": "text",
+      "slug": "qwen3_30b_a3b",
+      "repo": "Qwen/Qwen3-30B-A3B",
+      "subfamily": "text.causal_moe",
+      "tensors": 24
+    },
+    {
+      "domain": "text",
+      "slug": "deepseek_v3",
+      "repo": "deepseek-ai/DeepSeek-V3",
+      "subfamily": "text.causal_mla",
+      "tensors": 24
+    }
+  ]
+}

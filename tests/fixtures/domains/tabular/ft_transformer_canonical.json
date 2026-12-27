@@ -1,0 +1,24 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/ft_transformer_canonical",
+  "domainFamily": "tabular",
+  "subfamilyId": "tabular.feature_tokenizer_transformer",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "ft_transformer",
+    "d_token": 192,
+    "num_layers": 3,
+    "num_features": 32
+  },
+  "tensorSample": [
+    {
+      "name": "feature_tokenizer.weight",
+      "dtype": "F32",
+      "shape": [
+        32,
+        192
+      ],
+      "numel": 6144
+    }
+  ]
+}

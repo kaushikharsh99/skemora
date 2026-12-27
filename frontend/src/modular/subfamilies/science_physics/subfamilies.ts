@@ -6,7 +6,7 @@ export const SUBFAMILIES = [
     "domainFamily": "science_physics",
     "title": "Icosahedral Mesh Weather & Climate Model (GraphCast / WeatherNext2 / Pangu / Aurora)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction",
       "objective.physics_residual"
@@ -54,7 +54,7 @@ export const SUBFAMILIES = [
         "id": "sci_grid2mesh",
         "label": "Lat-Lon Pressure-Level Weather Grid -> Icosahedral Mesh Encoder",
         "badge": "GRID -> MESH GNN",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[N_mesh, D]",
         "formula": "V_mesh = Grid2MeshGNN(WeatherVariables[Lat, Lon, Lev])",
@@ -67,7 +67,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "grid2mesh_gnn"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "sci_proc",
@@ -92,7 +93,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 16,
         "edgesFrom": [
           "sci_grid2mesh"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "sci_dyn",
@@ -115,7 +117,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "sci_proc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "sci_mesh2grid",
@@ -138,16 +141,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "sci_dyn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.fourier_neural_operator",
     "domainFamily": "science_physics",
     "title": "Fourier Neural Operator (FNO / SFNO / Factorized FNO)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.physics_residual",
       "objective.reconstruction"
@@ -199,7 +204,8 @@ export const SUBFAMILIES = [
           "lift",
           "fc0"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "fno_spec",
@@ -225,6 +231,25 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "fno_lift"
+        ],
+        "dimExpr": "width D_enc",
+        "subSteps": [
+          {
+            "id": "fno_fft",
+            "label": "2D/3D Spectral FFT Transform",
+            "badge": "FFT",
+            "formula": "U_hat = RFFT(u)",
+            "shapeExpr": "[B, C, K_x, K_y]",
+            "summary": "Maps spatial PDE fields into frequency domain."
+          },
+          {
+            "id": "fno_mul",
+            "label": "Low-Mode Linear Multiply & iFFT",
+            "badge": "IFFT",
+            "formula": "v = IRFFT(R * U_hat[:M])",
+            "shapeExpr": "[B, C, H, W]",
+            "summary": "Applies resolution-invariant spectral convolution kernels."
+          }
         ]
       },
       {
@@ -249,7 +274,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "fno_spec"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "fno_proj",
@@ -273,16 +299,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "fno_res"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.deep_operator_network",
     "domainFamily": "science_physics",
     "title": "Dual Branch-Trunk Operator Learner (DeepONet / POD-DeepONet)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.forecast_point"
     ],
@@ -324,7 +352,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "left",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "don_trunk",
@@ -346,7 +375,8 @@ export const SUBFAMILIES = [
         ],
         "previewKind": "bidirectional",
         "column": "right",
-        "defaultRepeatCount": 4
+        "defaultRepeatCount": 4,
+        "dimExpr": "width D_enc"
       },
       {
         "id": "don_merge",
@@ -371,7 +401,8 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "don_branch",
           "don_trunk"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "don_dot",
@@ -394,16 +425,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "don_merge"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.graph_neural_operator",
     "domainFamily": "science_physics",
     "title": "Irregular Mesh Graph Integral Operator (MeshGraphNets / GNO / Geo-FNO)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.physics_residual",
       "objective.reconstruction"
@@ -454,13 +487,14 @@ export const SUBFAMILIES = [
           "node_encoder",
           "edge_encoder"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gno_proc",
         "label": "K-Step Multi-Edge Integral Kernel Processor (Edge + Node MPNN)",
         "badge": "INTEGRAL MPNN",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[|V|, D]",
         "formula": "e' = e + MLP(e, h_u, h_v); h_v' = h_v + MLP(h_v, sum_u e')",
@@ -478,7 +512,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 15,
         "edgesFrom": [
           "gno_enc"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "gno_sci",
@@ -501,7 +536,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "gno_proc"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gno_dec",
@@ -523,16 +559,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gno_sci"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.physics_informed_network",
     "domainFamily": "science_physics",
     "title": "Autodiff PDE Residual Coordinate Network (PINN / XPINN / FBPINN)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.physics_residual"
     ],
@@ -575,7 +613,8 @@ export const SUBFAMILIES = [
           "fourier",
           "input_layer"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pinn_mlp",
@@ -602,7 +641,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "pinn_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pinn_bc",
@@ -625,7 +665,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "pinn_mlp"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "pinn_pde",
@@ -648,16 +689,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pinn_bc"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.physics_informed_operator",
     "domainFamily": "science_physics",
     "title": "Hybrid Data + Exact PDE Residual Neural Operator (PINO)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.physics_residual",
       "objective.reconstruction"
@@ -694,7 +737,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "fc0"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pino_fno",
@@ -719,7 +763,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "pino_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pino_proj",
@@ -742,7 +787,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pino_fno"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "pino_grad",
@@ -764,16 +810,18 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pino_proj"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.neural_differential_equation",
     "domainFamily": "science_physics",
     "title": "Continuous-Time Neural ODE / CDE / SDE Integrator",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "neural_ode",
       "neural_cde",
@@ -815,7 +863,8 @@ export const SUBFAMILIES = [
           "encoder",
           "spline"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "node_vf",
@@ -839,7 +888,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "node_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "node_solve",
@@ -863,7 +913,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "node_vf"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "node_out",
@@ -885,16 +936,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "node_solve"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.learned_dynamics_surrogate",
     "domainFamily": "science_physics",
     "title": "Amortized Autoregressive Physics Rollout Surrogate (UNet / GNN / ViT Surrogate)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "trainingObjectives": [
       "objective.reconstruction",
       "objective.physics_residual"
@@ -937,13 +990,14 @@ export const SUBFAMILIES = [
           "input_conv",
           "stem"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "sur_core",
         "label": "Multi-Scale U-Net / FNO / ViT PDE Surrogate Backbone",
         "badge": "SURROGATE CORE",
-        "opKind": "unet",
+        "opKind": "conv",
         "componentKind": "unet_down",
         "shapeExpr": "[B, D, H/8, W/8]",
         "formula": "H = SurrogateBackbone(X_in, dt_cond, Re_param)",
@@ -962,7 +1016,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 8,
         "edgesFrom": [
           "sur_in"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sur_up",
@@ -985,7 +1040,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 4,
         "edgesFrom": [
           "sur_core"
-        ]
+        ],
+        "dimExpr": "C=C_base..C_max, D=D_enc"
       },
       {
         "id": "sur_out",
@@ -1007,16 +1063,18 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "sur_up"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.differentiable_simulator",
     "domainFamily": "science_physics",
     "title": "Hybrid Analytic Physics Engine + Neural Corrector (DiffTaichi / Warp / Brax)",
     "priority": "P5",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "diff_simulator",
       "difftaichi",
@@ -1053,7 +1111,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "state_in"
         ],
-        "previewKind": "causal"
+        "previewKind": "causal",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "dsim_ana",
@@ -1077,13 +1136,14 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 3,
         "edgesFrom": [
           "dsim_st"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dsim_nn",
         "label": "Neural Subgrid Friction / Unmodeled Residual Force Corrector",
         "badge": "RESIDUAL FORCE NN",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, N_dof]",
         "formula": "f_res = ResidualGNN_or_MLP(s_t, a_t)",
@@ -1101,7 +1161,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 2,
         "edgesFrom": [
           "dsim_st"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "dsim_out",
@@ -1124,16 +1185,18 @@ export const SUBFAMILIES = [
         "edgesFrom": [
           "dsim_ana",
           "dsim_nn"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.quantum_classical_hybrid",
     "domainFamily": "science_physics",
     "title": "Parameterized Variational Quantum Circuit Hybrid (VQC / QNN)",
     "priority": "P6",
-    "status": "supported",
+    "status": "declarative_preview",
     "modelTypes": [
       "vqc_quantum",
       "qnn_hybrid"
@@ -1176,7 +1239,8 @@ export const SUBFAMILIES = [
           "classical_pre",
           "fc_in"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "qnn_pqc",
@@ -1202,7 +1266,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "qnn_pre"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "qnn_meas",
@@ -1225,7 +1290,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "qnn_pqc"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "qnn_obs",
@@ -1248,10 +1314,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "qnn_meas"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

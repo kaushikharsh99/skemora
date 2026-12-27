@@ -1,0 +1,326 @@
+{
+  "source": "huggingface_live",
+  "repoId": "stabilityai/stable-diffusion-xl-base-1.0",
+  "domainFamily": "vision",
+  "subfamilyId": "vision.diffusion_latent_unet",
+  "configFile": "model_index.json",
+  "rawConfig": {
+    "_class_name": "StableDiffusionXLPipeline",
+    "_diffusers_version": "0.19.0.dev0",
+    "force_zeros_for_empty_prompt": true,
+    "add_watermarker": null,
+    "scheduler": [
+      "diffusers",
+      "EulerDiscreteScheduler"
+    ],
+    "text_encoder": [
+      "transformers",
+      "CLIPTextModel"
+    ],
+    "text_encoder_2": [
+      "transformers",
+      "CLIPTextModelWithProjection"
+    ],
+    "tokenizer": [
+      "transformers",
+      "CLIPTokenizer"
+    ],
+    "tokenizer_2": [
+      "transformers",
+      "CLIPTokenizer"
+    ],
+    "unet": [
+      "diffusers",
+      "UNet2DConditionModel"
+    ],
+    "vae": [
+      "diffusers",
+      "AutoencoderKL"
+    ],
+    "_subConfig": {
+      "_class_name": "UNet2DConditionModel",
+      "_diffusers_version": "0.19.0.dev0",
+      "act_fn": "silu",
+      "addition_embed_type": "text_time",
+      "addition_embed_type_num_heads": 64,
+      "addition_time_embed_dim": 256,
+      "attention_head_dim": [
+        5,
+        10,
+        20
+      ],
+      "block_out_channels": [
+        320,
+        640,
+        1280
+      ],
+      "center_input_sample": false,
+      "class_embed_type": null,
+      "class_embeddings_concat": false,
+      "conv_in_kernel": 3,
+      "conv_out_kernel": 3,
+      "cross_attention_dim": 2048,
+      "cross_attention_norm": null,
+      "down_block_types": [
+        "DownBlock2D",
+        "CrossAttnDownBlock2D",
+        "CrossAttnDownBlock2D"
+      ],
+      "downsample_padding": 1,
+      "dual_cross_attention": false,
+      "encoder_hid_dim": null,
+      "encoder_hid_dim_type": null,
+      "flip_sin_to_cos": true,
+      "freq_shift": 0,
+      "in_channels": 4,
+      "layers_per_block": 2,
+      "mid_block_only_cross_attention": null,
+      "mid_block_scale_factor": 1,
+      "mid_block_type": "UNetMidBlock2DCrossAttn",
+      "norm_eps": 0.00001,
+      "norm_num_groups": 32,
+      "num_attention_heads": null,
+      "num_class_embeds": null,
+      "only_cross_attention": false,
+      "out_channels": 4,
+      "projection_class_embeddings_input_dim": 2816,
+      "resnet_out_scale_factor": 1,
+      "resnet_skip_time_act": false,
+      "resnet_time_scale_shift": "default",
+      "sample_size": 128,
+      "time_cond_proj_dim": null,
+      "time_embedding_act_fn": null,
+      "time_embedding_dim": null,
+      "time_embedding_type": "positional",
+      "timestep_post_act": null,
+      "transformer_layers_per_block": [
+        1,
+        2,
+        10
+      ],
+      "up_block_types": [
+        "CrossAttnUpBlock2D",
+        "CrossAttnUpBlock2D",
+        "UpBlock2D"
+      ],
+      "upcast_attention": null,
+      "use_linear_projection": true
+    }
+  },
+  "tensorSample": [
+    {
+      "name": "add_embedding.linear_1.bias",
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "numel": 1280
+    },
+    {
+      "name": "add_embedding.linear_1.weight",
+      "dtype": "F32",
+      "shape": [
+        1280,
+        2816
+      ],
+      "numel": 3604480
+    },
+    {
+      "name": "add_embedding.linear_2.bias",
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "numel": 1280
+    },
+    {
+      "name": "add_embedding.linear_2.weight",
+      "dtype": "F32",
+      "shape": [
+        1280,
+        1280
+      ],
+      "numel": 1638400
+    },
+    {
+      "name": "conv_in.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_in.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        4,
+        3,
+        3
+      ],
+      "numel": 11520
+    },
+    {
+      "name": "conv_norm_out.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_norm_out.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_out.bias",
+      "dtype": "F32",
+      "shape": [
+        4
+      ],
+      "numel": 4
+    },
+    {
+      "name": "conv_out.weight",
+      "dtype": "F32",
+      "shape": [
+        4,
+        320,
+        3,
+        3
+      ],
+      "numel": 11520
+    },
+    {
+      "name": "down_blocks.0.downsamplers.0.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.downsamplers.0.conv.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv1.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv2.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv2.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm1.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm2.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm2.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.time_emb_proj.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.time_emb_proj.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        1280
+      ],
+      "numel": 409600
+    },
+    {
+      "name": "down_blocks.0.resnets.1.conv1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.1.conv1.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    }
+  ],
+  "stFile": "unet/diffusion_pytorch_model.safetensors"
+}

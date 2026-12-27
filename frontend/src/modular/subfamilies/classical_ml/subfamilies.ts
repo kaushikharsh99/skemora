@@ -43,7 +43,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "feature_importances_"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dt_split",
@@ -60,14 +61,15 @@ export const SUBFAMILIES = [
           "Root-to-Leaf Path"
         ],
         "tensorPatterns": [
-          "tree_.feature",
-          "tree_.threshold"
+          "tree_\\.feature",
+          "tree_\\.threshold"
         ],
         "previewKind": "bidirectional",
         "defaultRepeatCount": 6,
         "edgesFrom": [
           "dt_in"
-        ]
+        ],
+        "dimExpr": "n_estimators trees, depth<=6"
       },
       {
         "id": "dt_prune",
@@ -90,7 +92,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "dt_split"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "dt_leaf",
@@ -107,14 +110,16 @@ export const SUBFAMILIES = [
           "If-Else Rule Trace"
         ],
         "tensorPatterns": [
-          "tree_.value"
+          "tree_\\.value"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
           "dt_prune"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.random_forest_extra_trees",
@@ -157,7 +162,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "estimators_"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rf_ens",
@@ -182,7 +188,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 100,
         "edgesFrom": [
           "rf_in"
-        ]
+        ],
+        "dimExpr": "n_estimators trees, depth<=6"
       },
       {
         "id": "rf_oob",
@@ -205,7 +212,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "rf_ens"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "rf_vote",
@@ -227,9 +235,11 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "rf_oob"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.gradient_boosted_trees",
@@ -288,7 +298,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "feature_names"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "cml_ens",
@@ -313,7 +324,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 200,
         "edgesFrom": [
           "cml_in"
-        ]
+        ],
+        "dimExpr": "n_estimators trees, depth<=6"
       },
       {
         "id": "cml_shrink",
@@ -336,7 +348,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "cml_ens"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "cml_out",
@@ -358,9 +371,11 @@ export const SUBFAMILIES = [
         "previewKind": "causal",
         "edgesFrom": [
           "cml_shrink"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.kernel_methods",
@@ -408,7 +423,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "scaler"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "svm_sv",
@@ -431,7 +447,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "svm_scale"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "svm_kern",
@@ -455,7 +472,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "svm_sv"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "svm_head",
@@ -477,9 +495,11 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "svm_kern"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.linear_glm",
@@ -526,7 +546,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "scaler"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "glm_reg",
@@ -548,7 +569,8 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "glm_in"
-        ]
+        ],
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "glm_eta",
@@ -572,7 +594,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "glm_reg"
-        ]
+        ],
+        "dimExpr": "L_layers x D_enc (H_heads heads)"
       },
       {
         "id": "glm_link",
@@ -594,9 +617,11 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "glm_eta"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.nearest_neighbor",
@@ -640,7 +665,8 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "scaler"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "width D_enc"
       },
       {
         "id": "knn_idx",
@@ -663,13 +689,14 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "knn_scale"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "knn_top",
         "label": "Fast Non-Parametric K-Nearest Distance Search Matrix",
         "badge": "K-NEAREST SEARCH",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[B, K_neighbors]",
         "formula": "N_K(x) = argmin_K_{i in Index} Minkowski_p_or_Cosine(x, x_i)",
@@ -686,7 +713,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "knn_idx"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "knn_agg",
@@ -708,9 +736,11 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "knn_top"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.gaussian_process",
@@ -754,7 +784,8 @@ export const SUBFAMILIES = [
           "X_train_",
           "kernel_"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "gp_chol",
@@ -778,7 +809,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "gp_in"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gp_var",
@@ -801,7 +833,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "gp_chol"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "gp_out",
@@ -823,9 +856,11 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "gp_var"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.probabilistic_graphical",
@@ -875,13 +910,14 @@ export const SUBFAMILIES = [
           "cpds",
           "potentials"
         ],
-        "previewKind": "bidirectional"
+        "previewKind": "bidirectional",
+        "dimExpr": "input -> D_enc"
       },
       {
         "id": "pgm_mp",
         "label": "Sum-Product / Loopy Belief Propagation Factor <-> Variable Passing",
         "badge": "BELIEF PROPAGATION",
-        "opKind": "graph",
+        "opKind": "graph_mp",
         "componentKind": "graph_mp",
         "shapeExpr": "[N_edges, Card]",
         "formula": "m_{a -> i}(x_i) = sum_{X_a \\ x_i} Psi_a(X_a) * prod_{j != i} m_{j -> a}(x_j)",
@@ -899,7 +935,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 5,
         "edgesFrom": [
           "pgm_fact"
-        ]
+        ],
+        "dimExpr": "L_layers hops, hidden=D_enc"
       },
       {
         "id": "pgm_evid",
@@ -922,7 +959,8 @@ export const SUBFAMILIES = [
         "defaultRepeatCount": 1,
         "edgesFrom": [
           "pgm_mp"
-        ]
+        ],
+        "dimExpr": "width D_enc"
       },
       {
         "id": "pgm_map",
@@ -944,10 +982,10 @@ export const SUBFAMILIES = [
         "previewKind": "bidirectional",
         "edgesFrom": [
           "pgm_evid"
-        ]
+        ],
+        "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   }
-] as unknown as SubfamilyCatalogEntry[]
-
-export default SUBFAMILIES
+] as SubfamilyCatalogEntry[]

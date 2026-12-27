@@ -11,6 +11,14 @@ import {
   FocusIcon,
 } from '../../../shared/ui/Icons'
 import { formatBytes, formatImageSize, formatModalityLabel, formatPatchSize } from '../diagramHelpers'
+import { extractSubfamilyCommonTraits } from '../../../engine/domains/subfamilyMetadata'
+
+const TIER_BADGE_MAP: Record<string, { label: string; cls: string }> = {
+  verified_native: { label: 'Native Renderer', cls: 'is-verified' },
+  verified_template: { label: 'Verified Template', cls: 'is-verified' },
+  declarative_preview: { label: 'Declarative Preview', cls: 'is-config' },
+  optional: { label: 'Optional Spec', cls: 'is-partial' },
+}
 
 export interface InspectorSidebarProps {
   model: string
@@ -137,10 +145,12 @@ export function InspectorSidebar({
     ],
     spec.is_moe
       ? [spec.delta ? 'Active estimate' : 'Active Parameters', fmtParams(spec.active_params)]
-      : [
-          'Non-Embedding Body',
-          fmtParams(Math.max(0, (spec.verified_params ?? spec.total_params) - (spec.embed_params || 0))),
-        ],
+      : (() => {
+          const isPartial = spec.param_source === 'partial' || (inventoryCoverage?.shardsNotInspected ?? 0) > 0
+          const baseTotal = isPartial ? spec.total_params : (spec.verified_params ?? spec.total_params)
+          const bodyVal = Math.max(0, baseTotal - (spec.embed_params || 0))
+          return ['Non-Embedding Body', `${isPartial ? '~' : ''}${fmtParams(bodyVal)}`] as [string, string]
+        })(),
   ]
 
   if (spec.vision) {
@@ -189,8 +199,11 @@ export function InspectorSidebar({
       ['Hidden Dimension', fmtNum(spec.hidden_size)],
       ['Core Layers', fmtNum(spec.num_layers)],
       ['Normalization', `${spec.norm_type || 'rmsnorm'} (${spec.norm_mode})`],
-      ['Position / Mixing', spec.customArch?.distinctiveMechanisms?.[0] || spec.subfamilyGraph.subfamilyTitle]
     )
+    const posMixing = spec.customArch?.distinctiveMechanisms?.[0] || spec.positional || spec.subfamilyGraph.subfamilyTitle
+    if (posMixing && posMixing !== effectiveModalityBadge) {
+      rows.push(['Position / Mixing', posMixing])
+    }
     if (spec.vocab_size) rows.push(['Vocabulary Size', fmtNum(spec.vocab_size)])
   } else if (isStructural && spec.structural) {
     const st = spec.structural
@@ -300,6 +313,15 @@ export function InspectorSidebar({
           <span className={`verif-badge ${badgeInfo.cls}`} title={inventoryNote || spec.metadata_note || undefined}>
             {badgeInfo.label}
           </span>
+          {domainMeta?.subfamilyId && (() => {
+            const traits = extractSubfamilyCommonTraits(domainMeta.subfamilyId, domainMeta)
+            const tier = TIER_BADGE_MAP[traits.status]
+            return tier ? (
+              <span className={`verif-badge ${tier.cls}`} title={`Catalog tier: ${traits.status}`}>
+                {tier.label}
+              </span>
+            ) : null
+          })()}
         </div>
 
         {spec.verification?.issues && spec.verification.issues.length > 0 && (

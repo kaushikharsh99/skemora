@@ -5,6 +5,8 @@ import {
   getCatalogSubfamilyById,
 } from '../subfamilies/registry'
 import { inferQuantizationFromConfig } from '../../engine/quantization/schemes'
+import { assignTensorsExclusively, compileSafeTensorPattern, sumVerifiedTensorParams } from '../../engine/domains/tensorMatcher'
+import { evaluateShapeExpr, resolveRepeatCount } from '../../engine/domains/shapeEval'
 import type { TensorInfo } from '../../graph/types'
 import type {
   ConcreteTopologyEdge,
@@ -724,7 +726,7 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
     for (const entry of subfamilies) {
       const pats = entry.tensorPatterns ?? []
       if (pats.length > 0 && pats.some(p => {
-        const re = new RegExp(p, 'i')
+        const re = compileSafeTensorPattern(p)
         return tensorNamesSample.some(t => re.test(t))
       })) {
         return buildResult({
@@ -838,11 +840,7 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
 }
 
 function interpolateStageString(tmpl: string, cfg: Record<string, any>): string {
-  const numLayers = cfg.num_hidden_layers ?? cfg.num_layers ?? cfg.n_layer ?? cfg.encoder_layers ?? 12
-  const hidden = cfg.hidden_size ?? cfg.d_model ?? cfg.n_embd ?? 768
-  return tmpl
-    .replace(/\bD_enc\b/g, String(hidden))
-    .replace(/\bL_layers\b/g, String(numLayers))
+  return evaluateShapeExpr(tmpl, cfg)
 }
 
 export function buildSubfamilyEngineIR(opts: {
@@ -904,32 +902,14 @@ export function buildSubfamilyEngineIR(opts: {
   if (!stages || stages.length === 0) return null
 
   const tensors = opts.tensors ?? []
+  const exclusiveByStage = assignTensorsExclusively(stages, tensors)
   const nodes: ConcreteTopologyNode[] = []
   const edges: ConcreteTopologyEdge[] = []
 
   for (const st of stages) {
-    const repeatRaw = st.repeatCountKey ? opts.cfg?.[st.repeatCountKey] : null
-    const repeatCount =
-      typeof repeatRaw === 'number' && repeatRaw > 0
-        ? repeatRaw
-        : (st.defaultRepeatCount ?? 1)
-
-    const matchedTensors = st.tensorPatterns?.length
-      ? tensors.filter(t => st.tensorPatterns!.some(pat => new RegExp(pat, 'i').test(t.name)))
-      : []
-
-    let verifiedParams: number | null = null
-    if (matchedTensors.length > 0) {
-      let sum = 0
-      let hasShape = false
-      for (const t of matchedTensors) {
-        if (t.category !== 'quant_scale' && t.numel != null && t.is_verified_shape !== false) {
-          sum += t.numel
-          hasShape = true
-        }
-      }
-      if (hasShape) verifiedParams = sum
-    }
+    const repeatCount = resolveRepeatCount(opts.cfg ?? {}, st.repeatCountKey, st.defaultRepeatCount ?? 1)
+    const matchedTensors = exclusiveByStage.get(st.id) ?? []
+    const verifiedParams = matchedTensors.length > 0 ? sumVerifiedTensorParams(matchedTensors) : null
 
     const delta = opts.customSpec?.stageDeltas?.[st.id]
     nodes.push({

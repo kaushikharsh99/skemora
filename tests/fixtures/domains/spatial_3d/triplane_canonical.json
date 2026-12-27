@@ -1,0 +1,24 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/triplane_canonical",
+  "domainFamily": "spatial_3d",
+  "subfamilyId": "spatial_3d.3d_shape_generation",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "triposr",
+    "hidden_size": 256,
+    "num_layers": 6,
+    "feature_dim": 80
+  },
+  "tensorSample": [
+    {
+      "name": "triplane_decoder.net.0.weight",
+      "dtype": "F16",
+      "shape": [
+        256,
+        80
+      ],
+      "numel": 20480
+    }
+  ]
+}
