@@ -154,7 +154,7 @@
 :root[data-theme="dark"] .specimen-stage-box {
   border-color: var(--border-strong);
   box-shadow:
-    0 8px 0 #0c0907,
+    0 8px 0 var(--surface-0),
     0 32px 72px -22px rgba(0, 0, 0, 0.72);
 }
 

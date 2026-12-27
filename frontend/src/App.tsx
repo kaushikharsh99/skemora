@@ -282,7 +282,6 @@ export default function App() {
         <HomePage
           onSelect={selectModel}
           onOpenGallery={() => openView('gallery')}
-          onOpenTheme={() => openView('theme')}
           cleanModelId={cleanModelId}
           isFullHfUrl={isFullHfUrl}
         />
