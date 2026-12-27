@@ -15,6 +15,7 @@ interface CacheEntry {
   available: boolean
   note?: string | null
   weightMap?: Record<string, string>
+  prefixByShard?: Record<string, string>
   allShards?: string[]
   inspectedShards?: Set<string>
 }
@@ -388,8 +389,12 @@ export async function fetchInventory(
         if (extraHeaders.size > 0) {
           for (const t of cached.tensors) {
             const h = extraHeaders.get(t.shard)
-            if (h && h[t.name] && Array.isArray(h[t.name].shape)) {
-              const updated = buildTensorFromMeta(t.name, h[t.name], t.shard)
+            if (!h) continue
+            const pfx = cached.prefixByShard?.[t.shard] ?? ''
+            const rawKey = pfx && t.name.startsWith(pfx) ? t.name.slice(pfx.length) : t.name
+            const entryMeta = h[rawKey] ?? h[t.name]
+            if (entryMeta && Array.isArray(entryMeta.shape)) {
+              const updated = buildTensorFromMeta(t.name, entryMeta, t.shard)
               t.shape = updated.shape
               t.dtype = updated.dtype
               t.numel = updated.numel
@@ -474,6 +479,7 @@ export async function fetchInventory(
         const weightMap: Record<string, string> = {}
         const MAX_MULTI_SHARDS = 24
         const tasks: Array<{ prefix: string; shardPath: string; nameMap?: Array<[string, string]> }> = []
+        const prefixByShard: Record<string, string> = {}
 
         const resolvedSources: Array<{
           src: DiscoveredWeightSource
@@ -509,12 +515,14 @@ export async function fetchInventory(
             }
             for (const sPath of shardSet) {
               if (!allShardKeys.includes(sPath)) allShardKeys.push(sPath)
+              if (src.componentPrefix) prefixByShard[sPath] = src.componentPrefix
               if (tasks.length < MAX_MULTI_SHARDS) {
                 tasks.push({ prefix: src.componentPrefix, shardPath: sPath })
               }
             }
           } else if (src.kind === 'single') {
             if (!allShardKeys.includes(src.path)) allShardKeys.push(src.path)
+            if (src.componentPrefix) prefixByShard[src.path] = src.componentPrefix
             if (tasks.length < MAX_MULTI_SHARDS) {
               tasks.push({ prefix: src.componentPrefix, shardPath: src.path })
             }
@@ -593,6 +601,7 @@ export async function fetchInventory(
           note,
           coverage,
           weightMap,
+          prefixByShard,
           allShards: allShardKeys,
           inspectedShards,
         }

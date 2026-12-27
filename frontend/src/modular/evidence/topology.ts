@@ -143,8 +143,8 @@ export function parseBlockSchedule(
   const allTensors: TensorEntry[] = []
   const globalTensors: TensorEntry[] = []
   const layerTensorsByIndex: Record<number, TensorEntry[]> = {}
+  const layerTensorsByTower = new Map<string, { prefix: string; layerIndex: number; recs: TensorEntry[] }>()
   const prefixSet = new Set<string>()
-  const samplePrefixByLayer = new Map<number, string>()
   const quantizedScaleKeys: string[] = []
 
   const entries = Object.entries(weightMap).sort(([a], [b]) => a.localeCompare(b))
@@ -156,11 +156,8 @@ export function parseBlockSchedule(
     if (QUANT_SCALE_KEY_RE(key)) quantizedScaleKeys.push(key)
 
     const matched = matchLayerKey(key, customMatchers)
-    if (matched) {
+    if (matched && Number.isSafeInteger(matched.layerIndex) && matched.layerIndex >= 0) {
       prefixSet.add(matched.prefix)
-      if (!samplePrefixByLayer.has(matched.layerIndex)) {
-        samplePrefixByLayer.set(matched.layerIndex, matched.prefix)
-      }
       const rec: TensorEntry = {
         key,
         relativeKey: matched.relativeKey,
@@ -173,6 +170,13 @@ export function parseBlockSchedule(
       allTensors.push(rec)
       if (!layerTensorsByIndex[matched.layerIndex]) layerTensorsByIndex[matched.layerIndex] = []
       layerTensorsByIndex[matched.layerIndex].push(rec)
+      const towerKey = `${matched.prefix}::${matched.layerIndex}`
+      let towerBucket = layerTensorsByTower.get(towerKey)
+      if (!towerBucket) {
+        towerBucket = { prefix: matched.prefix, layerIndex: matched.layerIndex, recs: [] }
+        layerTensorsByTower.set(towerKey, towerBucket)
+      }
+      towerBucket.recs.push(rec)
     } else {
       const rec: TensorEntry = {
         key,
@@ -189,16 +193,23 @@ export function parseBlockSchedule(
 
   const layerIndices = Object.keys(layerTensorsByIndex)
     .map(Number)
+    .filter(n => Number.isSafeInteger(n) && n >= 0)
     .sort((a, b) => a - b)
+  const hasMultiplePrefixes = prefixSet.size > 1
+  const hasIndexGap =
+    layerIndices.length > 0 &&
+    (layerIndices[0] !== 0 || layerIndices.some((idx, pos) => pos > 0 && idx !== layerIndices[pos - 1] + 1))
   const layerCount = layerIndices.length > 0 ? Math.max(...layerIndices) + 1 : 0
 
   const groupByFp = new Map<string, BlockVariantCluster>()
-  const variantMap: number[] = Array.from({ length: layerCount }, () => 0)
+  // Default unpopulated slots to -1 so missing indices never masquerade as variant 0.
+  const variantMap: number[] = Array.from({ length: layerCount }, () => -1)
 
-  for (const idx of layerIndices) {
-    const recs = layerTensorsByIndex[idx] ?? []
+  const sortedTowers = Array.from(layerTensorsByTower.values()).sort(
+    (a, b) => a.prefix.localeCompare(b.prefix) || a.layerIndex - b.layerIndex
+  )
+  for (const { prefix, layerIndex, recs } of sortedTowers) {
     const uniqueNorm = Array.from(new Set(recs.map(r => normalizeFingerprintKey(r.relativeKey)))).sort()
-    const prefix = samplePrefixByLayer.get(idx) ?? ''
     const fp = `${prefix}::${uniqueNorm.join('|')}`
 
     let cluster = groupByFp.get(fp)
@@ -214,8 +225,10 @@ export function parseBlockSchedule(
       }
       groupByFp.set(fp, cluster)
     }
-    cluster.layerIndices.push(idx)
-    variantMap[idx] = cluster.variantId
+    cluster.layerIndices.push(layerIndex)
+    if (!hasMultiplePrefixes && layerIndex >= 0 && layerIndex < variantMap.length) {
+      variantMap[layerIndex] = cluster.variantId
+    }
   }
 
   const variants = Array.from(groupByFp.values())
@@ -223,23 +236,25 @@ export function parseBlockSchedule(
     v.inferredLabel = inferClusterLabel(v.relativeKeys, v.layerIndices)
   }
 
-  // Count dense prefix layers before first sparse/heterogeneous variant
+  // Count dense prefix layers before first sparse/heterogeneous variant (only when contiguous single tower)
   let densePrefixCount = 0
-  if (variants.length > 1) {
+  if (!hasMultiplePrefixes && !hasIndexGap && variants.length > 1) {
     const isDenseCluster = (v: BlockVariantCluster) =>
       !v.relativeKeys.some(k => /(?:experts\.|block_sparse_moe)/i.test(k))
     for (let i = 0; i < variantMap.length; i++) {
-      const cluster = variants[variantMap[i]]
+      const vid = variantMap[i]
+      if (vid < 0) break
+      const cluster = variants[vid]
       if (cluster && isDenseCluster(cluster)) densePrefixCount++
       else break
     }
   }
 
-  const cyclePeriod = detectPeriodicCycle(variantMap)
+  const cyclePeriod = !hasMultiplePrefixes && !hasIndexGap ? detectPeriodicCycle(variantMap) : undefined
   let pattern: BlockSchedulePattern = 'uniform'
   if (source === 'declarative_classical') {
     pattern = 'declarative_classical'
-  } else if (source === 'multi_component_index') {
+  } else if (source === 'multi_component_index' || hasMultiplePrefixes) {
     pattern = 'multi_component'
   } else if (cyclePeriod) {
     pattern = 'periodic_cycle'
@@ -291,9 +306,12 @@ export function computeShapeAlgebra(input: {
   const { rawConfig, subConfigs, schedule, tensorMeta } = input
   const textCfg = rawConfig?.text_config ?? rawConfig?.llm_config ?? subConfigs.transformer ?? rawConfig ?? {}
 
-  const findShape = (re: RegExp, excludeVision = true): number[] | undefined => {
+  const findShape = (re: RegExp, excludeVision = true, excludeExperts = false): number[] | undefined => {
     for (const [k, v] of Object.entries(tensorMeta)) {
       if (excludeVision && /^(?:visual|vision_model|vision_tower|model\.visual|audio_tower)\./i.test(k)) {
+        continue
+      }
+      if (excludeExperts && /\.(?:experts|routed_experts|shared_experts?)\b/i.test(k)) {
         continue
       }
       if (v.shape?.length && re.test(k)) return v.shape
@@ -311,18 +329,32 @@ export function computeShapeAlgebra(input: {
     /(?:^|\.)(?:(?:self_attn|attn|attention)\.(?:o_proj|wo|out_proj|dense)|c_proj)(?:\.weight)?$/i,
   )
   const qNormShape = findShape(/(?:^|\.)(?:q_norm|q_layernorm)(?:\.weight)?$/i)
-  const norm1DShape = findShape(/(?:^|\.)(?:input_layernorm|post_attention_layernorm|ln_1|ln_2|norm|rms_norm)(?:\.weight)?$/i)
+  // Scope norm matching strictly to layer-level norms or top-level final norm — never head-dim norms like linear_attn.norm.weight
+  const norm1DShape = findShape(
+    /(?:(?:^|\.)(?:input_layernorm|post_attention_layernorm|ln_1|ln_2|self_attn_layer_norm|final_layer_norm|ln_f)|^(?:(?:model|language_model\.model|transformer)\.)?(?:norm|rms_norm))(?:\.weight)?$/i,
+  )
   const gateShape = findShape(
     /(?:^|\.)(?:(?:mlp|ffn|feed_forward)\.(?:gate_proj|w1)|DenseReluDense\.wi(?:_0)?)(?:\.weight)?$/i,
+    true,
+    true,
   )
   const gateUpFusedShape = findShape(
     /(?:^|\.)(?:(?:mlp|ffn|feed_forward)\.(?:gate_up_proj|w13|w_gate_up|fc_in|gate_up)|w13|gate_up_proj)(?:\.weight)?$/i,
+    true,
+    true,
   )
   const downShape = findShape(
     /(?:^|\.)(?:(?:mlp|ffn|feed_forward)\.(?:down_proj|w2|fc2|fc_out)|w2|down_proj)(?:\.weight)?$/i,
+    true,
+    true,
   )
-  const moeGateShape = findShape(/(?:^|\.)(?:experts|routed_experts)\.\d+\.(?:gate_proj|w1|gate_up_proj)(?:\.weight)?$/i)
-  const stackedExpertShape = findShape(/(?:^|\.)(?:experts|routed_experts)(?:\.(?:gate_up_proj|w1|w13|down_proj|w2))?(?:\.weight)?$/i)
+  const moeGateShape = findShape(/(?:^|\.)(?:experts|routed_experts)\.\d+\.(?:gate_proj|w1)(?:\.weight)?$/i)
+  const stackedExpertGateUpShape = findShape(/(?:^|\.)(?:experts|routed_experts)\.(?:gate_up_proj|w13)(?:\.weight)?$/i)
+  const stackedExpertGateShape = findShape(/(?:^|\.)(?:experts|routed_experts)\.(?:gate_proj|w1)(?:\.weight)?$/i)
+  const stackedExpertDownShape = findShape(/(?:^|\.)(?:experts|routed_experts)\.(?:down_proj|w2)(?:\.weight)?$/i)
+  const stackedExpertBareShape = findShape(/(?:^|\.)(?:experts|routed_experts)(?:\.weight)?$/i)
+  const stackedExpertShape =
+    stackedExpertGateUpShape ?? stackedExpertGateShape ?? stackedExpertDownShape ?? stackedExpertBareShape
   const sharedGateShape = findShape(/(?:^|\.)shared_experts?\.(?:gate_proj|w1)(?:\.weight)?$/i)
   const kvAShape = findShape(/(?:^|\.)(?:kv_a_proj_with_mqa|kv_a_proj|wkv_a)(?:\.weight)?$/i)
   const qAShape = findShape(/(?:^|\.)(?:q_a_proj|wq_a)(?:\.weight)?$/i)
@@ -332,37 +364,42 @@ export function computeShapeAlgebra(input: {
     ([k, v]) =>
       !/^(?:visual|vision_model|vision_tower|model\.visual|audio_tower)\./i.test(k) &&
       /(?:attn|attention|mlp|ffn|linear|mixer)/i.test(k) &&
+      !/lora_[ab]|lora_down|lora_up|ia3_/i.test(k) &&
       v.shape?.length === 2 &&
       v.shape[1] >= 128 &&
       v.shape[0] >= 128 &&
       Math.max(v.shape[0], v.shape[1]) >= 256,
   )?.[1]?.shape[1]
+  // For 3D stacked experts: gate/gate_up are [E, out, D], while down_proj is [E, D, d_ff]
+  const stackedExpertHidden =
+    stackedExpertGateUpShape?.length === 3
+      ? stackedExpertGateUpShape[2]
+      : stackedExpertGateShape?.length === 3
+        ? stackedExpertGateShape[2]
+        : stackedExpertDownShape?.length === 3
+          ? stackedExpertDownShape[1]
+          : stackedExpertBareShape?.length === 3
+            ? stackedExpertBareShape[2]
+            : undefined
+  const stEmbedHidden = embedShape && embedShape.length >= 2 ? embedShape[1] : undefined
   const stHiddenFromLayers =
-    (embedShape && embedShape.length >= 2 ? embedShape[1] : undefined) ??
+    stEmbedHidden ??
     (norm1DShape && norm1DShape.length === 1 && norm1DShape[0] >= 64 ? norm1DShape[0] : undefined) ??
     (oProjShape && oProjShape.length === 2 ? oProjShape[0] : undefined) ??
     (downShape && downShape.length === 2 ? downShape[0] : undefined) ??
     (qkvFusedShape && qkvFusedShape.length === 2 ? qkvFusedShape[1] : undefined) ??
     (gateUpFusedShape && gateUpFusedShape.length === 2 ? gateUpFusedShape[1] : undefined) ??
-    (stackedExpertShape && stackedExpertShape.length === 3 ? stackedExpertShape[2] : undefined) ??
+    stackedExpertHidden ??
     anyLayer2DInDim
-  const hiddenSize = cfgHidden ?? stHiddenFromLayers
-  const hiddenProvenance: ProvenanceTag | undefined = stHiddenFromLayers
-    ? cfgHidden
-      ? 'config_json'
-      : 'verified_safetensors'
-    : cfgHidden
-      ? 'config_json'
-      : undefined
-  // Prefer verified SafeTensors hidden size when both agree or config omitted it
-  const resolvedHiddenSize = stHiddenFromLayers ?? cfgHidden
-  const resolvedHiddenProv: ProvenanceTag | undefined = stHiddenFromLayers
+  // Prefer config.json hidden_size unless absent or explicitly overridden by verified embed_tokens.
+  const resolvedHiddenSize = stEmbedHidden ?? cfgHidden ?? stHiddenFromLayers
+  const resolvedHiddenProv: ProvenanceTag | undefined = stEmbedHidden
     ? 'verified_safetensors'
     : cfgHidden
       ? 'config_json'
-      : undefined
-  void hiddenSize
-  void hiddenProvenance
+      : stHiddenFromLayers
+        ? 'verified_safetensors'
+        : undefined
 
   const cfgVocab = numVal(textCfg, 'vocab_size')
   const stVocab = embedShape && embedShape.length >= 2 ? embedShape[0] : undefined
@@ -378,13 +415,29 @@ export function computeShapeAlgebra(input: {
   const numLayersProvenance: ProvenanceTag =
     schedule.layerCount > 0 ? 'verified_safetensors' : cfgLayers ? 'config_json' : 'inferred'
 
-  // Fused QKV geometry algebra ([3*D, D] -> MHA; [Q + 2*KV, D] -> GQA / MQA)
+  const cfgHeads = numVal(textCfg, 'num_attention_heads', 'num_heads', 'n_head')
+  const cfgKvHeads = numVal(textCfg, 'num_key_value_heads', 'num_kv_heads')
+  const cfgHeadDim = numVal(textCfg, 'head_dim', 'd_kv')
+  const stHeadDim = qNormShape && qNormShape.length === 1 ? qNormShape[0] : undefined
+
+  // Fused QKV geometry algebra ([Q + 2*KV, D] solved with config head counts/head_dim first)
   let fusedQDim: number | undefined
   let fusedKvDim: number | undefined
   if (qkvFusedShape && qkvFusedShape.length === 2 && resolvedHiddenSize) {
     const [r, c] = qkvFusedShape
     const outRows = c === resolvedHiddenSize ? r : r === resolvedHiddenSize ? c : r
-    if (outRows === 3 * resolvedHiddenSize) {
+    const knownHeadDim = cfgHeadDim ?? stHeadDim ?? (cfgHeads && resolvedHiddenSize ? Math.round(resolvedHiddenSize / cfgHeads) : undefined)
+    if (cfgHeads && knownHeadDim && cfgHeads * knownHeadDim < outRows) {
+      const qCand = cfgHeads * knownHeadDim
+      const kvRem = outRows - qCand
+      if (kvRem > 0 && kvRem % 2 === 0) {
+        fusedQDim = qCand
+        fusedKvDim = kvRem / 2
+      }
+    } else if (cfgHeads && cfgKvHeads && knownHeadDim && (cfgHeads + 2 * cfgKvHeads) * knownHeadDim === outRows) {
+      fusedQDim = cfgHeads * knownHeadDim
+      fusedKvDim = cfgKvHeads * knownHeadDim
+    } else if (outRows === 3 * resolvedHiddenSize) {
       fusedQDim = resolvedHiddenSize
       fusedKvDim = resolvedHiddenSize
     } else if (outRows > resolvedHiddenSize && outRows < 3 * resolvedHiddenSize) {
@@ -395,11 +448,6 @@ export function computeShapeAlgebra(input: {
       }
     }
   }
-
-  const cfgHeads = numVal(textCfg, 'num_attention_heads', 'num_heads', 'n_head')
-  const cfgKvHeads = numVal(textCfg, 'num_key_value_heads', 'num_kv_heads')
-  const cfgHeadDim = numVal(textCfg, 'head_dim', 'd_kv')
-  const stHeadDim = qNormShape && qNormShape.length === 1 ? qNormShape[0] : undefined
   const inferredQkvHeadDim =
     !cfgHeadDim && !stHeadDim && !cfgHeads && resolvedHiddenSize && fusedKvDim
       ? inferStandardHeadDim(resolvedHiddenSize, fusedKvDim)
@@ -512,7 +560,7 @@ export function computeShapeAlgebra(input: {
   const topK = cfgTopK ?? (routedExperts ? (routedExperts >= 128 ? 8 : routedExperts >= 32 ? 4 : 2) : undefined)
   const topKProvenance: ProvenanceTag | undefined = cfgTopK ? 'config_json' : topK ? 'inferred' : undefined
 
-  // Name-agnostic low-rank latent bottleneck (MLA) detection
+  // Name-agnostic low-rank latent bottleneck (MLA) detection — strictly exclude LoRA/IA3 adapters
   let agnosticKvLora: number | undefined
   if (!kvAShape && !qShape && !qkvFusedShape && resolvedHiddenSize) {
     const attnMetas = Object.entries(tensorMeta).filter(
@@ -520,6 +568,7 @@ export function computeShapeAlgebra(input: {
         !/^(?:visual|vision_model|vision_tower|model\.visual|audio_tower)\./i.test(k) &&
         /(?:attn|attention)/i.test(k) &&
         !/\.(?:k_proj|v_proj|q_proj|o_proj)\b/i.test(k) &&
+        !/(?:lora_[ab]|lora_down|lora_up|lora_magnitude_vector|adapter|ia3_)/i.test(k) &&
         v.shape?.length === 2,
     )
     for (const [, downMeta] of attnMetas) {
@@ -582,8 +631,18 @@ export function computeShapeAlgebra(input: {
       ? textCfg.tie_word_embeddings
       : hasEmbed && schedule.allTensors.length > 0 && !hasLmHead
 
+  // 3D stacked experts: gate_up_proj/w13 is [E, 2*d_ff, D], gate/w1 is [E, d_ff, D], down/w2 is [E, D, d_ff]
   const moeInterFromStacked =
-    stackedExpertShape && stackedExpertShape.length === 3 ? stackedExpertShape[1] : undefined
+    stackedExpertGateUpShape?.length === 3
+      ? Math.floor(stackedExpertGateUpShape[1] / 2)
+      : stackedExpertGateShape?.length === 3
+        ? stackedExpertGateShape[1]
+        : stackedExpertDownShape?.length === 3
+          ? stackedExpertDownShape[2]
+          : stackedExpertBareShape?.length === 3
+            ? stackedExpertBareShape[1]
+            : undefined
+  const cfgMoeInter = numVal(textCfg, 'moe_intermediate_size')
 
   return {
     hiddenSize: resolvedHiddenSize,
@@ -601,7 +660,7 @@ export function computeShapeAlgebra(input: {
     intermediateSize,
     intermediateProvenance,
     moeIntermediateSize:
-      moeGateShape?.[0] ?? moeInterFromStacked ?? numVal(textCfg, 'moe_intermediate_size'),
+      cfgMoeInter ?? moeGateShape?.[0] ?? moeInterFromStacked,
     sharedExpertIntermediateSize:
       sharedGateShape?.[0] ?? numVal(textCfg, 'shared_expert_intermediate_size'),
     routedExperts,

@@ -38,6 +38,11 @@ export function clearEvidenceCache(): void {
   EVIDENCE_CACHE.clear()
 }
 
+export function updateEvidenceCache(repoId: string, revision: string | undefined, evidence: ModelEvidence): void {
+  const rev = revision ?? evidence.revision ?? 'main'
+  EVIDENCE_CACHE.set(`${repoId}@${rev}`, Promise.resolve(evidence))
+}
+
 export class EvidenceHttpError extends Error {
   status: number
   constructor(message: string, status: number) {
@@ -535,10 +540,15 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
       }
     }
   }
+  let hasRootModuleJsonEntry = false
   if (modulesJson) {
     for (const m of modulesJson) {
-      if (typeof m?.path === 'string' && m.path.trim() && !componentFolders.includes(m.path.trim())) {
-        componentFolders.push(m.path.trim())
+      if (typeof m?.path !== 'string') continue
+      const p = m.path.trim()
+      if (p === '') {
+        hasRootModuleJsonEntry = true
+      } else if (!componentFolders.includes(p)) {
+        componentFolders.push(p)
       }
     }
   }
@@ -616,17 +626,19 @@ async function resolveEvidenceUncached(repoId: string, opts: LoadEvidenceOptions
     .map(([name]) => name)
     .sort()
 
-  // Case C: Single-shard root `model.safetensors`
+  // Case C: Single-shard root `model.safetensors` (also probed when Sentence-Transformers modules.json declares path: "")
   let triedRootModelSafetensors = false
-  if (safeTensorsSource === 'none') {
+  if (safeTensorsSource === 'none' || (hasRootModuleJsonEntry && !probedShards.includes('model.safetensors'))) {
     triedRootModelSafetensors = true
     try {
       const meta = await fetchShardHeaderMeta(`${baseResolve}/model.safetensors`, fetchFn, signal)
       if (Object.keys(meta).length > 0) {
-        tensorMeta = meta
-        for (const k of Object.keys(meta)) weightMap[k] = 'model.safetensors'
+        for (const [k, v] of Object.entries(meta)) {
+          tensorMeta[k] = v
+          weightMap[k] = 'model.safetensors'
+        }
         probedShards.push('model.safetensors')
-        safeTensorsSource = 'single_header'
+        if (safeTensorsSource === 'none') safeTensorsSource = 'single_header'
       }
     } catch (err) {
       if (err instanceof EvidenceHttpError && (err.status === 401 || err.status === 403)) throw err
@@ -909,6 +921,7 @@ export async function probeLayerShardIntoEvidence(
   const encodedRev = encodeHfRevision(rev)
 
   const fetchedResults: Array<{ shard: string; meta: Record<string, TensorShapeMeta> }> = []
+  let firstError: unknown = null
   for (let i = 0; i < targetShards.length; i += LAZY_PROBE_CONCURRENCY) {
     const batch = targetShards.slice(i, i + LAZY_PROBE_CONCURRENCY)
     const settled = await Promise.all(
@@ -917,7 +930,11 @@ export async function probeLayerShardIntoEvidence(
         try {
           const meta = await fetchShardHeaderMeta(url, fetchFn, options.signal)
           return { shard, meta }
-        } catch {
+        } catch (err) {
+          if (err && typeof err === 'object' && 'name' in err && (err as any).name === 'AbortError') {
+            throw err
+          }
+          if (firstError === null) firstError = err
           return null
         }
       })
@@ -926,7 +943,10 @@ export async function probeLayerShardIntoEvidence(
       if (item) fetchedResults.push(item)
     }
   }
-  if (fetchedResults.length === 0) return evidence
+  if (fetchedResults.length === 0) {
+    if (firstError !== null) throw firstError
+    return evidence
+  }
 
   const nextMeta = { ...evidence.tensorMeta }
   const nextProbed = [...evidence.probedShards]
