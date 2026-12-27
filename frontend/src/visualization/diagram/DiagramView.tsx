@@ -13,6 +13,15 @@ import {
 } from '../../shared/api/api'
 import type { CompiledModelScene } from '../../modular'
 import { CompareInsightsPanel } from '../../components/CompareInsightsPanel'
+import {
+  buildEmbedIframeSnippet,
+  buildEmbedMarkdownSnippet,
+  exportArchBundleJson,
+  exportLayoutToDot,
+  exportLayoutToMermaid,
+  exportTensorBomCsv,
+  generatePyTorchSkeleton,
+} from '../../engine/export'
 import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/types'
 import { EXAMPLES } from '../../data/curatedModels'
 import type { AtlasOptions } from './atlas/core'
@@ -317,8 +326,16 @@ export default function DiagramView({ model }: { model: string }) {
   const [reset3dTrigger, setReset3dTrigger] = useState(0)
   const [focus3dTrigger, setFocus3dTrigger] = useState(0)
   const capture3dPngRef = useRef<(() => Promise<Blob | null>) | null>(null)
+  const export3dGlbRef = useRef<(() => Promise<Blob | null>) | null>(null)
+  const record3dWebMRef = useRef<((durationMs?: number) => Promise<Blob | null>) | null>(null)
   const handleRegisterCapturePng = useCallback((fn: (() => Promise<Blob | null>) | null) => {
     capture3dPngRef.current = fn
+  }, [])
+  const handleRegisterExportGlb = useCallback((fn: (() => Promise<Blob | null>) | null) => {
+    export3dGlbRef.current = fn
+  }, [])
+  const handleRegisterRecordWebM = useCallback((fn: ((durationMs?: number) => Promise<Blob | null>) | null) => {
+    record3dWebMRef.current = fn
   }, [])
 
   const [scale, setScale] = useState(1)
@@ -1125,17 +1142,66 @@ export default function DiagramView({ model }: { model: string }) {
     }
   }
 
+  const handleExportStructured = async (kind: 'mermaid' | 'dot' | 'csv' | 'json' | 'pytorch' | 'glb' | 'webm' | 'embed') => {
+    setShowExportMenu(false)
+    if (!spec) return
+    const safeName = sanitizeExportFilename(model)
+    try {
+      if (kind === 'mermaid' && layout) {
+        triggerDownload(exportLayoutToMermaid(layout, spec), `${safeName}.mmd`)
+        return
+      }
+      if (kind === 'dot' && layout) {
+        triggerDownload(exportLayoutToDot(layout, spec), `${safeName}.dot`)
+        return
+      }
+      if (kind === 'csv') {
+        triggerDownload(exportTensorBomCsv(tensors), `${safeName}-tensors.csv`)
+        return
+      }
+      if (kind === 'json') {
+        triggerDownload(exportArchBundleJson(model, spec, tensors), `${safeName}-bundle.json`)
+        return
+      }
+      if (kind === 'pytorch') {
+        triggerDownload(generatePyTorchSkeleton(spec), `${safeName}.py`)
+        return
+      }
+      if (kind === 'glb' && export3dGlbRef.current) {
+        const blob = await export3dGlbRef.current()
+        if (blob) triggerDownload(blob, `${safeName}.glb`)
+        return
+      }
+      if (kind === 'webm' && record3dWebMRef.current) {
+        showShareToast('Recording 3s 3D clip…', false, 3200)
+        const blob = await record3dWebMRef.current(3000)
+        if (blob) triggerDownload(blob, `${safeName}-3d.webm`)
+        else showShareToast('WebM recording is unsupported in this browser.', true, 3000)
+        return
+      }
+      if (kind === 'embed') {
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://skemora.vercel.app'
+        const iframe = buildEmbedIframeSnippet(origin, model, { view: spatial ? '3d' : '2d', preset })
+        const md = buildEmbedMarkdownSnippet(origin, model)
+        await navigator.clipboard?.writeText?.(`${iframe}\n\n${md}`)
+        showShareToast('Copied iframe & Markdown embed snippets.', false, 2800)
+      }
+    } catch {
+      showShareToast('Export failed — please retry.', true, 3000)
+    }
+  }
+
   // Export active workspace SVG/PNG directly without redundant network fetch or layout recomputation
   const handleExportWorkspace = async (format: 'svg' | 'png') => {
     setShowExportMenu(false)
     if (!layout || !spec) return
     const safeName = sanitizeExportFilename(model)
-    const suffix = spatial ? 'workspace-3d' : 'workspace'
+    const suffix = spatial ? 'schematic-2d' : 'workspace'
     try {
       if (format === 'svg') {
+        // Note: in 3D mode, SVG exports the deterministic 2D schematic projection — never falsely labeled as live WebGL camera SVG.
         const exportSvg = renderSemanticDiagram(layout, spec, workspaceState, {
           interactive: false,
-          camera: spatial ? DEFAULT_CAMERA : undefined,
         })
         triggerDownload(exportSvg, `${safeName}-${suffix}.svg`)
         return
@@ -1143,7 +1209,7 @@ export default function DiagramView({ model }: { model: string }) {
       if (spatial && capture3dPngRef.current) {
         const liveBlob = await capture3dPngRef.current()
         if (liveBlob) {
-          triggerDownload(liveBlob, `${safeName}-${suffix}.png`)
+          triggerDownload(liveBlob, `${safeName}-live-3d.png`)
           return
         }
       }
@@ -1912,16 +1978,55 @@ export default function DiagramView({ model }: { model: string }) {
                   role="menuitem"
                   onClick={() => handleExportWorkspace('svg')}
                 >
-                  <b>{spatial ? 'Export 3D SVG' : 'Export 2D SVG'} (Current)</b>
-                  <small>Exact current arrangement · SVG vector</small>
+                  <b>{spatial ? 'Export 2D Schematic SVG' : 'Export 2D SVG (Current)'}</b>
+                  <small>{spatial ? 'Schematic vector projection (not live 3D angle)' : 'Exact current arrangement · SVG vector'}</small>
                 </button>
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleExportWorkspace('png')}
                 >
-                  <b>{spatial ? 'Export 3D PNG' : 'Export 2D PNG'} (Current)</b>
-                  <small>Exact current arrangement · PNG</small>
+                  <b>{spatial ? 'Export 3D PNG (Live Camera)' : 'Export 2D PNG (Current)'}</b>
+                  <small>{spatial ? 'Exact live WebGL2 orbit & selection · PNG' : 'Exact current arrangement · PNG'}</small>
+                </button>
+                {spatial && (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => handleExportStructured('glb')}>
+                      <b>Export 3D GLB Scene</b>
+                      <small>Binary glTF (.glb) for Blender / viewers</small>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => handleExportStructured('webm')}>
+                      <b>Record 3D WebM Clip</b>
+                      <small>3-second live canvas recording</small>
+                    </button>
+                  </>
+                )}
+
+                <div className="export-menu-divider" />
+                <div className="export-menu-section-title">Structured, Code & Embed</div>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('mermaid')}>
+                  <b>Mermaid Flowchart (.mmd)</b>
+                  <small>Docs / GitHub Markdown diagram</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('dot')}>
+                  <b>Graphviz DOT (.dot)</b>
+                  <small>Directed graph source</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('csv')}>
+                  <b>Tensor BOM (.csv)</b>
+                  <small>Shapes, dtypes, bytes &amp; shards</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('json')}>
+                  <b>ArchSpec Bundle (.json)</b>
+                  <small>Canonical JSON IR + tensor metadata</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('pytorch')}>
+                  <b>PyTorch Skeleton (.py)</b>
+                  <small>torch.nn.Module starter + meta check</small>
+                </button>
+                <button type="button" role="menuitem" onClick={() => handleExportStructured('embed')}>
+                  <b>Copy Embed Snippet</b>
+                  <small>Responsive iframe (?embed=1) &amp; Markdown badge</small>
                 </button>
 
                 <div className="export-menu-divider" />
@@ -2078,6 +2183,8 @@ export default function DiagramView({ model }: { model: string }) {
                   stageFilter={activeStage}
                   paused={showInference}
                   onRegisterCapturePng={handleRegisterCapturePng}
+                  onRegisterExportGlb={handleRegisterExportGlb}
+                  onRegisterRecordWebM={handleRegisterRecordWebM}
                   buildAtlasOverride={compiledScene?.buildAtlas}
                   narrateStageOverride={compiledScene?.narrateStage}
                   mode="explore"

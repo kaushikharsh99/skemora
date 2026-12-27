@@ -14,6 +14,7 @@ import { ArrowLeftIcon, BrandLogoIcon, CloseIcon, ExternalLinkIcon, GridIcon, Mo
 import { CHAPTERS } from './components/film/filmScript'
 import { GALLERY_MODELS } from './data/galleryModels'
 import { QUICK_COMPARE_PAIRS } from './components/observatory/observatoryData'
+import { isEmbedMode, postEmbedMessage } from './engine/export/embed'
 
 export function cleanModelId(raw: string): string | null {
   let s = raw.trim()
@@ -66,6 +67,16 @@ export default function App() {
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<{ model: string | null; view: AppView }>(parseRouteFromLocation)
   const { model, view } = route
+  const embedMode = typeof window !== 'undefined' && isEmbedMode(window.location.search)
+
+  useEffect(() => {
+    if (!embedMode) return
+    postEmbedMessage('ready', { model })
+    const emitSize = () => postEmbedMessage('resize', { height: document.documentElement.scrollHeight })
+    emitSize()
+    window.addEventListener('resize', emitSize)
+    return () => window.removeEventListener('resize', emitSize)
+  }, [embedMode, model])
   const [cmdOpen, setCmdOpen] = useState(false)
   const [cmdQuery, setCmdQuery] = useState('')
   const [cmdResults, setCmdResults] = useState<Array<{ id: string; label: string; org?: string }>>([])
@@ -185,8 +196,9 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className={`app-shell${model ? ' is-viewer' : ''}`}>
-      <a href="#main-content" className="skip-to-content">Skip to main content</a>
+    <div className={`app-shell${model ? ' is-viewer' : ''}${embedMode ? ' is-embed' : ''}`}>
+      {!embedMode && <a href="#main-content" className="skip-to-content">Skip to main content</a>}
+      {!embedMode && (
       <header className="nav">
         <div className="nav-left">
           <a
@@ -246,6 +258,7 @@ export default function App() {
           </a>
         </nav>
       </header>
+      )}
 
       {model ? (
         <Viewer model={model} onSelectModel={selectModel} onHome={() => selectModel(null)} />
