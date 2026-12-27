@@ -1421,7 +1421,7 @@ code {
   outline: none;
   border-color: var(--accent-primary);
   background: var(--bg-surface);
-  width: 250px;
+  width: 196px;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05);
 }
 

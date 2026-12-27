@@ -67,6 +67,14 @@ export function useDiagramViewport({
     setTy(el.clientHeight / 2 - y * targetScale)
   }, [spatial])
 
+  const panToWorld = useCallback((worldX: number, worldY: number) => {
+    const el = stage.current
+    if (!el || !el.clientWidth || !el.clientHeight) return
+    const curScale = scaleRef.current
+    setTx(el.clientWidth / 2 - worldX * curScale)
+    setTy(el.clientHeight / 2 - worldY * curScale)
+  }, [])
+
   const fit = useCallback((fitFullInsets = false) => {
     const el = stage.current
     if (!el || !diagramWidth || !diagramHeight || !el.clientWidth || !el.clientHeight) return
@@ -279,6 +287,7 @@ export function useDiagramViewport({
     prevFocusRef,
     pendingZoomNodeIdRef,
     panToNode,
+    panToWorld,
     fit,
     zoomFromCenter,
     onDown,

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { fmtNum, fmtParams, type ArchSpec } from '../../../shared/model-metadata/types'
 import type { TensorInfo } from '../../../graph/types'
 import { CompareInsightsPanel } from '../../../components/CompareInsightsPanel'
+import { StructuralDiff2D } from './StructuralDiff2D'
 import { CloseIcon } from '../../../shared/ui/Icons'
 import { cleanCompareModelId, formatBytes, formatModalityLabel, formatPatchSize } from '../diagramHelpers'
 import type { CompareController } from '../hooks/useCompareController'
@@ -13,6 +15,7 @@ interface CompareModalProps {
 }
 
 export function CompareModal({ model, spec, tensors, compare }: CompareModalProps) {
+  const [tab, setTab] = useState<'table' | 'graph'>('table')
   const {
     showCompareModal,
     setShowCompareModal,
@@ -89,7 +92,7 @@ export function CompareModal({ model, spec, tensors, compare }: CompareModalProp
         }
       }}
     >
-      <div className="compare-modal">
+      <div className={`compare-modal${tab === 'graph' ? ' is-diff-wide' : ''}`}>
         <div className="compare-modal-header">
           <h3 id="compare-modal-title">Side-by-Side Architecture Comparison</h3>
           <button
@@ -215,6 +218,37 @@ export function CompareModal({ model, spec, tensors, compare }: CompareModalProp
               </p>
             ) : (
               <>
+                <div className="compare-mode-tabs" role="tablist" aria-label="Comparison view mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'table'}
+                    className={`compare-mode-tab${tab === 'table' ? ' is-active' : ''}`}
+                    onClick={() => setTab('table')}
+                  >
+                    Metrics Table
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === 'graph'}
+                    className={`compare-mode-tab${tab === 'graph' ? ' is-active' : ''}`}
+                    onClick={() => setTab('graph')}
+                  >
+                    2D Structural Diff
+                  </button>
+                </div>
+                {tab === 'graph' ? (
+                  <StructuralDiff2D
+                    modelAId={model}
+                    modelBId={cleanCompareModelId(compareModel) || compareModel}
+                    specA={spec}
+                    specB={compareSpec}
+                    tensorsA={tensors}
+                    tensorsB={compareTensors}
+                  />
+                ) : (
+                <>
                 <table className="compare-table">
                   <thead>
                     <tr>
@@ -445,6 +479,8 @@ export function CompareModal({ model, spec, tensors, compare }: CompareModalProp
                   tensorsB={compareTensors}
                   adapterOverlay={spec.adapterOverlay}
                 />
+                </>
+                )}
               </>
             )
           ) : (
