@@ -228,18 +228,55 @@ export function estimateDomainParams(
     return { total, active: total, embed: cols * dTab, formulaLabel: 'tabular_net(cols * d + L * block)' }
   }
 
-  // U-Net / Conv pyramid architectures (SDXL, ConvNeXt, Medical U-Net): channel-squared 3x3 kernels.
+  // U-Net / Conv pyramid architectures (SDXL, SD 1.5, ConvNeXt, Medical U-Net): channel-squared 3x3 kernels + spatial cross-attn.
   if (/unet|convnext|resnet|pyramid|conv/.test(id)) {
     const blockOut = cfg.block_out_channels
     if (Array.isArray(blockOut) && blockOut.length > 0) {
       const layersPer = firstPositiveNumber(cfg, ['layers_per_block'], 2)
+      const downTypes = Array.isArray(cfg.down_block_types) ? (cfg.down_block_types as string[]) : null
+      const tfPerBlock = cfg.transformer_layers_per_block
+      const crossDim = firstPositiveNumber(cfg, ['cross_attention_dim'], 0)
       let sum = 0
-      for (const ch of blockOut) {
-        const c = Number(ch) || 320
-        // Down + Up stages: two 3x3 convs per ResNet block + GroupNorm/skip projections
-        sum += 2 * layersPer * (2 * 9 * c * c) + 4 * c * c
+      let hasSpatialAttn = false
+
+      for (let i = 0; i < blockOut.length; i++) {
+        const c = Number(blockOut[i]) || 320
+        // Down stage has `layersPer` ResNets; Up stage has `layersPer + 1` ResNets + skip concats.
+        const stageBlocks = downTypes ? 2 * layersPer + 1 : 2 * layersPer
+        sum += stageBlocks * (2 * 9 * c * c) + 4 * c * c
+
+        const stageType = downTypes ? String(downTypes[i] ?? '') : ''
+        const stageUsesAttn = downTypes ? /CrossAttn|Attn/i.test(stageType) : false
+        const tCount = Array.isArray(tfPerBlock)
+          ? Number(tfPerBlock[i] ?? 0)
+          : typeof tfPerBlock === 'number'
+            ? tfPerBlock
+            : 0
+        if (stageUsesAttn && tCount > 0) {
+          hasSpatialAttn = true
+          // SpatialTransformer layer: self-attn (4c^2) + cross-attn (2c^2 + 2c*d_cross) + GEGLU FFN (12c^2)
+          const perTfLayer = 18 * c * c + 2 * c * (crossDim > 0 ? crossDim : c)
+          sum += stageBlocks * tCount * perTfLayer
+        }
       }
-      return { total: Math.max(1, Math.round(sum)), active: Math.max(1, Math.round(sum)), embed: 0, formulaLabel: 'unet_conv(sum(3x3 * C^2))' }
+
+      // Mid-block (2 ResNets + optional spatial attention) at bottleneck channels.
+      if (downTypes && blockOut.length > 0) {
+        const midC = Number(blockOut[blockOut.length - 1]) || 1280
+        sum += 2 * (2 * 9 * midC * midC)
+        const midTf = Array.isArray(tfPerBlock)
+          ? Number(tfPerBlock[tfPerBlock.length - 1] ?? 0)
+          : typeof tfPerBlock === 'number'
+            ? tfPerBlock
+            : 0
+        if (midTf > 0 && /Attn/i.test(String(cfg.mid_block_type ?? 'CrossAttn'))) {
+          hasSpatialAttn = true
+          sum += midTf * (18 * midC * midC + 2 * midC * (crossDim > 0 ? crossDim : midC))
+        }
+      }
+
+      const label = hasSpatialAttn ? 'unet_conv_attn(3x3 * C^2 + CrossAttn)' : 'unet_conv(sum(3x3 * C^2))'
+      return { total: Math.max(1, Math.round(sum)), active: Math.max(1, Math.round(sum)), embed: 0, formulaLabel: label }
     }
     const C = v.C_base
     const total = Math.max(1, Math.round(blockLayers * 9 * C * C * 2))

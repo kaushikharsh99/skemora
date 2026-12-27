@@ -757,6 +757,7 @@ function renderNode(
   const plusSignCls = isDarkComposable ? 'white' : 'black'
   const weightAttr = boldTitle ? 600 : 600
 
+  const measureBold = weightAttr >= 600
   const renderWrappedTitle = (
     textCenterX: number,
     availW: number,
@@ -764,17 +765,17 @@ function renderNode(
     bottomY: number,
     baseFontSize: number
   ) => {
-    const singleSize = fitFontSize(n.label, availW, baseFontSize, boldTitle)
+    const singleSize = fitFontSize(n.label, availW, baseFontSize, measureBold)
     if (singleSize >= 12.5 || bottomY - topY < 34) {
       const midY = (topY + bottomY) / 2
       g.text(textCenterX, midY + singleSize * 0.35, n.label, singleSize, labelTextCls, 'middle', weightAttr)
       return
     }
     const lineSize = Math.max(11.5, Math.min(14.5, baseFontSize - 1.5))
-    const lines = wrapLinesToWidth(n.label, availW, lineSize, 2, boldTitle)
+    const lines = wrapLinesToWidth(n.label, availW, lineSize, 2, measureBold)
     const fittedLineSize = Math.min(
       lineSize,
-      ...lines.map(l => fitFontSize(l, availW, lineSize, boldTitle))
+      ...lines.map(l => fitFontSize(l, availW, lineSize, measureBold))
     )
     const lh = fittedLineSize * 1.24
     const startY = (topY + bottomY) / 2 - ((lines.length - 1) * lh) / 2 + fittedLineSize * 0.34
@@ -819,7 +820,7 @@ function renderNode(
     const tagX = n.rightX - tagW - 10
     const minusX = tagX - 13
     const textLeft = n.leftX + 16
-    const textRight = (isInteractive ? minusX - 14 : tagX - 12)
+    const textRight = (isInteractive ? minusX - 18 : tagX - 14)
     const availW = Math.max(24, textRight - textLeft)
     const textCx = (textLeft + textRight) / 2
     const titleBot = showSub && pillSub ? n.y + n.height * 0.64 : n.y + n.height - 8

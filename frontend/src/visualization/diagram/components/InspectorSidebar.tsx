@@ -145,10 +145,12 @@ export function InspectorSidebar({
     ],
     spec.is_moe
       ? [spec.delta ? 'Active estimate' : 'Active Parameters', fmtParams(spec.active_params)]
-      : [
-          'Non-Embedding Body',
-          fmtParams(Math.max(0, (spec.verified_params ?? spec.total_params) - (spec.embed_params || 0))),
-        ],
+      : (() => {
+          const isPartial = spec.param_source === 'partial' || (inventoryCoverage?.shardsNotInspected ?? 0) > 0
+          const baseTotal = isPartial ? spec.total_params : (spec.verified_params ?? spec.total_params)
+          const bodyVal = Math.max(0, baseTotal - (spec.embed_params || 0))
+          return ['Non-Embedding Body', `${isPartial ? '~' : ''}${fmtParams(bodyVal)}`] as [string, string]
+        })(),
   ]
 
   if (spec.vision) {
@@ -197,8 +199,11 @@ export function InspectorSidebar({
       ['Hidden Dimension', fmtNum(spec.hidden_size)],
       ['Core Layers', fmtNum(spec.num_layers)],
       ['Normalization', `${spec.norm_type || 'rmsnorm'} (${spec.norm_mode})`],
-      ['Position / Mixing', spec.customArch?.distinctiveMechanisms?.[0] || spec.subfamilyGraph.subfamilyTitle]
     )
+    const posMixing = spec.customArch?.distinctiveMechanisms?.[0] || spec.positional || spec.subfamilyGraph.subfamilyTitle
+    if (posMixing && posMixing !== effectiveModalityBadge) {
+      rows.push(['Position / Mixing', posMixing])
+    }
     if (spec.vocab_size) rows.push(['Vocabulary Size', fmtNum(spec.vocab_size)])
   } else if (isStructural && spec.structural) {
     const st = spec.structural
