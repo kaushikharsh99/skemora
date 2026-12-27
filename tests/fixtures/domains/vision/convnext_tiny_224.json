@@ -1,5 +1,5 @@
 {
-  "source": "huggingface_live",
+  "source": "huggingface_config_only",
   "repoId": "facebook/convnext-tiny-224",
   "domainFamily": "vision",
   "subfamilyId": "vision.conv_pyramid",

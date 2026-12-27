@@ -137,7 +137,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.latent_dynamics",
@@ -202,7 +203,7 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "encoder",
-          "rssm.obs_mlp"
+          "rssm\\.obs_mlp"
         ],
         "previewKind": "causal",
         "dimExpr": "width D_enc"
@@ -222,8 +223,8 @@ export const SUBFAMILIES = [
           "KL Dynamic Balancing"
         ],
         "tensorPatterns": [
-          "rssm.gru",
-          "rssm.img_out"
+          "rssm\\.gru",
+          "rssm\\.img_out"
         ],
         "previewKind": "causal",
         "repeatCountKey": "horizon",
@@ -282,7 +283,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.pixel_autoregressive",
@@ -329,8 +331,8 @@ export const SUBFAMILIES = [
           "Discrete Token Grid"
         ],
         "tensorPatterns": [
-          "tokenizer.encoder",
-          "tokenizer.quantize"
+          "tokenizer\\.encoder",
+          "tokenizer\\.quantize"
         ],
         "previewKind": "causal",
         "column": "left",
@@ -400,7 +402,7 @@ export const SUBFAMILIES = [
           "Interactive World Frame"
         ],
         "tensorPatterns": [
-          "tokenizer.decoder"
+          "tokenizer\\.decoder"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -408,7 +410,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.video_diffusion_dynamics",
@@ -455,7 +458,7 @@ export const SUBFAMILIES = [
           "Pixel-Space Exactness"
         ],
         "tensorPatterns": [
-          "unet.conv_in"
+          "unet\\.conv_in"
         ],
         "previewKind": "causal",
         "column": "left",
@@ -498,8 +501,8 @@ export const SUBFAMILIES = [
           "3-Step Fast Inference"
         ],
         "tensorPatterns": [
-          "unet.down_blocks",
-          "unet.up_blocks"
+          "unet\\.down_blocks",
+          "unet\\.up_blocks"
         ],
         "previewKind": "causal",
         "defaultRepeatCount": 4,
@@ -524,7 +527,7 @@ export const SUBFAMILIES = [
           "Interactive Simulation"
         ],
         "tensorPatterns": [
-          "unet.conv_out"
+          "unet\\.conv_out"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -535,7 +538,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "open-oasis"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.environment_token_model",
@@ -590,8 +594,8 @@ export const SUBFAMILIES = [
           "Compact Token Grammar"
         ],
         "tensorPatterns": [
-          "tokenizer.encoder",
-          "tokenizer.quantizer"
+          "tokenizer\\.encoder",
+          "tokenizer\\.quantizer"
         ],
         "previewKind": "causal",
         "dimExpr": "width D_enc"
@@ -611,7 +615,7 @@ export const SUBFAMILIES = [
           "17-Token Frame Block"
         ],
         "tensorPatterns": [
-          "world_model.embedder"
+          "world_model\\.embedder"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -634,7 +638,7 @@ export const SUBFAMILIES = [
           "RL Reward / End Predict"
         ],
         "tensorPatterns": [
-          "world_model.blocks"
+          "world_model\\.blocks"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_layers",
@@ -667,7 +671,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.reward_value_dynamics",
@@ -801,7 +806,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "world_models.simulator_surrogate",
@@ -869,7 +875,7 @@ export const SUBFAMILIES = [
           "History Stack"
         ],
         "tensorPatterns": [
-          "vae.encoder"
+          "vae\\.encoder"
         ],
         "previewKind": "bidirectional",
         "column": "right",
@@ -919,7 +925,7 @@ export const SUBFAMILIES = [
           "Interactive Loop Ready"
         ],
         "tensorPatterns": [
-          "vae.decoder"
+          "vae\\.decoder"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -927,6 +933,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

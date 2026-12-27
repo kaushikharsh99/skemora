@@ -127,7 +127,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.3d_volume_encoder",
@@ -258,14 +259,15 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.medical_segmentation",
     "domainFamily": "medical",
     "title": "Volumetric Skip U-Net & 3D SwinUNETR Segmentation (nnU-Net / SwinUNETR / UNETR)",
     "priority": "P6",
-    "status": "verified_template",
+    "status": "declarative_preview",
     "taskHeads": [
       "head.semantic_segmentation"
     ],
@@ -316,7 +318,7 @@ export const SUBFAMILIES = [
           "Multi-Modal MRI Pack"
         ],
         "tensorPatterns": [
-          "conv_blocks_context.0"
+          "conv_blocks_context\\.0"
         ],
         "previewKind": "bidirectional",
         "dimExpr": "C=C_base..C_max, D=D_enc"
@@ -413,7 +415,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.whole_slide_pathology",
@@ -548,7 +551,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.radiology_vision_language",
@@ -687,7 +691,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.clinical_sequence_model",
@@ -762,8 +767,8 @@ export const SUBFAMILIES = [
           "Comorbidity Coupling"
         ],
         "tensorPatterns": [
-          "encoder.layer",
-          "model.layers"
+          "encoder\\.layer",
+          "model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -821,7 +826,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.multimodal_patient_model",
@@ -946,7 +952,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "medical.survival_risk_model",
@@ -1072,6 +1079,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

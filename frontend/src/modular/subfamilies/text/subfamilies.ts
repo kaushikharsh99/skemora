@@ -94,7 +94,8 @@ export const SUBFAMILIES = [
       "mistral-large-3",
       "grok-1",
       "soofi-s-base"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_parallel_block",
@@ -117,7 +118,8 @@ export const SUBFAMILIES = [
       "phi",
       "cohere",
       "pythia"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_moe",
@@ -196,7 +198,8 @@ export const SUBFAMILIES = [
       "longcat-flash",
       "mixtral",
       "grok-2"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_mla",
@@ -228,7 +231,8 @@ export const SUBFAMILIES = [
     "configKeys": [
       "kv_lora_rank",
       "qk_nope_head_dim"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_only_postln",
@@ -260,7 +264,8 @@ export const SUBFAMILIES = [
     "repoKeywords": [
       "nv-embed",
       "stella_en"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_only_rope",
@@ -292,7 +297,8 @@ export const SUBFAMILIES = [
     "repoKeywords": [
       "jina-embeddings-v3",
       "jina-reranker"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_decoder",
@@ -331,7 +337,8 @@ export const SUBFAMILIES = [
     ],
     "repoKeywords": [
       "indictrans2"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.sparse_indexer_llm",
@@ -353,7 +360,8 @@ export const SUBFAMILIES = [
     "configKeys": [
       "index_topk",
       "index_head_dim"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.hybrid_linear_attention",
@@ -385,7 +393,8 @@ export const SUBFAMILIES = [
     "configKeys": [
       "linear_conv_kernel_dim",
       "linear_num_value_heads"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.pure_ssm_mamba",
@@ -503,7 +512,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "ssm_rnn(L * (state + ffn))"
   },
   {
     "id": "text.hybrid_ssm_transformer",
@@ -659,7 +669,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "ssm_rnn(L * (state + ffn))"
   },
   {
     "id": "text.linear_rnn_xlstm",
@@ -797,7 +808,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "ssm_rnn(L * (state + ffn))"
   },
   {
     "id": "text.causal_conv_hybrid",
@@ -928,7 +940,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "text.efficient_attention_encoder",
@@ -1046,7 +1059,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_conv_mixers",
@@ -1189,7 +1203,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "text.encoder_decoder_moe",
@@ -1324,7 +1339,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_decoder_llm_adapted",
@@ -1452,7 +1468,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.discrete_diffusion_lm",
@@ -1631,7 +1648,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_ternary_bitnet",
@@ -1809,7 +1827,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_differential_attention",
@@ -1984,7 +2003,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.causal_mixture_of_attention",
@@ -2112,7 +2132,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.looped_recurrent_depth",
@@ -2253,7 +2274,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.hierarchical_reasoning",
@@ -2386,7 +2408,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.encoder_moe_classifier",
@@ -2509,7 +2532,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.mlp_and_fourier_token_mixer",
@@ -2642,7 +2666,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.permutation_lm",
@@ -2742,7 +2767,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.retrieval_augmented_architecture",
@@ -2874,7 +2900,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.table_encoder",
@@ -2987,7 +3014,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.byte_latent_tokenizer_free",
@@ -3121,7 +3149,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "L_layers x D_enc (H_heads heads)"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.prefix_lm",
@@ -3228,7 +3257,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.ttt_test_time_training",
@@ -3405,7 +3435,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.vanilla_recurrent",
@@ -3528,7 +3559,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.lstm_recurrent",
@@ -3650,7 +3682,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "ssm_rnn(L * (state + ffn))"
   },
   {
     "id": "text.gru_recurrent",
@@ -3771,7 +3804,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "ssm_rnn(L * (state + ffn))"
   },
   {
     "id": "text.bidirectional_recurrent",
@@ -3903,7 +3937,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.convolutional_sequence",
@@ -4027,7 +4062,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "text.memory_augmented",
@@ -4149,7 +4185,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "text.hybrid_conv_attention",
@@ -4285,7 +4322,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "text.continuous_time_sequence",
@@ -4408,6 +4446,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

@@ -144,7 +144,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.fourier_neural_operator",
@@ -301,7 +302,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.deep_operator_network",
@@ -426,7 +428,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.graph_neural_operator",
@@ -559,7 +562,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.physics_informed_network",
@@ -688,7 +692,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.physics_informed_operator",
@@ -808,7 +813,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "fno_spectral(L * modes * W^2)"
   },
   {
     "id": "science_physics.neural_differential_equation",
@@ -933,7 +939,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.learned_dynamics_surrogate",
@@ -1059,7 +1066,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.differentiable_simulator",
@@ -1180,7 +1188,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "science_physics.quantum_classical_hybrid",
@@ -1308,6 +1317,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

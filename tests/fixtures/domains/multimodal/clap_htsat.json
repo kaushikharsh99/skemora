@@ -1,5 +1,5 @@
 {
-  "source": "huggingface_live",
+  "source": "huggingface_config_only",
   "repoId": "laion/clap-htsat-unfused",
   "domainFamily": "multimodal",
   "subfamilyId": "multimodal.dual_contrastive",

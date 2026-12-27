@@ -129,7 +129,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.deep_cross_network",
@@ -258,7 +259,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.sequential_transformer",
@@ -389,7 +391,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.cross_encoder_ranker",
@@ -514,7 +517,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.multi_task_ranking",
@@ -642,7 +646,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.neural_interaction",
@@ -766,7 +771,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.session_rnn",
@@ -886,7 +892,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.graph_recommender",
@@ -1011,7 +1018,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   },
   {
     "id": "recommendation.generative_recommendation",
@@ -1141,6 +1149,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "recsys_tower(embed + L * 3 * d^2)"
   }
 ] as SubfamilyCatalogEntry[]

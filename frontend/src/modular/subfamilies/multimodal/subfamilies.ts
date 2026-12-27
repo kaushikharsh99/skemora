@@ -28,7 +28,8 @@ export const SUBFAMILIES = [
       "vipllava",
       "llava_next_video",
       "llava_onevision1_5"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.spatial_merger_vlm",
@@ -110,7 +111,8 @@ export const SUBFAMILIES = [
       "jina-embeddings-v4",
       "fastvlm",
       "qwen-vl"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.cross_attention_vlm",
@@ -129,14 +131,15 @@ export const SUBFAMILIES = [
       "mllama",
       "flamingo",
       "idefics"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.dual_contrastive",
     "domainFamily": "multimodal",
     "title": "Symmetric Dual-Tower Contrastive Encoder (CLIP / SigLIP / CLAP)",
     "priority": "P1",
-    "status": "verified_template",
+    "status": "declarative_preview",
     "compatibilityAliases": [
       "multimodal.cross_modal_retrieval",
       "audio.audio_text_dual_encoder"
@@ -178,8 +181,8 @@ export const SUBFAMILIES = [
           "Pre-Norm"
         ],
         "tensorPatterns": [
-          "vision_model.embeddings",
-          "visual.conv1"
+          "vision_model\\.embeddings",
+          "visual\\.conv1"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -200,8 +203,8 @@ export const SUBFAMILIES = [
           "Post-LN / MAP Pool"
         ],
         "tensorPatterns": [
-          "vision_model.encoder",
-          "visual.transformer"
+          "vision_model\\.encoder",
+          "visual\\.transformer"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -272,7 +275,8 @@ export const SUBFAMILIES = [
       "clip-vit",
       "siglip",
       "jina-clip"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.early_fusion_moe_vlm",
@@ -383,8 +387,8 @@ export const SUBFAMILIES = [
           "Shared Dense Expert"
         ],
         "tensorPatterns": [
-          "feed_forward.router",
-          "feed_forward.experts",
+          "feed_forward\\.router",
+          "feed_forward\\.experts",
           "shared_expert"
         ],
         "previewKind": "causal",
@@ -419,7 +423,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.vision_encoder_decoder",
@@ -439,7 +444,8 @@ export const SUBFAMILIES = [
       "nougat",
       "pix2struct",
       "got_ocr2"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.audio_language_model",
@@ -487,8 +493,8 @@ export const SUBFAMILIES = [
           "2x Strided Conv1d"
         ],
         "tensorPatterns": [
-          "audio_tower.conv1",
-          "audio_tower.conv2"
+          "audio_tower\\.conv1",
+          "audio_tower\\.conv2"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -509,7 +515,7 @@ export const SUBFAMILIES = [
           "Temporal Pooling"
         ],
         "tensorPatterns": [
-          "audio_tower.layers",
+          "audio_tower\\.layers",
           "multi_modal_projector"
         ],
         "previewKind": "bidirectional",
@@ -560,7 +566,7 @@ export const SUBFAMILIES = [
           "Residual Decoder"
         ],
         "tensorPatterns": [
-          "language_model.layers",
+          "language_model\\.layers",
           "self_attn"
         ],
         "previewKind": "causal",
@@ -600,7 +606,8 @@ export const SUBFAMILIES = [
       "ultravox",
       "canary-qwen",
       "sensevoice"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.thinker_talker_omni",
@@ -641,7 +648,7 @@ export const SUBFAMILIES = [
           "Spatial 2x2 Merger"
         ],
         "tensorPatterns": [
-          "thinker.visual"
+          "thinker\\.visual"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -662,7 +669,7 @@ export const SUBFAMILIES = [
           "Temporal Align"
         ],
         "tensorPatterns": [
-          "thinker.audio_tower"
+          "thinker\\.audio_tower"
         ],
         "previewKind": "bidirectional",
         "column": "right",
@@ -683,7 +690,7 @@ export const SUBFAMILIES = [
           "Shared Hidden Tap"
         ],
         "tensorPatterns": [
-          "thinker.model.layers"
+          "thinker\\.model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -709,8 +716,8 @@ export const SUBFAMILIES = [
           "Speaker Prosody"
         ],
         "tensorPatterns": [
-          "talker.model",
-          "talker.codec_head"
+          "talker\\.model",
+          "talker\\.codec_head"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -742,7 +749,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.unified_any_to_any",
@@ -787,8 +795,8 @@ export const SUBFAMILIES = [
           "Latent Grid"
         ],
         "tensorPatterns": [
-          "vqmodel.encoder",
-          "vqmodel.quantize"
+          "vqmodel\\.encoder",
+          "vqmodel\\.quantize"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -833,7 +841,7 @@ export const SUBFAMILIES = [
           "Dual Modal Routing"
         ],
         "tensorPatterns": [
-          "model.layers",
+          "model\\.layers",
           "q_norm",
           "k_norm"
         ],
@@ -860,7 +868,7 @@ export const SUBFAMILIES = [
           "Text & Pixel Output"
         ],
         "tensorPatterns": [
-          "vqmodel.decoder",
+          "vqmodel\\.decoder",
           "lm_head"
         ],
         "previewKind": "bidirectional",
@@ -883,7 +891,8 @@ export const SUBFAMILIES = [
       "omnigen2",
       "show-o",
       "gemma-4"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.multi_vision_backbone",
@@ -970,7 +979,7 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "multi_modal_projector",
-          "language_model.layers"
+          "language_model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -1004,7 +1013,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.layout_aware_document",
@@ -1055,8 +1065,8 @@ export const SUBFAMILIES = [
           "Box Size Embedding"
         ],
         "tensorPatterns": [
-          "embeddings.x_position_embeddings",
-          "embeddings.word_embeddings"
+          "embeddings\\.x_position_embeddings",
+          "embeddings\\.word_embeddings"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1099,7 +1109,7 @@ export const SUBFAMILIES = [
           "Document FFN"
         ],
         "tensorPatterns": [
-          "encoder.layer",
+          "encoder\\.layer",
           "rel_2d_pos"
         ],
         "previewKind": "bidirectional",
@@ -1135,7 +1145,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.qformer_bridge",
@@ -1177,7 +1188,7 @@ export const SUBFAMILIES = [
           "2D Pos Embed"
         ],
         "tensorPatterns": [
-          "vision_model.embeddings"
+          "vision_model\\.embeddings"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1198,7 +1209,7 @@ export const SUBFAMILIES = [
           "Post-Norm"
         ],
         "tensorPatterns": [
-          "vision_model.encoder"
+          "vision_model\\.encoder"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1223,7 +1234,7 @@ export const SUBFAMILIES = [
           "Query Bottleneck FFN"
         ],
         "tensorPatterns": [
-          "qformer.encoder",
+          "qformer\\.encoder",
           "crossattention"
         ],
         "previewKind": "bidirectional",
@@ -1259,7 +1270,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.perceiver_resampler",
@@ -1294,7 +1306,7 @@ export const SUBFAMILIES = [
           "Norm"
         ],
         "tensorPatterns": [
-          "vision_model.embeddings"
+          "vision_model\\.embeddings"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1315,7 +1327,7 @@ export const SUBFAMILIES = [
           "Multi-Image Features"
         ],
         "tensorPatterns": [
-          "vision_model.encoder"
+          "vision_model\\.encoder"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1340,7 +1352,7 @@ export const SUBFAMILIES = [
           "Resampler FFN"
         ],
         "tensorPatterns": [
-          "connector.perceiver_resampler",
+          "connector\\.perceiver_resampler",
           "latents"
         ],
         "previewKind": "bidirectional",
@@ -1380,7 +1392,8 @@ export const SUBFAMILIES = [
     "repoKeywords": [
       "openflamingo",
       "flamingo"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.protein_text",
@@ -1433,7 +1446,7 @@ export const SUBFAMILIES = [
           "Protein RoPE"
         ],
         "tensorPatterns": [
-          "protein_encoder.embed_tokens"
+          "protein_encoder\\.embed_tokens"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1454,7 +1467,7 @@ export const SUBFAMILIES = [
           "Residue FFN"
         ],
         "tensorPatterns": [
-          "protein_encoder.layers"
+          "protein_encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1514,7 +1527,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.image_prefix_captioner",
@@ -1587,7 +1601,7 @@ export const SUBFAMILIES = [
           "Prefix Mask Matrix"
         ],
         "tensorPatterns": [
-          "decoder.embeddings"
+          "decoder\\.embeddings"
         ],
         "previewKind": "causal",
         "column": "right",
@@ -1611,7 +1625,7 @@ export const SUBFAMILIES = [
           "Single-Stack MLP"
         ],
         "tensorPatterns": [
-          "decoder.encoder.layer"
+          "decoder\\.encoder\\.layer"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -1645,7 +1659,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.fusion_encoder_vl",
@@ -1791,7 +1806,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.encoder_free_vlm",
@@ -1884,7 +1900,7 @@ export const SUBFAMILIES = [
           "Joint Pixel-Word Layers"
         ],
         "tensorPatterns": [
-          "model.layers",
+          "model\\.layers",
           "self_attn"
         ],
         "previewKind": "causal",
@@ -1918,7 +1934,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.late_interaction_retrieval",
@@ -2060,7 +2077,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "colpali"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.early_fusion",
@@ -2147,8 +2165,8 @@ export const SUBFAMILIES = [
           "Shared / Modal FFN"
         ],
         "tensorPatterns": [
-          "encoder.layers",
-          "decoder.layers"
+          "encoder\\.layers",
+          "decoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -2183,7 +2201,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.late_fusion",
@@ -2227,8 +2246,8 @@ export const SUBFAMILIES = [
           "Normalization"
         ],
         "tensorPatterns": [
-          "branch_a.stem",
-          "vision_model.embeddings"
+          "branch_a\\.stem",
+          "vision_model\\.embeddings"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -2249,7 +2268,7 @@ export const SUBFAMILIES = [
           "Global Pool A"
         ],
         "tensorPatterns": [
-          "branch_a.encoder",
+          "branch_a\\.encoder",
           "vision_model"
         ],
         "previewKind": "bidirectional",
@@ -2275,7 +2294,7 @@ export const SUBFAMILIES = [
           "Global Pool B"
         ],
         "tensorPatterns": [
-          "branch_b.encoder",
+          "branch_b\\.encoder",
           "text_model"
         ],
         "previewKind": "bidirectional",
@@ -2308,7 +2327,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.audio_video_joint",
@@ -2411,7 +2431,7 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "av_transformer",
           "cross_attn",
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -2447,7 +2467,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.spatial_3d_language",
@@ -2546,7 +2567,7 @@ export const SUBFAMILIES = [
           "Causal Decoder Stack"
         ],
         "tensorPatterns": [
-          "model.layers",
+          "model\\.layers",
           "self_attn"
         ],
         "previewKind": "causal",
@@ -2581,7 +2602,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "multimodal.sensor_fusion",
@@ -2712,6 +2734,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

@@ -72,7 +72,7 @@ export const SUBFAMILIES = [
           "Optional Row Mix (SAINT)"
         ],
         "tensorPatterns": [
-          "transformer.blocks"
+          "transformer\\.blocks"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "n_blocks",
@@ -105,7 +105,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.row_column_pfn",
@@ -248,7 +249,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "tabpfn"
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.residual_mlp",
@@ -374,7 +376,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.sparse_attentive_decision",
@@ -499,7 +502,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.deep_factorization",
@@ -631,7 +635,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.differentiable_tree",
@@ -757,7 +762,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_tree(n_estimators * 128)"
   },
   {
     "id": "tabular.self_supervised_pretraining",
@@ -883,7 +889,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   },
   {
     "id": "tabular.generative_synthesis",
@@ -1015,6 +1022,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tabular_net(cols * d + L * block)"
   }
 ] as SubfamilyCatalogEntry[]

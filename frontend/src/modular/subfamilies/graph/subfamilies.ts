@@ -121,7 +121,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.graph_convolution",
@@ -244,7 +245,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "graph.graph_attention",
@@ -367,7 +369,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.inductive_neighborhood",
@@ -486,7 +489,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.graph_isomorphism",
@@ -609,7 +613,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.graph_transformer",
@@ -755,7 +760,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.heterogeneous_gnn",
@@ -888,7 +894,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.temporal_dynamic_gnn",
@@ -1020,7 +1027,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.geometric_equivariant_gnn",
@@ -1151,7 +1159,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.knowledge_graph_embedding",
@@ -1275,7 +1284,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.graph_autoencoder",
@@ -1400,7 +1410,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.graph_generation",
@@ -1527,7 +1538,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.hierarchical_graph_pooling",
@@ -1651,7 +1663,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   },
   {
     "id": "graph.hypergraph_network",
@@ -1773,6 +1786,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "gnn_mp(L * 2 * d^2)"
   }
 ] as SubfamilyCatalogEntry[]

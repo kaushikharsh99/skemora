@@ -143,7 +143,8 @@ export const SUBFAMILIES = [
     "libraryNames": [
       "dust3r",
       "mast3r"
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.gaussian_splatting",
@@ -277,7 +278,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.neural_radiance_field",
@@ -400,7 +402,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.3d_shape_generation",
@@ -583,7 +586,8 @@ export const SUBFAMILIES = [
       "trellis",
       "trellis2",
       "hunyuan3d-2"
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_transformer",
@@ -713,7 +717,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_mlp",
@@ -841,7 +846,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.sparse_voxel_cnn",
@@ -972,7 +978,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.voxel_transformer",
@@ -1099,7 +1106,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.mesh_graph_network",
@@ -1223,7 +1231,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.point_voxel_hybrid",
@@ -1347,7 +1356,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.implicit_neural_field",
@@ -1389,7 +1399,7 @@ export const SUBFAMILIES = [
           "Spectral Bandwidth Lift"
         ],
         "tensorPatterns": [
-          "net.0",
+          "net\\.0",
           "fourier"
         ],
         "previewKind": "bidirectional",
@@ -1468,7 +1478,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.signed_distance_field",
@@ -1589,7 +1600,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.triplane_hybrid_field",
@@ -1705,7 +1717,7 @@ export const SUBFAMILIES = [
           "3D Textured Mesh Out"
         ],
         "tensorPatterns": [
-          "decoder.layers",
+          "decoder\\.layers",
           "renderer"
         ],
         "previewKind": "bidirectional",
@@ -1714,7 +1726,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.dynamic_4d_scene",
@@ -1836,7 +1849,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   },
   {
     "id": "spatial_3d.neural_rendering",
@@ -1957,6 +1971,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "spatial_3d(field + triplane)"
   }
 ] as SubfamilyCatalogEntry[]

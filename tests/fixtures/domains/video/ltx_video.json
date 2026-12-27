@@ -47,5 +47,210 @@
       "qk_norm": "rms_norm_across_heads"
     }
   },
-  "tensorSample": []
+  "tensorSample": [
+    {
+      "name": "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_1.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_1.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        256
+      ],
+      "numel": 524288
+    },
+    {
+      "name": "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_2.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_2.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        2048
+      ],
+      "numel": 4194304
+    },
+    {
+      "name": "model.diffusion_model.adaln_single.linear.bias",
+      "dtype": "BF16",
+      "shape": [
+        12288
+      ],
+      "numel": 12288
+    },
+    {
+      "name": "model.diffusion_model.adaln_single.linear.weight",
+      "dtype": "BF16",
+      "shape": [
+        12288,
+        2048
+      ],
+      "numel": 25165824
+    },
+    {
+      "name": "model.diffusion_model.caption_projection.linear_1.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.caption_projection.linear_1.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        4096
+      ],
+      "numel": 8388608
+    },
+    {
+      "name": "model.diffusion_model.caption_projection.linear_2.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.caption_projection.linear_2.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        2048
+      ],
+      "numel": 4194304
+    },
+    {
+      "name": "model.diffusion_model.patchify_proj.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.patchify_proj.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        128
+      ],
+      "numel": 262144
+    },
+    {
+      "name": "model.diffusion_model.proj_out.bias",
+      "dtype": "BF16",
+      "shape": [
+        128
+      ],
+      "numel": 128
+    },
+    {
+      "name": "model.diffusion_model.proj_out.weight",
+      "dtype": "BF16",
+      "shape": [
+        128,
+        2048
+      ],
+      "numel": 262144
+    },
+    {
+      "name": "model.diffusion_model.scale_shift_table",
+      "dtype": "BF16",
+      "shape": [
+        2,
+        2048
+      ],
+      "numel": 4096
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.k_norm.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.q_norm.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_k.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_k.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        2048
+      ],
+      "numel": 4194304
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_out.0.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_out.0.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        2048
+      ],
+      "numel": 4194304
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_q.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_q.weight",
+      "dtype": "BF16",
+      "shape": [
+        2048,
+        2048
+      ],
+      "numel": 4194304
+    },
+    {
+      "name": "model.diffusion_model.transformer_blocks.0.attn1.to_v.bias",
+      "dtype": "BF16",
+      "shape": [
+        2048
+      ],
+      "numel": 2048
+    }
+  ],
+  "stFile": "ltx-video-2b-v0.9.1.safetensors"
 }

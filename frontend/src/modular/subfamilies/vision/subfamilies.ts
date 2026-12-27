@@ -28,7 +28,8 @@ export const SUBFAMILIES = [
       "eva02",
       "dinov2",
       "dinov3"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.siglip_naflex_pooler",
@@ -48,7 +49,8 @@ export const SUBFAMILIES = [
       "siglip2",
       "siglip_vision_model",
       "siglip2_vision_model"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.hierarchical_transformer",
@@ -71,7 +73,8 @@ export const SUBFAMILIES = [
       "focalnet",
       "hiera",
       "coatnet"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.windowed_plus_global_vit",
@@ -157,7 +160,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.modern_cnn",
@@ -288,7 +292,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.residual_cnn",
@@ -420,7 +425,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.mobile_inverted_cnn",
@@ -552,7 +558,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_latent_unet",
@@ -790,7 +797,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "vision.diffusion_mmdit_flow_matching",
@@ -1025,7 +1033,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "hunyuanimage-2.1"
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "vision.diffusion_class_dit",
@@ -1183,7 +1192,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "vision.diffusion_linear_attention_dit",
@@ -1326,7 +1336,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "vision.diffusion_spatial_control_adapters",
@@ -1469,7 +1480,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_vae_tokenizer",
@@ -1645,7 +1657,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.promptable_segmentation",
@@ -1786,7 +1799,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.object_detection_set",
@@ -1944,7 +1958,8 @@ export const SUBFAMILIES = [
     "libraryNames": [
       "ultralytics",
       "yolov10"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.open_vocab_detection",
@@ -2084,7 +2099,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.dense_segmentation",
@@ -2224,7 +2240,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "birefnet"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.encoder_only_mask_transformer",
@@ -2350,7 +2367,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.depth_estimation_and_dpt",
@@ -2495,7 +2513,8 @@ export const SUBFAMILIES = [
     "libraryNames": [
       "depth-anything-3",
       "unidepth"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.masked_image_reconstruction",
@@ -2628,7 +2647,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.multi_teacher_foundation",
@@ -2760,7 +2780,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.ocr_pipeline_models",
@@ -2876,7 +2897,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.pose_keypoint",
@@ -3008,7 +3030,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.keypoint_matching",
@@ -3139,7 +3162,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.image_restoration",
@@ -3269,7 +3293,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.super_resolution",
@@ -3398,7 +3423,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.image_tokenizer_vq",
@@ -3536,7 +3562,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.in_context_segmentation",
@@ -3659,7 +3686,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_prior_cascade_unclip",
@@ -3799,7 +3827,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_masked_token_generator",
@@ -3935,7 +3964,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_consistency_distilled",
@@ -4073,7 +4103,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.diffusion_latent_upsampler_refiner",
@@ -4210,7 +4241,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.perceiver_latent",
@@ -4340,7 +4372,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.mlp_mixer",
@@ -4464,7 +4497,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.neural_image_compression",
@@ -4576,7 +4610,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.event_camera",
@@ -4699,7 +4734,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "vision.optical_flow_tracking",
@@ -4824,6 +4860,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

@@ -1,5 +1,5 @@
 {
-  "source": "huggingface_live",
+  "source": "huggingface_config_only",
   "repoId": "wanglab/medsam-vit-base",
   "domainFamily": "medical",
   "subfamilyId": "medical.medical_segmentation",

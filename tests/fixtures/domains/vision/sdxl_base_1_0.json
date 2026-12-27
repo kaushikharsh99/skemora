@@ -107,5 +107,220 @@
       "use_linear_projection": true
     }
   },
-  "tensorSample": []
+  "tensorSample": [
+    {
+      "name": "add_embedding.linear_1.bias",
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "numel": 1280
+    },
+    {
+      "name": "add_embedding.linear_1.weight",
+      "dtype": "F32",
+      "shape": [
+        1280,
+        2816
+      ],
+      "numel": 3604480
+    },
+    {
+      "name": "add_embedding.linear_2.bias",
+      "dtype": "F32",
+      "shape": [
+        1280
+      ],
+      "numel": 1280
+    },
+    {
+      "name": "add_embedding.linear_2.weight",
+      "dtype": "F32",
+      "shape": [
+        1280,
+        1280
+      ],
+      "numel": 1638400
+    },
+    {
+      "name": "conv_in.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_in.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        4,
+        3,
+        3
+      ],
+      "numel": 11520
+    },
+    {
+      "name": "conv_norm_out.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_norm_out.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "conv_out.bias",
+      "dtype": "F32",
+      "shape": [
+        4
+      ],
+      "numel": 4
+    },
+    {
+      "name": "conv_out.weight",
+      "dtype": "F32",
+      "shape": [
+        4,
+        320,
+        3,
+        3
+      ],
+      "numel": 11520
+    },
+    {
+      "name": "down_blocks.0.downsamplers.0.conv.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.downsamplers.0.conv.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv1.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv2.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.conv2.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm1.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm2.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.norm2.weight",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.time_emb_proj.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.0.time_emb_proj.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        1280
+      ],
+      "numel": 409600
+    },
+    {
+      "name": "down_blocks.0.resnets.1.conv1.bias",
+      "dtype": "F32",
+      "shape": [
+        320
+      ],
+      "numel": 320
+    },
+    {
+      "name": "down_blocks.0.resnets.1.conv1.weight",
+      "dtype": "F32",
+      "shape": [
+        320,
+        320,
+        3,
+        3
+      ],
+      "numel": 921600
+    }
+  ],
+  "stFile": "unet/diffusion_pytorch_model.safetensors"
 }

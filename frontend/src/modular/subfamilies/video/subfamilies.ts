@@ -235,7 +235,8 @@ export const SUBFAMILIES = [
     "libraryNames": [
       "wan2.2",
       "cosmos"
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "video.diffusion_unet_temporal",
@@ -413,7 +414,8 @@ export const SUBFAMILIES = [
     "libraryNames": [
       "hallo",
       "liveportrait"
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "video.factorized_spatiotemporal_transformer",
@@ -540,7 +542,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.joint_spatiotemporal_transformer",
@@ -680,7 +683,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.masked_video_pretraining",
@@ -806,7 +810,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.cnn_3d",
@@ -935,7 +940,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.hierarchical_window_transformer",
@@ -1062,7 +1068,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.streaming_memory",
@@ -1195,7 +1202,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.temporal_convolution",
@@ -1316,7 +1324,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "video.object_tracking_memory",
@@ -1440,7 +1449,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.temporal_action_localization",
@@ -1562,7 +1572,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.video_tokenizer_codec",
@@ -1691,7 +1702,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "video.autoregressive_generation",
@@ -1822,6 +1834,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

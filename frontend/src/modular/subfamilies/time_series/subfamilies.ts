@@ -109,7 +109,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.seq2seq_forecaster",
@@ -202,7 +203,7 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "stacked_transformer",
-          "model.layers"
+          "model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -260,7 +261,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.patch_transformer_forecaster",
@@ -357,7 +359,7 @@ export const SUBFAMILIES = [
           "Shared Channel FFN"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -390,7 +392,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.vanilla_probabilistic",
@@ -465,7 +468,7 @@ export const SUBFAMILIES = [
           "Encoder FFN"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -491,7 +494,7 @@ export const SUBFAMILIES = [
           "Stepwise Rollout"
         ],
         "tensorPatterns": [
-          "decoder.layers",
+          "decoder\\.layers",
           "encoder_attn"
         ],
         "previewKind": "causal",
@@ -526,7 +529,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.informer_probsparse",
@@ -595,7 +599,7 @@ export const SUBFAMILIES = [
           "Inactive Mean Fill"
         ],
         "tensorPatterns": [
-          "encoder.attns",
+          "encoder\\.attns",
           "prob_attention"
         ],
         "previewKind": "bidirectional",
@@ -654,7 +658,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.autoformer_decomp",
@@ -748,7 +753,7 @@ export const SUBFAMILIES = [
           "Decomp Layer Norm"
         ],
         "tensorPatterns": [
-          "decoder.layers"
+          "decoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "defaultRepeatCount": 2,
@@ -780,7 +785,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.mlp_mixer_forecaster",
@@ -840,7 +846,7 @@ export const SUBFAMILIES = [
           "Channel Linear Lift"
         ],
         "tensorPatterns": [
-          "encoder.patch_embedding",
+          "encoder\\.patch_embedding",
           "revin"
         ],
         "previewKind": "bidirectional",
@@ -919,7 +925,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.inverted_transformer",
@@ -984,7 +991,7 @@ export const SUBFAMILIES = [
           "Residual Norm"
         ],
         "tensorPatterns": [
-          "encoder.attn_layers"
+          "encoder\\.attn_layers"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "e_layers",
@@ -1042,7 +1049,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.temporal_cnn",
@@ -1171,7 +1179,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.recurrent_forecaster",
@@ -1300,7 +1309,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.state_space_forecaster",
@@ -1429,7 +1439,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.imputation_reconstruction",
@@ -1557,7 +1568,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.anomaly_detection",
@@ -1629,7 +1641,7 @@ export const SUBFAMILIES = [
           "Normal Context Gather"
         ],
         "tensorPatterns": [
-          "encoder.attn_layers"
+          "encoder\\.attn_layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1689,7 +1701,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.event_point_process",
@@ -1761,7 +1774,7 @@ export const SUBFAMILIES = [
           "Event Self-Attention"
         ],
         "tensorPatterns": [
-          "encoder.layer_stack"
+          "encoder\\.layer_stack"
         ],
         "previewKind": "causal",
         "repeatCountKey": "n_layers",
@@ -1820,7 +1833,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "time_series.spatiotemporal_graph",
@@ -1953,6 +1967,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

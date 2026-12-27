@@ -116,7 +116,7 @@ export const SUBFAMILIES = [
           "Pretrained Affordance Carry"
         ],
         "tensorPatterns": [
-          "language_model.layers"
+          "language_model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -151,7 +151,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.vla_flow_expert",
@@ -211,7 +212,7 @@ export const SUBFAMILIES = [
           "KV-Cache Handoff"
         ],
         "tensorPatterns": [
-          "paligemma_with_expert.paligemma"
+          "paligemma_with_expert\\.paligemma"
         ],
         "previewKind": "causal",
         "column": "left",
@@ -290,7 +291,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.action_chunking_transformer",
@@ -389,8 +391,8 @@ export const SUBFAMILIES = [
           "Coherent Chunk Context"
         ],
         "tensorPatterns": [
-          "transformer.encoder",
-          "transformer.decoder"
+          "transformer\\.encoder",
+          "transformer\\.decoder"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "dec_layers",
@@ -442,7 +444,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.diffusion_action_policy",
@@ -575,7 +578,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.offline_rl_policy",
@@ -658,7 +662,7 @@ export const SUBFAMILIES = [
           "Residual Traj MLP"
         ],
         "tensorPatterns": [
-          "transformer.h"
+          "transformer\\.h"
         ],
         "previewKind": "causal",
         "repeatCountKey": "n_layer",
@@ -715,7 +719,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.hierarchical_policy",
@@ -845,7 +850,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.model_predictive_policy",
@@ -973,7 +979,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.behavior_cloning_policy",
@@ -1101,7 +1108,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.autoregressive_action_tokens",
@@ -1230,7 +1238,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.tactile_manipulation",
@@ -1361,7 +1370,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.robot_navigation",
@@ -1495,7 +1505,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.visual_servoing",
@@ -1618,7 +1629,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "robotics_control.multi_agent_policy",
@@ -1753,6 +1765,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

@@ -111,6 +111,11 @@ async function main(): Promise<void> {
       if (!VALID_OP_KINDS.has(st.opKind)) {
         throw new Error(`Undeclared opKind '${st.opKind}' in ${entry.id}:${st.id}`)
       }
+      for (const pat of st.tensorPatterns ?? []) {
+        if (/^[A-Za-z0-9_.\-/]+$/.test(pat) && pat.includes('.')) {
+          throw new Error(`Unescaped literal '.' in tensorPattern '${pat}' (${entry.id}:${st.id})`)
+        }
+      }
     }
   }
 

@@ -137,7 +137,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.sar_encoder",
@@ -269,7 +270,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.satellite_temporal_model",
@@ -322,7 +324,7 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "in_conv",
-          "temporal_encoder.doy"
+          "temporal_encoder\\.doy"
         ],
         "previewKind": "bidirectional",
         "dimExpr": "input -> D_enc"
@@ -400,7 +402,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "C=C_base..C_max, D=D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.change_detection",
@@ -527,7 +530,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.geospatial_foundation_model",
@@ -666,7 +670,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "terratorch"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "geospatial.spatio_temporal_graph",
@@ -792,6 +797,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

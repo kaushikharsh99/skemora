@@ -1,5 +1,5 @@
 {
-  "source": "huggingface_live",
+  "source": "huggingface_config_only",
   "repoId": "ibm-nasa-geospatial/Prithvi-100M",
   "domainFamily": "geospatial",
   "subfamilyId": "geospatial.earth_foundation_vit",

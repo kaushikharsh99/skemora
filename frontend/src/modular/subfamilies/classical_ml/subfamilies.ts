@@ -61,8 +61,8 @@ export const SUBFAMILIES = [
           "Root-to-Leaf Path"
         ],
         "tensorPatterns": [
-          "tree_.feature",
-          "tree_.threshold"
+          "tree_\\.feature",
+          "tree_\\.threshold"
         ],
         "previewKind": "bidirectional",
         "defaultRepeatCount": 6,
@@ -110,7 +110,7 @@ export const SUBFAMILIES = [
           "If-Else Rule Trace"
         ],
         "tensorPatterns": [
-          "tree_.value"
+          "tree_\\.value"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -118,7 +118,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.random_forest_extra_trees",
@@ -237,7 +238,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.gradient_boosted_trees",
@@ -372,7 +374,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.kernel_methods",
@@ -495,7 +498,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.linear_glm",
@@ -616,7 +620,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.nearest_neighbor",
@@ -734,7 +739,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.gaussian_process",
@@ -853,7 +859,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   },
   {
     "id": "classical_ml.probabilistic_graphical",
@@ -978,6 +985,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "tree_ensemble(n_estimators * nodes)"
   }
 ] as SubfamilyCatalogEntry[]

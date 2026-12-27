@@ -60,8 +60,8 @@ export const SUBFAMILIES = [
           "Sinusoidal Audio Pos"
         ],
         "tensorPatterns": [
-          "encoder.conv1",
-          "encoder.conv2",
+          "encoder\\.conv1",
+          "encoder\\.conv2",
           "embed_positions"
         ],
         "previewKind": "bidirectional",
@@ -83,7 +83,7 @@ export const SUBFAMILIES = [
           "Encoder LayerNorm"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -127,7 +127,7 @@ export const SUBFAMILIES = [
           "Decoder FFN"
         ],
         "tensorPatterns": [
-          "decoder.layers",
+          "decoder\\.layers",
           "encoder_attn"
         ],
         "previewKind": "causal",
@@ -165,7 +165,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "funasr"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.waveform_ssl_encoder",
@@ -250,7 +251,7 @@ export const SUBFAMILIES = [
           "SSL Transformer MLP"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -309,7 +310,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "audio_codec(Q * K * D + conv)"
   },
   {
     "id": "audio.conformer_transducer",
@@ -446,7 +448,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.fastconformer_aed",
@@ -479,7 +482,7 @@ export const SUBFAMILIES = [
           "Relative Positional Emb"
         ],
         "tensorPatterns": [
-          "encoder.pre_encode"
+          "encoder\\.pre_encode"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -500,7 +503,7 @@ export const SUBFAMILIES = [
           "Macaron Twin FFN"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -562,7 +565,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.mel_patch_encoder",
@@ -600,7 +604,7 @@ export const SUBFAMILIES = [
           "2D Time-Freq Pos"
         ],
         "tensorPatterns": [
-          "embeddings.patch_embeddings"
+          "embeddings\\.patch_embeddings"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -621,7 +625,7 @@ export const SUBFAMILIES = [
           "Semantic CLS Refinement"
         ],
         "tensorPatterns": [
-          "encoder.layer"
+          "encoder\\.layer"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -680,7 +684,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.neural_codec_rvq_fsq",
@@ -728,7 +733,7 @@ export const SUBFAMILIES = [
           "Strided Downsample"
         ],
         "tensorPatterns": [
-          "encoder.layers"
+          "encoder\\.layers"
         ],
         "previewKind": "causal",
         "defaultRepeatCount": 4,
@@ -773,8 +778,8 @@ export const SUBFAMILIES = [
           "Quantized Reconstruct"
         ],
         "tensorPatterns": [
-          "quantizer.semantic_residual",
-          "quantizer.acoustic_residual"
+          "quantizer\\.semantic_residual",
+          "quantizer\\.acoustic_residual"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -797,7 +802,7 @@ export const SUBFAMILIES = [
           "Reconstructed Waveform"
         ],
         "tensorPatterns": [
-          "decoder.layers"
+          "decoder\\.layers"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -805,7 +810,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "audio_codec(Q * K * D + conv)"
   },
   {
     "id": "audio.ar_codec_tts_music",
@@ -930,8 +936,8 @@ export const SUBFAMILIES = [
           "KV-Cached Generation"
         ],
         "tensorPatterns": [
-          "decoder.layers",
-          "model.layers"
+          "decoder\\.layers",
+          "model\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -973,7 +979,8 @@ export const SUBFAMILIES = [
       "chatterbox",
       "voxcpm",
       "zonos"
-    ]
+    ],
+    "paramFormula": "audio_codec(Q * K * D + conv)"
   },
   {
     "id": "audio.conversational_speech_ar",
@@ -1012,7 +1019,7 @@ export const SUBFAMILIES = [
           "Turn State Index"
         ],
         "tensorPatterns": [
-          "backbone.embed_tokens",
+          "backbone\\.embed_tokens",
           "audio_embeddings"
         ],
         "previewKind": "causal",
@@ -1033,7 +1040,7 @@ export const SUBFAMILIES = [
           "Level-0 Semantic Head"
         ],
         "tensorPatterns": [
-          "backbone.layers",
+          "backbone\\.layers",
           "codebook0_head"
         ],
         "previewKind": "causal",
@@ -1059,7 +1066,7 @@ export const SUBFAMILIES = [
           "Per-Level Output Heads"
         ],
         "tensorPatterns": [
-          "decoder.layers",
+          "decoder\\.layers",
           "audio_head"
         ],
         "previewKind": "causal",
@@ -1101,7 +1108,8 @@ export const SUBFAMILIES = [
       "kyutai/stt",
       "kyutai/tts",
       "moshiko"
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "audio.flow_diffusion_tts",
@@ -1233,7 +1241,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "f5-tts"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.neural_vocoder",
@@ -1304,7 +1313,7 @@ export const SUBFAMILIES = [
         "tensorPatterns": [
           "F0",
           "N",
-          "decoder.encode"
+          "decoder\\.encode"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -1362,7 +1371,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "audio_codec(Q * K * D + conv)"
   },
   {
     "id": "audio.diffusion_latent_and_dit",
@@ -1486,7 +1496,7 @@ export const SUBFAMILIES = [
         ],
         "tensorPatterns": [
           "pretransform",
-          "vae.encoder"
+          "vae\\.encoder"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -1510,7 +1520,7 @@ export const SUBFAMILIES = [
           "Iterative Audio Flow"
         ],
         "tensorPatterns": [
-          "transformer.layers",
+          "transformer\\.layers",
           "dit"
         ],
         "previewKind": "bidirectional",
@@ -1536,7 +1546,7 @@ export const SUBFAMILIES = [
           "44.1kHz Stereo Out"
         ],
         "tensorPatterns": [
-          "vae.decoder"
+          "vae\\.decoder"
         ],
         "previewKind": "bidirectional",
         "edgesFrom": [
@@ -1549,7 +1559,8 @@ export const SUBFAMILIES = [
       "diffrhythm",
       "stable-audio-tools",
       "stable-audio-3"
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   },
   {
     "id": "audio.speech_unified_prepost",
@@ -1624,7 +1635,7 @@ export const SUBFAMILIES = [
           "Shared FFN"
         ],
         "tensorPatterns": [
-          "encoder.wrapped_encoder.layers"
+          "encoder\\.wrapped_encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1649,7 +1660,7 @@ export const SUBFAMILIES = [
           "Shared Decoder FFN"
         ],
         "tensorPatterns": [
-          "decoder.wrapped_decoder.layers"
+          "decoder\\.wrapped_decoder\\.layers"
         ],
         "previewKind": "causal",
         "column": "right",
@@ -1683,7 +1694,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.nonar_tts_duration",
@@ -1813,7 +1825,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.audio_to_symbolic",
@@ -1881,7 +1894,7 @@ export const SUBFAMILIES = [
           "Context Normalization"
         ],
         "tensorPatterns": [
-          "encoder.block"
+          "encoder\\.block"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -1906,7 +1919,7 @@ export const SUBFAMILIES = [
           "Event Decoder FFN"
         ],
         "tensorPatterns": [
-          "decoder.block"
+          "decoder\\.block"
         ],
         "previewKind": "causal",
         "column": "right",
@@ -1939,7 +1952,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.diarization_llm",
@@ -1990,8 +2004,8 @@ export const SUBFAMILIES = [
           "Temporal Pos Emb"
         ],
         "tensorPatterns": [
-          "audio_encoder.conv1",
-          "audio_encoder.conv2"
+          "audio_encoder\\.conv1",
+          "audio_encoder\\.conv2"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -2012,7 +2026,7 @@ export const SUBFAMILIES = [
           "Speaker Feature Proj"
         ],
         "tensorPatterns": [
-          "audio_encoder.layers",
+          "audio_encoder\\.layers",
           "projector"
         ],
         "previewKind": "bidirectional",
@@ -2038,7 +2052,7 @@ export const SUBFAMILIES = [
           "SwiGLU Reasoning FFN"
         ],
         "tensorPatterns": [
-          "language_model.layers"
+          "language_model\\.layers"
         ],
         "previewKind": "causal",
         "column": "right",
@@ -2072,7 +2086,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.speaker_diarization_vad",
@@ -2224,7 +2239,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.audio_event_detection",
@@ -2355,7 +2371,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.speech_to_speech",
@@ -2405,7 +2422,7 @@ export const SUBFAMILIES = [
           "Expressive Prosody Cue"
         ],
         "tensorPatterns": [
-          "speech_encoder.feature_projection"
+          "speech_encoder\\.feature_projection"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -2426,7 +2443,7 @@ export const SUBFAMILIES = [
           "Expressive Enc Norm"
         ],
         "tensorPatterns": [
-          "speech_encoder.encoder.layers"
+          "speech_encoder\\.encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -2485,7 +2502,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.full_duplex_speech",
@@ -2531,7 +2549,7 @@ export const SUBFAMILIES = [
           "Inner Monologue Text"
         ],
         "tensorPatterns": [
-          "transformer.embed",
+          "transformer\\.embed",
           "depformer"
         ],
         "previewKind": "causal",
@@ -2552,7 +2570,7 @@ export const SUBFAMILIES = [
           "SwiGLU Temporal Stack"
         ],
         "tensorPatterns": [
-          "transformer.layers"
+          "transformer\\.layers"
         ],
         "previewKind": "causal",
         "repeatCountKey": "num_hidden_layers",
@@ -2577,8 +2595,8 @@ export const SUBFAMILIES = [
           "Codebook Logit Heads"
         ],
         "tensorPatterns": [
-          "depformer.layers",
-          "depformer.linears"
+          "depformer\\.layers",
+          "depformer\\.linears"
         ],
         "previewKind": "causal",
         "defaultRepeatCount": 6,
@@ -2602,7 +2620,7 @@ export const SUBFAMILIES = [
           "Full-Duplex Audio Stream"
         ],
         "tensorPatterns": [
-          "mimi.decoder"
+          "mimi\\.decoder"
         ],
         "previewKind": "causal",
         "edgesFrom": [
@@ -2610,7 +2628,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.voice_conversion",
@@ -2743,7 +2762,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "unet_conv(sum(3x3 * C^2))"
   },
   {
     "id": "audio.speech_emotion_prosody",
@@ -2815,8 +2835,8 @@ export const SUBFAMILIES = [
           "Terminal State GRU"
         ],
         "tensorPatterns": [
-          "reference_encoder.convs",
-          "reference_encoder.gru"
+          "reference_encoder\\.convs",
+          "reference_encoder\\.gru"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -2877,7 +2897,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.enhancement_separation",
@@ -3013,7 +3034,8 @@ export const SUBFAMILIES = [
     ],
     "libraryNames": [
       "inworld-voice-isolation"
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.audio_captioning_encoder_decoder",
@@ -3062,7 +3084,7 @@ export const SUBFAMILIES = [
           "Norm & Pos Emb"
         ],
         "tensorPatterns": [
-          "audio_encoder.patch_embed"
+          "audio_encoder\\.patch_embed"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -3083,7 +3105,7 @@ export const SUBFAMILIES = [
           "Semantic Clip Features"
         ],
         "tensorPatterns": [
-          "audio_encoder.layers"
+          "audio_encoder\\.layers"
         ],
         "previewKind": "bidirectional",
         "column": "left",
@@ -3108,7 +3130,7 @@ export const SUBFAMILIES = [
           "Caption FFN"
         ],
         "tensorPatterns": [
-          "text_decoder.layers",
+          "text_decoder\\.layers",
           "cross_attention"
         ],
         "previewKind": "causal",
@@ -3143,7 +3165,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.symbolic_music_transformer",
@@ -3274,7 +3297,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "audio.audio_editing_inpainting",
@@ -3368,7 +3392,7 @@ export const SUBFAMILIES = [
           "Boundary-Smooth ODE"
         ],
         "tensorPatterns": [
-          "transformer.blocks"
+          "transformer\\.blocks"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "depth",
@@ -3402,6 +3426,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "width D_enc"
       }
-    ]
+    ],
+    "paramFormula": "dit_block(L * (attn + ffn + adaln))"
   }
 ] as SubfamilyCatalogEntry[]

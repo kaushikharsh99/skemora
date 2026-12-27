@@ -76,7 +76,7 @@ export const SUBFAMILIES = [
           "Pre-Attn Norm"
         ],
         "tensorPatterns": [
-          "esm.embeddings",
+          "esm\\.embeddings",
           "embeddings"
         ],
         "previewKind": "bidirectional",
@@ -97,8 +97,8 @@ export const SUBFAMILIES = [
           "SwiGLU / GELU FFN"
         ],
         "tensorPatterns": [
-          "esm.encoder.layer",
-          "transformer.blocks"
+          "esm\\.encoder\\.layer",
+          "transformer\\.blocks"
         ],
         "previewKind": "bidirectional",
         "repeatCountKey": "num_hidden_layers",
@@ -173,7 +173,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.protein_structure_prediction",
@@ -318,7 +319,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.protein_diffusion_and_design",
@@ -453,7 +455,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.protein_inverse_folding",
@@ -576,7 +579,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.dna_genomic_language_model",
@@ -642,7 +646,7 @@ export const SUBFAMILIES = [
           "Strand Tag Support"
         ],
         "tensorPatterns": [
-          "backbone.embeddings",
+          "backbone\\.embeddings",
           "word_embeddings"
         ],
         "previewKind": "causal",
@@ -723,7 +727,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.single_cell_foundation_model",
@@ -854,7 +859,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.molecular_equivariant_model",
@@ -989,7 +995,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.molecular_generation",
@@ -1082,7 +1089,7 @@ export const SUBFAMILIES = [
           "CoM Drift Subtract"
         ],
         "tensorPatterns": [
-          "egnn.layers",
+          "egnn\\.layers",
           "dynamics"
         ],
         "previewKind": "bidirectional",
@@ -1117,7 +1124,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.rna_sequence_structure_model",
@@ -1182,7 +1190,7 @@ export const SUBFAMILIES = [
           "Context Norm"
         ],
         "tensorPatterns": [
-          "encoder.layers",
+          "encoder\\.layers",
           "transformer"
         ],
         "previewKind": "bidirectional",
@@ -1242,7 +1250,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.spatial_omics_model",
@@ -1367,7 +1376,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.multi_omics_fusion",
@@ -1492,7 +1502,8 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   },
   {
     "id": "bio_omics.gene_regulatory_graph",
@@ -1618,6 +1629,7 @@ export const SUBFAMILIES = [
         ],
         "dimExpr": "D_enc -> task output"
       }
-    ]
+    ],
+    "paramFormula": "transformer(L * (4H^2 + 2HI) + VH)"
   }
 ] as SubfamilyCatalogEntry[]

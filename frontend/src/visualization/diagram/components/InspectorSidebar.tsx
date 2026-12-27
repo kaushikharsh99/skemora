@@ -11,6 +11,14 @@ import {
   FocusIcon,
 } from '../../../shared/ui/Icons'
 import { formatBytes, formatImageSize, formatModalityLabel, formatPatchSize } from '../diagramHelpers'
+import { extractSubfamilyCommonTraits } from '../../../engine/domains/subfamilyMetadata'
+
+const TIER_BADGE_MAP: Record<string, { label: string; cls: string }> = {
+  verified_native: { label: 'Native Renderer', cls: 'is-verified' },
+  verified_template: { label: 'Verified Template', cls: 'is-verified' },
+  declarative_preview: { label: 'Declarative Preview', cls: 'is-config' },
+  optional: { label: 'Optional Spec', cls: 'is-partial' },
+}
 
 export interface InspectorSidebarProps {
   model: string
@@ -300,6 +308,15 @@ export function InspectorSidebar({
           <span className={`verif-badge ${badgeInfo.cls}`} title={inventoryNote || spec.metadata_note || undefined}>
             {badgeInfo.label}
           </span>
+          {domainMeta?.subfamilyId && (() => {
+            const traits = extractSubfamilyCommonTraits(domainMeta.subfamilyId, domainMeta)
+            const tier = TIER_BADGE_MAP[traits.status]
+            return tier ? (
+              <span className={`verif-badge ${tier.cls}`} title={`Catalog tier: ${traits.status}`}>
+                {tier.label}
+              </span>
+            ) : null
+          })()}
         </div>
 
         {spec.verification?.issues && spec.verification.issues.length > 0 && (
