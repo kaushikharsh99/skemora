@@ -1,0 +1,268 @@
+{
+  "source": "huggingface_live",
+  "repoId": "depth-anything/Depth-Anything-V2-Small-hf",
+  "domainFamily": "vision",
+  "subfamilyId": "vision.depth_estimation_and_dpt",
+  "configFile": "config.json",
+  "rawConfig": {
+    "_commit_hash": null,
+    "architectures": [
+      "DepthAnythingForDepthEstimation"
+    ],
+    "backbone": null,
+    "backbone_config": {
+      "architectures": [
+        "Dinov2Model"
+      ],
+      "hidden_size": 384,
+      "image_size": 518,
+      "model_type": "dinov2",
+      "num_attention_heads": 6,
+      "out_features": [
+        "stage3",
+        "stage6",
+        "stage9",
+        "stage12"
+      ],
+      "out_indices": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "patch_size": 14,
+      "reshape_hidden_states": false,
+      "torch_dtype": "float32"
+    },
+    "fusion_hidden_size": 64,
+    "head_hidden_size": 32,
+    "head_in_index": -1,
+    "initializer_range": 0.02,
+    "model_type": "depth_anything",
+    "neck_hidden_sizes": [
+      48,
+      96,
+      192,
+      384
+    ],
+    "patch_size": 14,
+    "reassemble_factors": [
+      4,
+      2,
+      1,
+      0.5
+    ],
+    "reassemble_hidden_size": 384,
+    "torch_dtype": "float32",
+    "transformers_version": null,
+    "use_pretrained_backbone": false
+  },
+  "tensorSample": [
+    {
+      "name": "backbone.embeddings.cls_token",
+      "dtype": "F32",
+      "shape": [
+        1,
+        1,
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.embeddings.mask_token",
+      "dtype": "F32",
+      "shape": [
+        1,
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.embeddings.patch_embeddings.projection.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.embeddings.patch_embeddings.projection.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        3,
+        14,
+        14
+      ],
+      "numel": 225792
+    },
+    {
+      "name": "backbone.embeddings.position_embeddings",
+      "dtype": "F32",
+      "shape": [
+        1,
+        1370,
+        384
+      ],
+      "numel": 526080
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.key.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.key.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        384
+      ],
+      "numel": 147456
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.query.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.query.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        384
+      ],
+      "numel": 147456
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.value.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.attention.value.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        384
+      ],
+      "numel": 147456
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.output.dense.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.attention.output.dense.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        384
+      ],
+      "numel": 147456
+    },
+    {
+      "name": "backbone.encoder.layer.0.layer_scale1.lambda1",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.layer_scale2.lambda1",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.mlp.fc1.bias",
+      "dtype": "F32",
+      "shape": [
+        1536
+      ],
+      "numel": 1536
+    },
+    {
+      "name": "backbone.encoder.layer.0.mlp.fc1.weight",
+      "dtype": "F32",
+      "shape": [
+        1536,
+        384
+      ],
+      "numel": 589824
+    },
+    {
+      "name": "backbone.encoder.layer.0.mlp.fc2.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.mlp.fc2.weight",
+      "dtype": "F32",
+      "shape": [
+        384,
+        1536
+      ],
+      "numel": 589824
+    },
+    {
+      "name": "backbone.encoder.layer.0.norm1.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.norm1.weight",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.norm2.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.0.norm2.weight",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    },
+    {
+      "name": "backbone.encoder.layer.1.attention.attention.key.bias",
+      "dtype": "F32",
+      "shape": [
+        384
+      ],
+      "numel": 384
+    }
+  ]
+}

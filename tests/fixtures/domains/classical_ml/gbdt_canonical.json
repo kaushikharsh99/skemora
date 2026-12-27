@@ -1,0 +1,14 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/gbdt_canonical",
+  "domainFamily": "classical_ml",
+  "subfamilyId": "classical_ml.gradient_boosted_trees",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "xgboost",
+    "n_estimators": 200,
+    "max_depth": 6,
+    "num_features": 48
+  },
+  "tensorSample": []
+}

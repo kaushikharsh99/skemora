@@ -1,0 +1,269 @@
+{
+  "source": "huggingface_live",
+  "repoId": "amazon/chronos-t5-tiny",
+  "domainFamily": "time_series",
+  "subfamilyId": "time_series.encoder_forecaster",
+  "configFile": "config.json",
+  "rawConfig": {
+    "architectures": [
+      "T5ForConditionalGeneration"
+    ],
+    "classifier_dropout": 0,
+    "d_ff": 1024,
+    "d_kv": 64,
+    "d_model": 256,
+    "decoder_start_token_id": 0,
+    "dense_act_fn": "relu",
+    "dropout_rate": 0.1,
+    "eos_token_id": 1,
+    "feed_forward_proj": "relu",
+    "initializer_factor": 0.05,
+    "is_encoder_decoder": true,
+    "is_gated_act": false,
+    "layer_norm_epsilon": 0.000001,
+    "model_type": "t5",
+    "n_positions": 512,
+    "num_decoder_layers": 4,
+    "num_heads": 4,
+    "num_layers": 4,
+    "pad_token_id": 0,
+    "relative_attention_max_distance": 128,
+    "relative_attention_num_buckets": 32,
+    "torch_dtype": "float32",
+    "transformers_version": "4.37.2",
+    "use_cache": true,
+    "vocab_size": 4096,
+    "chronos_config": {
+      "tokenizer_class": "MeanScaleUniformBins",
+      "tokenizer_kwargs": {
+        "low_limit": -15,
+        "high_limit": 15
+      },
+      "n_tokens": 4096,
+      "n_special_tokens": 2,
+      "pad_token_id": 0,
+      "eos_token_id": 1,
+      "use_eos_token": true,
+      "model_type": "seq2seq",
+      "context_length": 512,
+      "prediction_length": 64,
+      "num_samples": 20,
+      "temperature": 1,
+      "top_k": 50,
+      "top_p": 1
+    }
+  },
+  "tensorSample": [
+    {
+      "name": "decoder.block.0.layer.0.SelfAttention.k.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.0.SelfAttention.o.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.0.SelfAttention.q.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.0.SelfAttention.relative_attention_bias.weight",
+      "dtype": "F32",
+      "shape": [
+        32,
+        4
+      ],
+      "numel": 128
+    },
+    {
+      "name": "decoder.block.0.layer.0.SelfAttention.v.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.0.layer_norm.weight",
+      "dtype": "F32",
+      "shape": [
+        256
+      ],
+      "numel": 256
+    },
+    {
+      "name": "decoder.block.0.layer.1.EncDecAttention.k.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.1.EncDecAttention.o.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.1.EncDecAttention.q.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.1.EncDecAttention.v.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.0.layer.1.layer_norm.weight",
+      "dtype": "F32",
+      "shape": [
+        256
+      ],
+      "numel": 256
+    },
+    {
+      "name": "decoder.block.0.layer.2.DenseReluDense.wi.weight",
+      "dtype": "F32",
+      "shape": [
+        1024,
+        256
+      ],
+      "numel": 262144
+    },
+    {
+      "name": "decoder.block.0.layer.2.DenseReluDense.wo.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        1024
+      ],
+      "numel": 262144
+    },
+    {
+      "name": "decoder.block.0.layer.2.layer_norm.weight",
+      "dtype": "F32",
+      "shape": [
+        256
+      ],
+      "numel": 256
+    },
+    {
+      "name": "decoder.block.1.layer.0.SelfAttention.k.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.0.SelfAttention.o.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.0.SelfAttention.q.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.0.SelfAttention.v.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.0.layer_norm.weight",
+      "dtype": "F32",
+      "shape": [
+        256
+      ],
+      "numel": 256
+    },
+    {
+      "name": "decoder.block.1.layer.1.EncDecAttention.k.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.1.EncDecAttention.o.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.1.EncDecAttention.q.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.1.EncDecAttention.v.weight",
+      "dtype": "F32",
+      "shape": [
+        256,
+        256
+      ],
+      "numel": 65536
+    },
+    {
+      "name": "decoder.block.1.layer.1.layer_norm.weight",
+      "dtype": "F32",
+      "shape": [
+        256
+      ],
+      "numel": 256
+    }
+  ]
+}

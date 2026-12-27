@@ -1,0 +1,14 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/eegnet_canonical",
+  "domainFamily": "biosignal",
+  "subfamilyId": "biosignal.eeg_spatial_temporal",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "eegnet",
+    "hidden_size": 128,
+    "num_layers": 4,
+    "num_channels": 64
+  },
+  "tensorSample": []
+}

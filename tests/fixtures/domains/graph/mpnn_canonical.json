@@ -1,0 +1,33 @@
+{
+  "source": "canonical_spec",
+  "repoId": "canonical/mpnn_canonical",
+  "domainFamily": "graph",
+  "subfamilyId": "graph.message_passing_gnn",
+  "configFile": "config.json",
+  "rawConfig": {
+    "model_type": "mpnn",
+    "hidden_channels": 128,
+    "num_layers": 4,
+    "num_features": 32
+  },
+  "tensorSample": [
+    {
+      "name": "convs.0.lin.weight",
+      "dtype": "F32",
+      "shape": [
+        128,
+        128
+      ],
+      "numel": 16384
+    },
+    {
+      "name": "head.weight",
+      "dtype": "F32",
+      "shape": [
+        7,
+        128
+      ],
+      "numel": 896
+    }
+  ]
+}
