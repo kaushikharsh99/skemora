@@ -118,6 +118,8 @@ export interface Scene3DCanvasProps {
   resetTrigger?: number
   focusTrigger?: number
   onRegisterCapturePng?: (fn: (() => Promise<Blob | null>) | null) => void
+  onRegisterExportGlb?: (fn: (() => Promise<Blob | null>) | null) => void
+  onRegisterRecordWebM?: (fn: ((durationMs?: number) => Promise<Blob | null>) | null) => void
   /** 'explore' = full-model viewer (no playback UI); 'tour' = guided step-by-step walkthrough. */
   mode?: 'explore' | 'tour'
   depth?: AtlasOptions['depth']
@@ -617,6 +619,8 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
     resetTrigger = 0,
     focusTrigger = 0,
     onRegisterCapturePng,
+    onRegisterExportGlb,
+    onRegisterRecordWebM,
     mode = 'tour',
     depth = 'standard',
     onDepthChange,
@@ -813,6 +817,10 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
   onSelectRef.current = onSelectNode
   const captureRef = useRef(onRegisterCapturePng)
   captureRef.current = onRegisterCapturePng
+  const exportGlbRef = useRef(onRegisterExportGlb)
+  exportGlbRef.current = onRegisterExportGlb
+  const recordWebMRef = useRef(onRegisterRecordWebM)
+  recordWebMRef.current = onRegisterRecordWebM
 
   /* -------------------------------- Engine lifecycle (once) -------------------------------- */
   useEffect(() => {
@@ -1533,9 +1541,51 @@ export function Scene3DCanvas(props: Scene3DCanvasProps) {
       renderer.render(scene, camera)
       return new Promise<Blob | null>(resolve => renderer.domElement.toBlob(b => resolve(b), 'image/png'))
     })
+    exportGlbRef.current?.(async () => {
+      const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js')
+      const exporter = new GLTFExporter()
+      const target = eng.content?.root ?? scene
+      return new Promise<Blob | null>((resolve, reject) => {
+        exporter.parse(
+          target,
+          result => {
+            if (result instanceof ArrayBuffer) {
+              resolve(new Blob([result], { type: 'model/gltf-binary' }))
+            } else {
+              resolve(new Blob([JSON.stringify(result)], { type: 'model/gltf+json' }))
+            }
+          },
+          err => reject(err),
+          { binary: true }
+        )
+      })
+    })
+    recordWebMRef.current?.(async (durationMs = 3000) => {
+      if (typeof MediaRecorder === 'undefined' || typeof renderer.domElement.captureStream !== 'function') {
+        return null
+      }
+      const stream = renderer.domElement.captureStream(30)
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm'
+      const recorder = new MediaRecorder(stream, { mimeType })
+      const chunks: BlobPart[] = []
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data)
+      }
+      const done = new Promise<Blob>(resolve => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }))
+      })
+      recorder.start()
+      await new Promise(resolve => window.setTimeout(resolve, Math.max(500, Math.min(10000, durationMs))))
+      recorder.stop()
+      return done
+    })
 
     return () => {
       captureRef.current?.(null)
+      exportGlbRef.current?.(null)
+      recordWebMRef.current?.(null)
       cancelAnimationFrame(raf)
       ro.disconnect()
       controls.removeEventListener('start', onStart)
