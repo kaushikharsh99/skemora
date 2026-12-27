@@ -1,11 +1,6 @@
 import type { MetadataCoverage, TensorInfo } from '../graph/types'
-import type {
-  DomainClassification,
-  PerLayerSchedule,
-  QuantizationInfo,
-  SubfamilyCatalogEntry,
-  SubfamilyEngineIR,
-} from './domains/types'
+import type { DomainClassification, PerLayerSchedule, QuantizationInfo, SubfamilyCatalogEntry, SubfamilyEngineIR } from './domains/types'
+import type { AdapterOverlaySummary } from './adapters/types'
 import {
   buildSubfamilyEngineIR,
   classifyDomainArchitecture,
@@ -322,6 +317,7 @@ export interface ArchSpec {
   side_branches?: DeclarativeBranchSpec[]
   perLayerSchedule?: PerLayerSchedule | null
   quantization?: QuantizationInfo | null
+  adapterOverlay?: AdapterOverlaySummary | null
   requires_trust_remote_code?: boolean
   metadata_note?: string | null
   verification?: SpecVerificationResult | null

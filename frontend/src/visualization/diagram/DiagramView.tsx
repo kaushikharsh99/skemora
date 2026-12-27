@@ -12,6 +12,7 @@ import {
   triggerDownload,
 } from '../../shared/api/api'
 import type { CompiledModelScene } from '../../modular'
+import { CompareInsightsPanel } from '../../components/CompareInsightsPanel'
 import { fmtParams, fmtNum, type ArchSpec } from '../../shared/model-metadata/types'
 import { EXAMPLES } from '../../data/curatedModels'
 import type { AtlasOptions } from './atlas/core'
@@ -253,6 +254,7 @@ export default function DiagramView({ model }: { model: string }) {
     () => EXAMPLES.find(e => e.category === 'llm' && e.id !== model)?.id ?? EXAMPLES[0]?.id ?? ''
   )
   const [compareSpec, setCompareSpec] = useState<ArchSpec | null>(null)
+  const [compareTensors, setCompareTensors] = useState<TensorInfo[]>([])
   const [compareLoading, setCompareLoading] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
   const [compareSuggestions, setCompareSuggestions] = useState<CompareModelSuggestion[]>([])
@@ -500,6 +502,7 @@ export default function DiagramView({ model }: { model: string }) {
     const cleaned = cleanCompareModelId(compareModel)
     if (!cleaned) {
       setCompareSpec(null)
+      setCompareTensors([])
       setCompareLoading(false)
       setCompareError(null)
       return
@@ -508,16 +511,21 @@ export default function DiagramView({ model }: { model: string }) {
     setCompareLoading(true)
     setCompareError(null)
     const timer = setTimeout(() => {
-      fetchArchSpec(cleaned, controller.signal)
-        .then(s => {
+      Promise.all([
+        fetchArchSpec(cleaned, controller.signal),
+        fetchModelInventory(cleaned, controller.signal).catch(() => null),
+      ])
+        .then(([s, inv]) => {
           if (!controller.signal.aborted) {
             setCompareSpec(s)
+            setCompareTensors(inv?.tensors ?? [])
             setCompareLoading(false)
           }
         })
         .catch(err => {
           if (controller.signal.aborted) return
           setCompareSpec(null)
+          setCompareTensors([])
           setCompareLoading(false)
           setCompareError(
             err instanceof HuggingFaceApiError
@@ -1342,6 +1350,14 @@ export default function DiagramView({ model }: { model: string }) {
       }
       return out
     })(),
+    ...(spec.adapterOverlay
+      ? ([
+          [
+            'Adapter',
+            `${spec.adapterOverlay.config.kind.toUpperCase()}${spec.adapterOverlay.config.r != null ? ` r=${spec.adapterOverlay.config.r}` : ''}${spec.adapterOverlay.config.scaling != null ? ` · scale=${spec.adapterOverlay.config.scaling}` : ''} · ${spec.adapterOverlay.trainablePct.toFixed(2)}% trainable`,
+          ],
+        ] as [string, string, string?][])
+      : []),
     ...(domainMeta?.requiresTrustRemoteCode
       ? ([['Custom Code', 'auto_map (trust_remote_code)']] as [string, string, string?][])
       : []),
@@ -2508,6 +2524,7 @@ export default function DiagramView({ model }: { model: string }) {
                       : 'You cannot compare an LLM with a Pure Vision model. Compare compatible architectures such as LLM vs LLM, LLM vs VLM, or Vision vs Vision instead.'}
                   </p>
                 ) : (
+                <>
                 <table className="compare-table">
                   <thead>
                     <tr>
@@ -2758,6 +2775,16 @@ export default function DiagramView({ model }: { model: string }) {
                     )}
                   </tbody>
                 </table>
+                <CompareInsightsPanel
+                  modelAId={model}
+                  modelBId={cleanCompareModelId(compareModel) || compareModel}
+                  specA={spec}
+                  specB={compareSpec}
+                  tensorsA={tensors}
+                  tensorsB={compareTensors}
+                  adapterOverlay={spec.adapterOverlay}
+                />
+                </>
                 )
               ) : (
                 <p className="compare-help-text">
