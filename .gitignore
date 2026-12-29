@@ -10,3 +10,4 @@ frontend/dist/
 *.tsbuildinfo
 frontend/src/**/*.js
 frontend/src/*.js
+tests/visual-artifacts/

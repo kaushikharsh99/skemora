@@ -1452,7 +1452,7 @@
 .gallery-cat-count {
   font-family: var(--font-mono);
   font-size: 11px;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .gallery-section {

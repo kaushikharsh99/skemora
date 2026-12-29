@@ -1,0 +1,206 @@
+{
+  "totalRaw": 3257113,
+  "totalGzip": 932482,
+  "entries": {
+    "FilmStage.js": {
+      "raw": 19663,
+      "gzip": 8085,
+      "ext": "js"
+    },
+    "InferenceWalkthrough.css": {
+      "raw": 30825,
+      "gzip": 5693,
+      "ext": "css"
+    },
+    "InferenceWalkthrough.js": {
+      "raw": 60103,
+      "gzip": 17545,
+      "ext": "js"
+    },
+    "Scene3DCanvas.css": {
+      "raw": 16621,
+      "gzip": 3351,
+      "ext": "css"
+    },
+    "Scene3DCanvas.js": {
+      "raw": 175999,
+      "gzip": 60922,
+      "ext": "js"
+    },
+    "chattts.js": {
+      "raw": 1970,
+      "gzip": 997,
+      "ext": "js"
+    },
+    "deepseek-v3.js": {
+      "raw": 1812,
+      "gzip": 1058,
+      "ext": "js"
+    },
+    "engine-core.js": {
+      "raw": 337317,
+      "gzip": 98622,
+      "ext": "js"
+    },
+    "flux-1-dev.js": {
+      "raw": 3502,
+      "gzip": 1504,
+      "ext": "js"
+    },
+    "gemma-3-4b-it.js": {
+      "raw": 1043,
+      "gzip": 611,
+      "ext": "js"
+    },
+    "index.js": {
+      "raw": 259583,
+      "gzip": 79937,
+      "ext": "js"
+    },
+    "index.css": {
+      "raw": 192473,
+      "gzip": 31584,
+      "ext": "css"
+    },
+    "modular-blocks.js": {
+      "raw": 227041,
+      "gzip": 61672,
+      "ext": "js"
+    },
+    "modular-core.js": {
+      "raw": 291360,
+      "gzip": 96865,
+      "ext": "js"
+    },
+    "qwen2-5-1-5b.js": {
+      "raw": 853,
+      "gzip": 547,
+      "ext": "js"
+    },
+    "qwen2-5-vl-7b.js": {
+      "raw": 1027,
+      "gzip": 641,
+      "ext": "js"
+    },
+    "qwen3-30b-a3b.js": {
+      "raw": 1018,
+      "gzip": 647,
+      "ext": "js"
+    },
+    "sdxl-base-1-0.js": {
+      "raw": 1057,
+      "gzip": 658,
+      "ext": "js"
+    },
+    "smollm2-1-7b.js": {
+      "raw": 820,
+      "gzip": 533,
+      "ext": "js"
+    },
+    "subfamilies.js": {
+      "raw": 42850,
+      "gzip": 12056,
+      "ext": "js"
+    },
+    "subfamilies-51YXqtCz.js": {
+      "raw": 37312,
+      "gzip": 11969,
+      "ext": "js"
+    },
+    "subfamilies-8gvAM4iX.js": {
+      "raw": 38890,
+      "gzip": 11743,
+      "ext": "js"
+    },
+    "subfamilies-BJMtt6rW.js": {
+      "raw": 18237,
+      "gzip": 6118,
+      "ext": "js"
+    },
+    "subfamilies-BJWb-dvD.js": {
+      "raw": 24491,
+      "gzip": 8023,
+      "ext": "js"
+    },
+    "subfamilies-BdtpXkLN.js": {
+      "raw": 40257,
+      "gzip": 12592,
+      "ext": "js"
+    },
+    "subfamilies-Bq0Zd6DO.js": {
+      "raw": 44303,
+      "gzip": 14084,
+      "ext": "js"
+    },
+    "subfamilies-C9znKCxV.js": {
+      "raw": 21424,
+      "gzip": 7008,
+      "ext": "js"
+    },
+    "subfamilies-CoQ1u5cY.js": {
+      "raw": 17810,
+      "gzip": 6143,
+      "ext": "js"
+    },
+    "subfamilies-D4sdpjWz.js": {
+      "raw": 23256,
+      "gzip": 7761,
+      "ext": "js"
+    },
+    "subfamilies-DDG-A4cS.js": {
+      "raw": 89061,
+      "gzip": 22375,
+      "ext": "js"
+    },
+    "subfamilies-DL0z0pqV.js": {
+      "raw": 57753,
+      "gzip": 15625,
+      "ext": "js"
+    },
+    "subfamilies-DdMsIdSq.js": {
+      "raw": 100864,
+      "gzip": 26741,
+      "ext": "js"
+    },
+    "subfamilies-DjiNlp75.js": {
+      "raw": 23332,
+      "gzip": 7510,
+      "ext": "js"
+    },
+    "subfamilies-JIPK-VjO.js": {
+      "raw": 25997,
+      "gzip": 8332,
+      "ext": "js"
+    },
+    "subfamilies-Jy_WxMeq.js": {
+      "raw": 29633,
+      "gzip": 9530,
+      "ext": "js"
+    },
+    "subfamilies-M3McJmkH.js": {
+      "raw": 37478,
+      "gzip": 10441,
+      "ext": "js"
+    },
+    "subfamilies-c9br1QUY.js": {
+      "raw": 74227,
+      "gzip": 20750,
+      "ext": "js"
+    },
+    "vendor-motion.js": {
+      "raw": 111787,
+      "gzip": 36761,
+      "ext": "js"
+    },
+    "vendor-react.js": {
+      "raw": 141796,
+      "gzip": 45420,
+      "ext": "js"
+    },
+    "vendor-three.js": {
+      "raw": 632268,
+      "gzip": 160028,
+      "ext": "js"
+    }
+  }
+}
