@@ -1054,8 +1054,13 @@ function parseTextSpec(
     throw new UnsupportedConfigError(`config for '${name}' has no recognizable hidden-size/layer fields (model_type='${modelType}')`)
   }
   const isPureSsm = PURE_SSM_MODEL_TYPES.has(mtLower)
+  const headKeys = ['num_attention_heads', 'n_head', 'num_heads', 'n_heads'] as const
+  const cfgHeadKey = headKeys.find((k) => cfg[k] !== undefined && cfg[k] !== null) ?? null
+  const headField = fam.encoderDecoder?.decoder_heads != null
+    ? 'decoder_attention_heads'
+    : (cfgHeadKey ?? 'num_attention_heads')
   const rawHeads = fam.encoderDecoder?.decoder_heads ??
-    getVal<number>(cfg, 'num_attention_heads', 'n_head', 'num_heads', 'n_heads') ??
+    (cfgHeadKey != null ? (cfg[cfgHeadKey] as number) : null) ??
     fam.heads ?? null
   let kvHeads = getVal<number>(cfg, 'num_key_value_heads', 'num_kv_heads', 'n_kv_heads') ?? rawHeads ?? 0
   if (cfg.multi_query) kvHeads = 1
@@ -1069,8 +1074,14 @@ function parseTextSpec(
       throw new RangeError('Encoder and decoder head counts must be positive to infer head widths')
     }
   }
+  if (rawHeads !== null && (!Number.isInteger(rawHeads) || rawHeads <= 0)) {
+    throw new RangeError(`${headField} must be a positive integer (got ${rawHeads})`)
+  }
   const heads = rawHeads ?? 0
   const headDim = explicitHeadDim ?? (heads > 0 ? Math.floor(hidden / heads) : 0)
+  if ((explicitHeadDim != null || (!isPureSsm && rawHeads !== null)) && (!Number.isInteger(headDim) || headDim <= 0)) {
+    throw new RangeError(`head_dim must be a positive integer (got ${headDim})`)
+  }
   const vocab = getVal<number>(cfg, 'vocab_size', 'padded_vocab_size')
   const chronosCtx =
     typeof cfg.chronos_config?.context_length === 'number' && cfg.chronos_config.context_length > 0

@@ -1222,6 +1222,31 @@ describe('TypeScript engine validation', () => {
     expect(distil.kv_cache_per_token_bytes).toBe(0)
   })
 
+  it('rejects zero, negative, and fractional attention head counts with the offending field name', () => {
+    const base = { model_type: 'llama', hidden_size: 512, num_hidden_layers: 2, intermediate_size: 1024, vocab_size: 1000 }
+    expect(() => parseConfig({ ...base, num_attention_heads: 0 }, 'zero-heads')).toThrow(
+      /num_attention_heads must be a positive integer \(got 0\)/
+    )
+    expect(() => parseConfig({ ...base, num_attention_heads: -4 }, 'neg-heads')).toThrow(
+      /num_attention_heads must be a positive integer \(got -4\)/
+    )
+    expect(() => parseConfig({ ...base, n_head: 2.5 }, 'frac-heads')).toThrow(
+      /n_head must be a positive integer \(got 2\.5\)/
+    )
+    expect(() => parseConfig({ ...base, num_heads: 0 }, 'alt-num-heads')).toThrow(
+      /num_heads must be a positive integer \(got 0\)/
+    )
+    expect(() => parseConfig({ ...base, n_heads: 0 }, 'alt-n-heads')).toThrow(
+      /n_heads must be a positive integer \(got 0\)/
+    )
+    expect(() => parseConfig({ ...base, num_attention_heads: 8, head_dim: 64.5 }, 'frac-head-dim')).toThrow(
+      /head_dim must be a positive integer \(got 64\.5\)/
+    )
+    const valid = parseConfig({ ...base, num_attention_heads: 8 }, 'valid-heads')
+    expect(valid.attention.num_heads).toBe(8)
+    expect(valid.attention.head_dim).toBe(64)
+  })
+
   it('estimates BART attention with separate encoder and decoder head widths', () => {
     const config = {
       model_type: 'bart', architectures: ['BartForConditionalGeneration'], is_encoder_decoder: true,
