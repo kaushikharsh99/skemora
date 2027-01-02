@@ -294,6 +294,7 @@ export interface ArchSpec {
   mlp_bias?: boolean
   final_logit_softcapping?: number | null
   vae_downsample_factor?: number | null
+  vae_latent_channels?: number | null
   delta?: DeltaSpec | null
   rope_layers?: boolean[] | null
   layer_types?: string[] | null

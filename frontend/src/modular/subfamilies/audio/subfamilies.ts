@@ -31,9 +31,7 @@ export const SUBFAMILIES = [
       "Speech2TextForConditionalGeneration"
     ],
     "configKeys": [
-      "num_mel_bins",
-      "encoder_layers",
-      "decoder_layers"
+      "num_mel_bins"
     ],
     "pipelineTags": [
       "automatic-speech-recognition"
@@ -713,8 +711,10 @@ export const SUBFAMILIES = [
       "MimiModel"
     ],
     "configKeys": [
-      "num_quantizers",
-      "codebook_size",
+      "num_quantizers+sampling_rate",
+      "num_quantizers+sample_rate",
+      "codebook_size+sampling_rate",
+      "codebook_size+sample_rate",
       "quantization_levels"
     ],
     "stages": [
@@ -1409,8 +1409,7 @@ export const SUBFAMILIES = [
       "MossSoundEffectPipeline"
     ],
     "configKeys": [
-      "audio_length_in_s",
-      "sample_size"
+      "audio_length_in_s"
     ],
     "tensorPatterns": [
       "transformer_blocks\\.",

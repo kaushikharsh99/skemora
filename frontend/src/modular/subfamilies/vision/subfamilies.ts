@@ -594,7 +594,6 @@ export const SUBFAMILIES = [
       "DDPMPipeline",
       "IFPipeline",
       "KolorsPipeline",
-      "MiniMaxH3ModularPipeline",
       "MiniMaxH3ImagePipeline"
     ],
     "configKeys": [
@@ -3452,8 +3451,8 @@ export const SUBFAMILIES = [
       "ImageGPTForCausalImageModeling"
     ],
     "configKeys": [
-      "num_quantizers",
-      "quant_conv"
+      "num_quantizers+quant_conv",
+      "quant_conv+codebook_size"
     ],
     "tensorPatterns": [
       "quantize\\.embedding",

@@ -104,9 +104,29 @@ async function main(): Promise<void> {
   }
 
   const ids = new Set<string>()
+  const seenModelTypes = new Map<string, string>()
+  const seenDiffusersClasses = new Map<string, string>()
   for (const entry of allEntries) {
     if (ids.has(entry.id)) throw new Error(`Duplicate subfamily ID: ${entry.id}`)
     ids.add(entry.id)
+    for (const mt of entry.modelTypes ?? []) {
+      const key = mt.trim().toLowerCase()
+      if (!key) continue
+      const prev = seenModelTypes.get(key)
+      if (prev && prev !== entry.id) {
+        throw new Error(`Duplicate modelType '${mt}' across conflicting subfamilies: '${prev}' and '${entry.id}'`)
+      }
+      seenModelTypes.set(key, entry.id)
+    }
+    for (const dc of entry.diffusersClasses ?? []) {
+      const key = dc.trim().toLowerCase()
+      if (!key) continue
+      const prev = seenDiffusersClasses.get(key)
+      if (prev && prev !== entry.id) {
+        throw new Error(`Duplicate diffusersClass '${dc}' across conflicting subfamilies: '${prev}' and '${entry.id}'`)
+      }
+      seenDiffusersClasses.set(key, entry.id)
+    }
     for (const st of entry.stages ?? []) {
       if (!VALID_OP_KINDS.has(st.opKind)) {
         throw new Error(`Undeclared opKind '${st.opKind}' in ${entry.id}:${st.id}`)

@@ -39,8 +39,7 @@ export const SUBFAMILIES = [
       "ProGenForCausalLM"
     ],
     "configKeys": [
-      "token_dropout",
-      "mask_token_id"
+      "token_dropout"
     ],
     "tensorPatterns": [
       "esm\\.embeddings",

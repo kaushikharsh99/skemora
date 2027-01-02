@@ -36,7 +36,7 @@ const SPECIALIZED_DOMAINS = new Set<DomainFamilyId>([
 export function inferSpecializedComponentKind(
   node: Pick<ConcreteTopologyNode, 'id' | 'label' | 'badge' | 'summary' | 'componentKind' | 'opKind'>,
   domainFamily?: DomainFamilyId,
-  subfamilyId = '',
+  _subfamilyId = '',
 ): SpecializedBlueprintKind | null {
   if (
     node.componentKind === 'graph_mp' ||
@@ -49,25 +49,27 @@ export function inferSpecializedComponentKind(
   ) {
     return node.componentKind
   }
-  const text = `${node.id} ${node.label} ${node.badge} ${node.summary} ${subfamilyId}`.toLowerCase()
-  if (node.opKind === 'graph_mp' || domainFamily === 'graph' || /message pass|gnn|gat|graph/.test(text)) {
+  const text = `${node.id} ${node.label} ${node.badge} ${node.summary}`.toLowerCase().replace(/[_-]+/g, ' ')
+  if (node.opKind === 'graph_mp' || domainFamily === 'graph' || /\b(?:message pass(?:ing)?|gnn|gat|gatv2|graph)\b/.test(text)) {
     return 'graph_mp'
   }
-  if (/tree|xgboost|lightgbm|catboost|random_forest|boosted|split/.test(text)) return 'tabular_tree'
+  if (/\b(?:tree|trees|xgboost|lightgbm|catboost|random forest|boosted|gbdt|decision split)\b/.test(text)) {
+    return 'tabular_tree'
+  }
   if (domainFamily === 'tabular') return 'tabular_attn'
-  if (domainFamily === 'world_models' || /world|rollout|imagination|dynamics|dreamer|jepa/.test(text)) {
+  if (domainFamily === 'world_models' || /\b(?:world|rollout|imagination|dynamics|dreamer|jepa)\b/.test(text)) {
     return 'world_dynamics'
   }
-  if (domainFamily === 'robotics_control' || /action|policy|mpc|servo|trajectory|vla/.test(text)) {
+  if (domainFamily === 'robotics_control' || /\b(?:action|actions|policy|mpc|servo|trajectory|vla)\b/.test(text)) {
     return 'action_policy'
   }
-  if (domainFamily === 'spatial_3d' || /splat|nerf|voxel|point_cloud|mesh|occupancy|gauss/.test(text)) {
+  if (domainFamily === 'spatial_3d' || /\b(?:splat|splatting|nerf|voxel|voxels|point cloud|mesh|occupancy|gaussian)\b/.test(text)) {
     return 'spatial_3d'
   }
   if (
     domainFamily === 'science_physics' ||
     domainFamily === 'bio_omics' ||
-    /fourier|fno|pde|pairformer|evoformer|msa|protein|dna|rna|quantum/.test(text)
+    /\b(?:fourier|fno|pde|pairformer|evoformer|msa|protein|dna|rna|quantum)\b/.test(text)
   ) {
     return 'scientific_field'
   }

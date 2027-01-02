@@ -16,16 +16,23 @@ export function computeVaeDownsampleFactor(vaeConfig?: Record<string, unknown> |
   return 8
 }
 
+export function computeVaeLatentChannels(vaeConfig?: Record<string, unknown> | null): number | null {
+  const ch = vaeConfig?.latent_channels
+  return typeof ch === 'number' && Number.isFinite(ch) && ch > 0 ? Math.floor(ch) : null
+}
+
 export function inferVaeComponentKind(
   node: Pick<ConcreteTopologyNode, 'id' | 'label' | 'badge' | 'summary' | 'componentKind'>,
-  subfamilyId = '',
+  _subfamilyId = '',
 ): 'vae_encoder' | 'vae_decoder' | null {
   if (node.componentKind === 'vae_encoder' || node.componentKind === 'vae_decoder') {
     return node.componentKind
   }
-  const text = `${node.id} ${node.label} ${node.badge} ${node.summary} ${subfamilyId}`.toLowerCase()
-  if (/\bvae\b|autoencoderkl|kl-vae|vqvae|vqgan|vq_encoder|dcae/.test(text)) {
-    return /enc|compress|quant|moment|posterior/.test(text) ? 'vae_encoder' : 'vae_decoder'
+  const text = `${node.id} ${node.label} ${node.badge} ${node.summary}`.toLowerCase().replace(/[_-]+/g, ' ')
+  if (/\b(?:vae|autoencoderkl|kl vae|vqvae|vqgan|vq encoder|dcae)\b/.test(text)) {
+    return /\b(?:enc|encoder|compress|compressor|quant|quantizer|moments?|posterior)\b/.test(text)
+      ? 'vae_encoder'
+      : 'vae_decoder'
   }
   return null
 }
@@ -41,14 +48,16 @@ export function detectVae(ctx: BlockDetectContext): VaeDetectedSpec | null {
     if (inferred === 'vae_decoder') hasDecoder = true
   }
   const hasStructuralVae = Boolean(spec.structural?.componentNames?.some(c => /vae/i.test(c)))
-  if (!hasEncoder && !hasDecoder && !hasStructuralVae && !spec.vae_downsample_factor) {
+  if (!hasEncoder && !hasDecoder && !hasStructuralVae && !spec.vae_downsample_factor && !spec.vae_latent_channels) {
     return null
   }
   const factor = spec.vae_downsample_factor && spec.vae_downsample_factor > 0 ? spec.vae_downsample_factor : 8
+  const latentChannels =
+    spec.vae_latent_channels && spec.vae_latent_channels > 0 ? spec.vae_latent_channels : 4
   return {
     downsampleFactor: factor,
-    latentChannels: /flux|sd3|wan/i.test(spec.name) ? 16 : 4,
-    hasEncoder: hasEncoder || hasStructuralVae || Boolean(spec.vae_downsample_factor),
-    hasDecoder: hasDecoder || hasStructuralVae || Boolean(spec.vae_downsample_factor),
+    latentChannels,
+    hasEncoder: hasEncoder || hasStructuralVae || Boolean(spec.vae_downsample_factor || spec.vae_latent_channels),
+    hasDecoder: hasDecoder || hasStructuralVae || Boolean(spec.vae_downsample_factor || spec.vae_latent_channels),
   }
 }
