@@ -6,7 +6,7 @@ import {
   isStructuralQuantScaleName,
   normalizePackedQuantTensors,
 } from './engine/structural/structuralGraph'
-import { isQuantAuxTensorName } from './engine/quantization/schemes'
+import { getQuantOwnerBasePath, isQuantAuxTensorName } from './engine/quantization/schemes'
 import { compileBlockGraphFromSpec } from './modular/graph/compiler'
 import { createEvidenceFromFixtures } from './modular/evidence/loader'
 import { compileModelScene } from './modular/compiler'
@@ -386,6 +386,19 @@ describe('Universal SafeTensors Auto-Discovery (PR 1)', () => {
     expect(packedRes.nvfp4Count).toBe(1)
     expect(packedRes.quantScaleCount).toBe(2)
     expect(packedRes.cleaned.map(t => t.name)).toEqual(['layers.0.mlp.w', 'logit_scale'])
+
+    // Explicit global-scale and ModelOpt quantizer _amax side tensors still classify as aux
+    const explicitQuantAux = [
+      'model.layers.0.self_attn.q_proj.weight_global_scale',
+      'model.layers.0.self_attn.q_proj.input_global_scale',
+      'model.layers.0.self_attn.q_proj.weight_quantizer._amax',
+      'model.layers.0.self_attn.q_proj.input_quantizer._amax',
+    ]
+    for (const n of explicitQuantAux) {
+      expect(isQuantAuxTensorName(n)).toBe(true)
+      expect(isStructuralQuantScaleName(n)).toBe(true)
+      expect(getQuantOwnerBasePath(n)).toBe('model.layers.0.self_attn.q_proj')
+    }
   })
 
   it('keeps kv_a_proj_with_mqa and self_attn.wo in attention and stops wildcard variant_* coverage inflation (#163)', () => {
@@ -458,11 +471,15 @@ describe('Universal SafeTensors Auto-Discovery (PR 1)', () => {
       tensorMeta: Object.fromEntries(Object.keys(encDecMap).map(k => [k, { dtype: 'BF16', shape: [64, 64] }])),
     })
     const encDecGraph = compileModelScene(encDecEv).blockGraph
-    for (const [nodeId, bound] of Object.entries(encDecGraph.tensorBindingsByNodeId)) {
-      if (nodeId.startsWith('dec_')) {
-        for (const t of bound) {
-          expect(t.name.startsWith('encoder.')).toBe(false)
-        }
+    const decoderTower = encDecGraph.towers.find(t => t.id === 'tower_decoder' || t.role === 'decoder')
+    expect(decoderTower).toBeDefined()
+    const decoderIds = new Set(decoderTower!.nodeIds)
+    const decoderBindings = Object.entries(encDecGraph.tensorBindingsByNodeId)
+      .filter(([nodeId, bound]) => decoderIds.has(nodeId) && bound.length > 0)
+    expect(decoderBindings.length).toBeGreaterThan(0)
+    for (const [, bound] of decoderBindings) {
+      for (const t of bound) {
+        expect(t.name.startsWith('encoder.')).toBe(false)
       }
     }
   })

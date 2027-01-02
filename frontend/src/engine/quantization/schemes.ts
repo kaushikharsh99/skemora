@@ -20,15 +20,15 @@ export type QuantAuxRole =
 export type QuantWeightRole = 'primary' | 'qweight' | 'q_weight' | 'W_q'
 
 const QUANT_AUX_RULES: ReadonlyArray<{ role: QuantAuxRole; re: RegExp }> = [
-  { role: 'activation_scale', re: /(?:^|\.)(?:input_scale|activation_scale|input_zero_point|input_amax|output_scale|output_zero_point)$/i },
-  { role: 'amax', re: /(?:^|\.)(?:weight_amax|amax)$|\.weight_amax$/i },
+  { role: 'activation_scale', re: /(?:^|\.)(?:input_scale|input_global_scale|activation_scale|input_zero_point|input_amax|input_quantizer\._amax|output_scale|output_zero_point)$/i },
+  { role: 'amax', re: /(?:^|\.)(?:weight_amax|weight_quantizer\._amax|amax)$|\.weight_amax$/i },
   { role: 'zero_point', re: /(?:^|\.)(?:qzeros|weight_zero_point|zero_point|zeros)$/i },
   { role: 'group_index', re: /(?:^|\.)(?:g_idx|q_groups)$/i },
   { role: 'perm', re: /(?:^|\.)(?:q_invperm|q_perm)$/i },
   { role: 'absmax', re: /(?:^|\.)(?:nested_absmax|absmax)$/i },
   { role: 'quant_map', re: /(?:^|\.)(?:nested_quant_map|quant_map|nested_offset)$/i },
   { role: 'quant_state', re: /(?:^|\.)quant_state(?:\.[^.]+)?$/i },
-  { role: 'scale', re: /(?:^|\.)(?:weight_scale(?:_inv)?|scale_inv|q_scale_max|q_scale|scales|outer_scale_denominator)$|\.weight_(?:scale(?:_inv)?|outer_scale_denominator)$/i },
+  { role: 'scale', re: /(?:^|\.)(?:weight_scale(?:_inv)?|weight_global_scale|scale_inv|q_scale_max|q_scale|scales|outer_scale_denominator)$|\.weight_(?:scale(?:_inv)?|global_scale|outer_scale_denominator)$/i },
   { role: 'meta', re: /(?:^|\.)(?:hqq_meta|q_meta)$/i },
 ]
 
@@ -77,18 +77,22 @@ export function getQuantOwnerBasePath(name: string): string | null {
   if (/\.quant_state(?:\.[^.]+)?$/i.test(name)) {
     return name.replace(/\.weight\.quant_state(?:\.[^.]+)?$/i, '').replace(/\.quant_state(?:\.[^.]+)?$/i, '')
   }
-  if (/\.weight_(scale(?:_inv)?|amax|outer_scale_denominator)$/i.test(name)) {
-    return name.replace(/\.weight_(scale(?:_inv)?|amax|outer_scale_denominator)$/i, '')
+  if (/\.weight_(scale(?:_inv)?|global_scale|amax|outer_scale_denominator)$/i.test(name)) {
+    return name.replace(/\.weight_(scale(?:_inv)?|global_scale|amax|outer_scale_denominator)$/i, '')
   }
   const suffixes = [
     '.weight_scale_inv',
+    '.weight_global_scale',
     '.weight_scale',
     '.scale_inv',
     '.weight_zero_point',
+    '.weight_quantizer._amax',
     '.weight_amax',
+    '.input_global_scale',
     '.input_scale',
     '.activation_scale',
     '.input_zero_point',
+    '.input_quantizer._amax',
     '.input_amax',
     '.output_scale',
     '.output_zero_point',
