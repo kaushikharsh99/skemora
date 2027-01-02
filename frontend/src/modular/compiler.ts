@@ -30,6 +30,7 @@ import { detectArchitectureFromEvidence, synthesizeDay0TransformerConfig } from 
 import type { CompiledModelScene, ExportRenderMode, ModelEvidence } from './evidence/types'
 import { collectDeclarativeBranches, matchDeclarativeArchitecture } from './grammar'
 import { resolveMatchingPrimitives } from './primitives/registry'
+import { computeVaeLatentChannels } from './blocks/vae/detect'
 import { computeVaeDownsampleFactor } from './primitives/generative'
 import { solveDiagramLayout } from './solvers'
 import { compileBlockGraph } from './graph'
@@ -174,6 +175,10 @@ function fusePhysicalEvidenceIntoSpec(spec: ArchSpec, evidence: ModelEvidence): 
   const vaeFactor = computeVaeDownsampleFactor(vaeCfg)
   if (vaeCfg?.block_out_channels || next.subfamilyGraph?.nodes.some(n => /vae|unet|dit|latent/i.test(n.id))) {
     next.vae_downsample_factor = vaeFactor
+  }
+  const vaeLatentChannels = computeVaeLatentChannels(vaeCfg) ?? computeVaeLatentChannels(evidence.rawConfig)
+  if (vaeLatentChannels !== null) {
+    next.vae_latent_channels = vaeLatentChannels
   }
   if (vaeFactor !== 8 && next.subfamilyGraph) {
     const rewriteVaeText = (text: string) =>

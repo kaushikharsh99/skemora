@@ -49,7 +49,6 @@ export const SUBFAMILIES = [
       "qwen2_5_vl",
       "qwen3_vl",
       "qwen3_vl_moe",
-      "qwen4_moe",
       "mistral3",
       "internvl_chat",
       "internvl",
@@ -101,9 +100,7 @@ export const SUBFAMILIES = [
       "opencua",
       "otter",
       "video_llava",
-      "pixtral",
-      "inkling_mm_model",
-      "qwen_vl"
+      "inkling_mm_model"
     ],
     "repoKeywords": [
       "pixtral-12b",

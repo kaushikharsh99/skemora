@@ -514,7 +514,7 @@ export const SUBFAMILIES = [
     "modelTypes": [
       "linear_glm",
       "logistic_regression",
-      "glm"
+      "statsmodels_glm"
     ],
     "architectures": [
       "LogisticRegression",
@@ -524,7 +524,8 @@ export const SUBFAMILIES = [
     "tensorPatterns": [],
     "repoKeywords": [
       "logistic-regression",
-      "glm",
+      "linear-glm",
+      "statsmodels-glm",
       "elasticnet",
       "ridge"
     ],

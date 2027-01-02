@@ -471,10 +471,13 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
 
   for (const entry of subfamilies) {
     const promoteTextToVlm = (evidence: string) => {
-      if (
+      const promoteText =
         entry.domainFamily === 'text' &&
         (hasVlmTower || isVlmPipeline || archLower.some(a => a.includes('conditionalgeneration') && hasVlmTower))
-      ) {
+      const promoteVision =
+        entry.domainFamily === 'vision' &&
+        (isVlmPipeline || Boolean(rawCfg.text_config || rawCfg.llm_config || (rawCfg.visual && rawCfg.vocab_size)))
+      if (promoteText || promoteVision) {
         const vlmEntry = lookupEntry('multimodal.spatial_merger_vlm')
         if (vlmEntry) {
           return buildResult({
@@ -677,11 +680,13 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
     }
   }
 
-  // Rung 4: Config signature keys across all 18 families
+  // Rung 4: Config signature keys across all 18 families (supports '+' conjunctions)
   for (const entry of subfamilies) {
     if (entry.id === 'multimodal.early_fusion_moe_vlm' && !hasVlmTower && !isVlmPipeline) continue
     const keys = entry.configKeys ?? []
-    const hitKey = keys.find(k => cfgKeys.has(k))
+    const hitKey = keys.find(k =>
+      k.includes('+') ? k.split('+').every(part => cfgKeys.has(part.trim())) : cfgKeys.has(k)
+    )
     if (hitKey) {
       return buildResult({
         entry,
@@ -748,7 +753,14 @@ export function classifyDomainArchitecture(input: DomainClassifierInput): {
         forceStructural: true,
       })
     }
-    if (tensorNamesSample.some(t => t.includes('conv1') || t.includes('downsample.') || t.includes('layer1.'))) {
+    if (
+      tensorNamesSample.some(t => {
+        const isResNetConv1 =
+          /(?:^|\.)conv1\.(?:weight|bias)$/.test(t) &&
+          !/(?:conv1d|linear_attn|ssm|mamba)/.test(t)
+        return isResNetConv1 || t.includes('downsample.') || t.includes('layer1.')
+      })
+    ) {
       return buildResult({
         entry: null,
         family: 'vision',
