@@ -12,12 +12,13 @@ import type { ArchSpec, StructuralModuleNode, StructuralOpKind, StructuralSpec }
 const PACKED_NVFP4_SIDE_RE = /(_scale|_amax|_outer_scale_denominator)$/
 
 export function isStructuralQuantScaleName(name: string): boolean {
-  return isQuantAuxTensorName(name) || PACKED_NVFP4_SIDE_RE.test(name)
+  return isQuantAuxTensorName(name)
 }
 
 function numelOf(shape: number[] | null): number {
-  if (!shape || shape.length === 0) return 1
-  return shape.reduce((acc, d) => acc * (Number.isFinite(d) && d > 0 ? d : 1), 1)
+  if (!shape) return 0
+  if (shape.length === 0) return 1
+  return shape.reduce((acc, d) => acc * (Number.isFinite(d) && d > 0 ? d : 0), 1)
 }
 
 /**
@@ -63,7 +64,7 @@ export function normalizePackedQuantTensors(tensors: TensorInfo[]): {
       continue
     }
     const baseName = t.name.replace(PACKED_NVFP4_SIDE_RE, '')
-    if (unpacked.has(baseName) || isStructuralQuantScaleName(t.name) || t.category === 'quant_scale') {
+    if ((baseName !== t.name && unpacked.has(baseName)) || isStructuralQuantScaleName(t.name) || t.category === 'quant_scale') {
       quantScaleCount++
       continue
     }
@@ -256,6 +257,15 @@ export function collapseStructuralRepeats(node: StructuralModuleNode, minRun = 2
     const totalVerified = grp.members.reduce((acc, m) => acc + m.verifiedParams, 0)
     const totalTensors = grp.members.reduce((acc, m) => acc + m.tensorCount, 0)
     const sortedIndices = [...grp.indices].sort((a, b) => a - b)
+    const memberNames = new Set<string>()
+    const collectAllTensorNames = (m: StructuralModuleNode) => {
+      for (const t of m.tensors) memberNames.add(t.name)
+      if (m.memberTensorNames) {
+        for (const name of m.memberTensorNames) memberNames.add(name)
+      }
+      for (const ch of m.children) collectAllTensorNames(ch)
+    }
+    for (const m of grp.members) collectAllTensorNames(m)
 
     nextChildren.push({
       ...rep,
@@ -268,6 +278,7 @@ export function collapseStructuralRepeats(node: StructuralModuleNode, minRun = 2
       tensorCount: totalTensors,
       repeatCount: grp.members.length,
       repeatIndices: sortedIndices,
+      memberTensorNames: Array.from(memberNames),
     })
   }
 
@@ -340,7 +351,7 @@ export function buildStructuralModuleTree(tensors: TensorInfo[]): {
 
   return {
     root,
-    totalVerifiedParams: root.verifiedParams || root.params,
+    totalVerifiedParams: root.verifiedParams,
     tensorCount: cleaned.length,
     notes,
   }

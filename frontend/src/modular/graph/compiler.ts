@@ -481,6 +481,13 @@ function collectStructuralNodeTensors(node: StructuralModuleNode, byName: Map<st
         }
       )
     }
+    for (const name of n.memberTensorNames ?? []) {
+      if (seen.has(name)) continue
+      const hit = byName.get(name)
+      if (!hit) continue
+      seen.add(name)
+      out.push(hit)
+    }
     for (const c of n.children ?? []) walk(c)
   }
   walk(node)
@@ -676,23 +683,33 @@ export function compileBlockGraph(
     return matched
   }
 
-  const claimLayerBand = (nodeId: string, layerIndices: number[], keyFilter: RegExp): TensorInfo[] => {
+  const hasLayerIndexData = Object.keys(evidence.schedule.layerTensorsByIndex).length > 0
+  const claimLayerBand = (
+    nodeId: string,
+    layerIndices: number[],
+    keyFilter: RegExp,
+    opts?: { excludeClaimed?: boolean; recordClaimed?: boolean }
+  ): TensorInfo[] => {
+    const excludeClaimed = opts?.excludeClaimed ?? false
+    const recordClaimed = opts?.recordClaimed ?? true
     const out: TensorInfo[] = []
     for (const idx of layerIndices) {
       const entries = evidence.schedule.layerTensorsByIndex[idx] ?? []
       for (const t of toTensorInfoList(entries, tensorByName)) {
+        if (excludeClaimed && claimed.has(t.name)) continue
         if (keyFilter.test(t.name)) {
           out.push(t)
-          claimed.add(t.name)
+          if (recordClaimed) claimed.add(t.name)
         }
       }
     }
-    if (out.length === 0) {
-      // Fallback when layerTensorsByIndex isn't populated (e.g., config-only mode)
+    if (out.length === 0 && !hasLayerIndexData) {
+      // Fallback ONLY when layerTensorsByIndex isn't populated (e.g., config-only mode)
       for (const t of tensors) {
+        if (excludeClaimed && claimed.has(t.name)) continue
         if (keyFilter.test(t.name)) {
           out.push(t)
-          claimed.add(t.name)
+          if (recordClaimed) claimed.add(t.name)
         }
       }
     }
@@ -941,7 +958,8 @@ export function compileBlockGraph(
     const ffnClaimed = claimLayerBand(
       ffnId,
       allLayerIndices,
-      new RegExp(`${layerFilterPrefix.source}.*(mlp|ffn|gate_proj|up_proj|down_proj|fc1|fc2|experts|wi|wo)`, 'i')
+      new RegExp(`${layerFilterPrefix.source}.*(mlp|ffn|gate_proj|up_proj|down_proj|fc1|fc2|experts|\\bwi(?:_\\d+)?\\b|\\bwo\\b)`, 'i'),
+      { excludeClaimed: true }
     )
     const normClaimed = claimLayerBand(
       norm1Id,
@@ -1092,7 +1110,7 @@ export function compileBlockGraph(
       for (const v of evidence.schedule.variants) {
         const varNodeId = `${idPrefix}variant_${v.variantId}`
         createdIds.push(varNodeId)
-        const varTensors = claimLayerBand(varNodeId, v.layerIndices, layerFilterPrefix)
+        const varTensors = claimLayerBand(varNodeId, v.layerIndices, layerFilterPrefix, { recordClaimed: false })
         nodes.push({
           id: varNodeId,
           towerId,

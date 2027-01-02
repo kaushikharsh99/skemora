@@ -113,6 +113,8 @@ export interface StructuralModuleNode {
   }>
   repeatCount?: number
   repeatIndices?: number[]
+  /** Full set of tensor names across every collapsed member (for accurate coverage accounting). */
+  memberTensorNames?: string[]
 }
 
 export interface StructuralSpec {
